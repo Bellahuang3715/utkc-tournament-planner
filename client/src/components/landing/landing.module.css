@@ -704,7 +704,16 @@
 }
 
 .compareBlock {
+  --compare-topic: #e9eff6;
+  --compare-topic-line: #c6d3e2;
+  --compare-product: #f2f6fb;
   margin-top: 36px;
+}
+
+:global([data-mantine-color-scheme="dark"]) .compareBlock {
+  --compare-topic: #202d3f;
+  --compare-topic-line: #3a4c64;
+  --compare-product: #172435;
 }
 
 .comparePanel {
@@ -797,42 +806,32 @@
   table-layout: fixed;
 }
 
-.compareTable thead th {
-  padding: 14px 16px;
-  text-align: left;
-  font-size: 0.72rem;
-  font-weight: 700;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-  color: var(--muted);
-  border-bottom: 1px solid var(--line);
-  background: var(--wash);
-}
-
-.compareTable thead th:nth-child(3) {
-  color: var(--blue);
-}
-
-.compareTable thead th:first-child {
-  width: 7.5rem;
-}
-
-.compareTable thead th:nth-child(2),
-.compareTable thead th:nth-child(3) {
-  width: auto;
-}
-
-.compareTable tbody th,
-.compareTable tbody td {
-  padding: 14px 16px;
+.compareTable th,
+.compareTable td {
+  padding: 16px clamp(16px, 2vw, 24px);
   text-align: left;
   vertical-align: top;
   border-bottom: 1px solid var(--line);
-  font-size: 0.92rem;
-  line-height: 1.45;
-  overflow: hidden;
+  white-space: normal;
   overflow-wrap: anywhere;
-  word-break: break-word;
+}
+
+.compareTable thead th {
+  background: var(--wash);
+  color: var(--ink);
+  font-size: 0.85rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.compareTable thead th:first-child {
+  width: 25%;
+}
+
+.compareTable tbody th {
+  border-right: 1px solid var(--compare-topic-line);
+  border-bottom-color: var(--compare-topic-line);
 }
 
 .compareTable tbody tr:last-child th,
@@ -841,31 +840,28 @@
 }
 
 .compareTable tbody th {
-  font-weight: 700;
+  background: var(--compare-topic);
   color: var(--ink);
-  width: 7.5rem;
-  background: transparent;
+  font-size: 0.94rem;
+  font-style: italic;
+  font-weight: 400;
+  line-height: 1.35;
+  text-wrap: balance;
+}
+
+.compareTable tbody td {
+  font-size: 0.92rem;
+  line-height: 1.55;
 }
 
 .compareBefore {
   color: var(--muted);
-  font-weight: 400;
-  background: transparent;
 }
 
-.compareAfter {
-  color: var(--ink) !important;
-  font-weight: 650;
-  background:
-    linear-gradient(145deg, rgba(29, 79, 145, 0.12), transparent 58%),
-    rgba(29, 79, 145, 0.04) !important;
-  box-shadow: inset 3px 0 0 var(--blue);
-}
-
-:global([data-mantine-color-scheme="dark"]) .compareAfter {
-  background:
-    linear-gradient(145deg, rgba(110, 160, 216, 0.16), transparent 58%),
-    rgba(110, 160, 216, 0.06) !important;
+.compareTable tbody .compareAfter {
+  background: var(--compare-product);
+  color: var(--ink);
+  font-weight: 700;
 }
 
 .compareList {
@@ -876,23 +872,12 @@
   max-width: 100%;
 }
 
-.compareList li {
-  overflow-wrap: anywhere;
-  word-break: break-word;
-  padding-right: 2px;
-}
-
 .compareList li::marker {
-  color: var(--accent);
-}
-
-.compareAfter .compareList li::marker {
-  color: var(--blue);
+  color: var(--muted);
 }
 
 .compareSummary {
   margin: 0;
-  max-width: none;
 }
 
 @media (max-width: 700px) {
@@ -906,11 +891,10 @@
   .compareTable th,
   .compareTable td {
     display: block;
-    width: 100% !important;
+    width: 100%;
   }
 
   .compareTable tbody tr {
-    padding: 14px 16px 16px;
     border-bottom: 1px solid var(--line);
   }
 
@@ -918,17 +902,17 @@
     border-bottom: 0;
   }
 
-  .compareTable tbody th {
-    padding: 0 0 10px;
-    border-bottom: 0;
+  .compareTable tbody tr > th,
+  .compareTable tbody tr:last-child > th {
+    padding: 12px 16px;
+    border-right: 0;
+    border-bottom: 1px solid var(--compare-topic-line);
     font-size: 1rem;
   }
 
   .compareTable tbody td {
-    padding: 10px 12px;
+    padding: 12px 16px;
     border-bottom: 0;
-    border-radius: 10px;
-    margin-top: 8px;
   }
 
   .compareTable tbody td::before {
@@ -947,11 +931,13 @@
 
   .compareTable tbody td.compareAfter::before {
     content: "KenManage";
-    color: var(--blue);
   }
 
-  .compareTable tbody td.compareAfter {
-    box-shadow: inset 3px 0 0 var(--blue);
+  .compareTable tbody .compareAfter {
+    width: auto;
+    margin: 0 12px 12px;
+    padding-inline: 12px;
+    border-radius: 10px;
   }
 }
 
