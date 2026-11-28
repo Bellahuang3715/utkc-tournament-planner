@@ -17,6 +17,8 @@ import { useState } from "react";
 import { CircleFlag } from "react-circle-flags";
 
 import { GuestEntryShell } from "../components/layout/guest_entry";
+import { ErrorAlert } from "../components/utils/error_alert";
+import { getErrorDetail } from "../services/adapter";
 import { useAuth } from "../context/AuthContext";
 import { PasswordStrength, passwordMeetsRequirements } from "../components/utils/password";
 import { ClientOnly } from "../components/utils/react";
@@ -37,17 +39,16 @@ export default function CreateAccount() {
   const { t } = useTranslation();
   const [captchaToken, setCaptchaToken] = useState<string | null>(null);
 
-  async function registerAndRedirect(values: UserToRegisterInterface) {
-    try {
-      const firebaseUser = await registerUser(values.email, values.password, values.name);
-      console.log("User registered:", firebaseUser);
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
-      const response = await registerUserDb(values, captchaToken);
-      console.log("User registered in database:", response);
+  async function registerAndRedirect(values: UserToRegisterInterface) {
+    setErrorMessage(null);
+    try {
+      await registerUser(values.email, values.password, values.name);
+      await registerUserDb(values, captchaToken);
       await router.push("/tournaments");
-    }
-    catch (error: any) {
-      alert(error.message);
+    } catch (error) {
+      setErrorMessage(getErrorDetail(error) ?? t("registration_error_message", "Could not create your account. Please try again."));
     }
   }
 
@@ -89,6 +90,7 @@ export default function CreateAccount() {
         })}
       >
         <Stack gap="md">
+          {errorMessage && <ErrorAlert title={t("registration_error_title", "Registration failed")} message={errorMessage} />}
           <TextInput
             size="md"
             label={t("name_input_label")}

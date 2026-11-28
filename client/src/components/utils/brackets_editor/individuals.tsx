@@ -1,3 +1,4 @@
+import { showErrorNotification } from "../error_notification";
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
   Alert,
@@ -282,7 +283,7 @@ export default function BracketsEditorIndividuals({
       .then((res) => {
         setPlayers(res.data.players ?? []);
       })
-      .catch(console.error);
+      .catch(() => showErrorNotification("Could not load division players. Please try again."));
   }, [divisionId, division]);
 
   useEffect(() => {
@@ -413,7 +414,7 @@ export default function BracketsEditorIndividuals({
   const regenerateAll = () => {
     if (locked) return;
     if (!players.length) {
-      alert(t("no_players", "No players in this division. Add players first."));
+      showErrorNotification(t("no_players", "No players in this division. Add players first."));
       return;
     }
 

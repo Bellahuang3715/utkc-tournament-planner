@@ -1,3 +1,4 @@
+import { showErrorNotification } from "../utils/error_notification";
 import { useMemo, useState } from "react";
 import { useTranslation } from "next-i18next/pages";
 import { SWRResponse } from "swr";
@@ -117,8 +118,8 @@ export default function TeamsTable({
         rows.map((row) => deleteTeam(tournamentData.id, row.original.id)),
       );
       await swrTeamsResponse.mutate();
-    } catch (err) {
-      console.error("Failed to delete team(s):", err);
+    } catch {
+      showErrorNotification("Could not delete the selected teams. Please try again.");
     }
   };
 

@@ -122,13 +122,8 @@ export async function clearScorekeeperToken(tournament_id: number) {
 }
 
 export async function redeemScorekeeperCode(token: string) {
-  try {
-    const axiosInstance = await createPublicAxios();
-    return await axiosInstance.post('scorekeeping/redeem', { token });
-  } catch (error: any) {
-    handleRequestError(error);
-    throw error;
-  }
+  const axiosInstance = await createPublicAxios();
+  return axiosInstance.post('scorekeeping/redeem', { token });
 }
 
 export function getTournamentResponseByEndpointName() {

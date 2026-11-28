@@ -1,3 +1,4 @@
+import { showErrorNotification } from "../../../../components/utils/error_notification";
 import { useState, useEffect, useMemo } from "react";
 import {
   Accordion,
@@ -252,7 +253,7 @@ export default function BracketsPage() {
         );
       }
     } catch (err: any) {
-      window.alert(err?.message || t("export_failed", "Export failed"));
+      showErrorNotification(err?.message || t("export_failed", "Export failed"));
     }
   };
 

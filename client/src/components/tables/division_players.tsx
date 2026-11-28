@@ -1,3 +1,4 @@
+import { showErrorNotification } from "../utils/error_notification";
 import { useMemo, useState } from "react";
 import { Button } from "@mantine/core";
 import {
@@ -173,7 +174,7 @@ export default function DivisionPlayersTable({
 
     const remaining = players.length - selectedIds.length;
     if (remaining < MIN_BRACKET_SIZE) {
-      window.alert(
+      showErrorNotification(
         t(
           "cannot_remove_below_min_players",
           "A division needs at least {{min}} players. Removing these would leave {{remaining}}.",
@@ -199,7 +200,7 @@ export default function DivisionPlayersTable({
 
     // For now, only support minimal-change logic when a single player is removed
     if (selectedIds.length > 1) {
-      window.alert(
+      showErrorNotification(
         t(
           "remove_one_player_at_a_time",
           "Please remove one player at a time if you want bracket groups to be minimally adjusted.",

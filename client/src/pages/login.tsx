@@ -13,9 +13,10 @@ import { IconCheck } from "@tabler/icons-react";
 import { useTranslation } from "next-i18next/pages";
 import { serverSideTranslations } from "next-i18next/pages/serverSideTranslations";
 import { useRouter } from "next/router";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 
 import { GuestEntryShell } from "../components/layout/guest_entry";
+import { ErrorAlert } from "../components/utils/error_alert";
 import { useAuth } from "../context/AuthContext";
 import { auth } from "../services/firebase";
 
@@ -47,6 +48,8 @@ export default function Login() {
   const { t } = useTranslation();
   const { loginWithEmailAndPassword, loginWithGoogle } = useAuth();
 
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
+
   useEffect(() => {
     // Check if user is already logged in, redirect to homepage
     if (auth?.currentUser) {
@@ -55,6 +58,7 @@ export default function Login() {
   }, [router]);
 
   const attemptLogin = async (email: string, password: string) => {
+    setErrorMessage(null);
     try {
       await loginWithEmailAndPassword(email, password);
       showNotification({
@@ -65,18 +69,15 @@ export default function Login() {
       });
       await router.push("/tournaments");
     } catch {
-      showNotification({
-        color: "red",
-        title: t("login_error_title", "Login failed"),
-        message: t(
-          "login_error_message",
-          "Invalid email or password. Please try again."
-        ),
-      });
+      setErrorMessage(t(
+        "login_error_message",
+        "Invalid email or password. Please try again."
+      ));
     }
   };
 
   const handleGoogleLogin = async () => {
+    setErrorMessage(null);
     try {
       await loginWithGoogle();
       showNotification({
@@ -87,14 +88,10 @@ export default function Login() {
       });
       await router.push("/tournaments");
     } catch {
-      showNotification({
-        color: "red",
-        title: t("login_error_title", "Login failed"),
-        message: t(
-          "google_login_error_message",
-          "Google sign-in failed. Please try again."
-        ),
-      });
+      setErrorMessage(t(
+        "google_login_error_message",
+        "Google sign-in failed. Please try again."
+      ));
     }
   };
 
@@ -118,6 +115,7 @@ export default function Login() {
       description="Log in to create and manage tournaments."
     >
       <Stack gap="md">
+        {errorMessage && <ErrorAlert title={t("login_error_title", "Login failed")} message={errorMessage} />}
         <Button
           size="md"
           fullWidth

@@ -30,18 +30,14 @@ export async function updatePassword(user_id: number, password: string) {
 }
 
 export async function registerUserDb(user: UserToRegisterInterface, captchaToken: string | null) {
-  try {
-    const axiosInstance = await createAxios();
-    return await axiosInstance.post('users/register', {
-      email: user.email,
-      name: user.name,
-      password: user.password,
-      country: user.country,
-      captcha_token: captchaToken,
-    })
-  } catch (error: any) {
-    return handleRequestError(error);
-  }
+  const axiosInstance = await createAxios();
+  return axiosInstance.post('users/register', {
+    email: user.email,
+    name: user.name,
+    password: user.password,
+    country: user.country,
+    captcha_token: captchaToken,
+  });
 }
 
 export async function registerGoogleUser(country: string) {

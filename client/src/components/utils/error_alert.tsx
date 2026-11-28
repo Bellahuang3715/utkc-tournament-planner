@@ -1,26 +1,27 @@
+import { getErrorDetail } from '../../services/adapter';
 import { Alert } from '@mantine/core';
 import { IconAlertCircle } from '@tabler/icons-react';
 
 export function ErrorAlert({ title, message }: { title: string; message: string }) {
   return (
     <Alert
-      icon={<IconAlertCircle size={32} />}
+      icon={<IconAlertCircle size={18} />}
       title={title}
       color="red"
-      radius="lg"
-      variant="outline"
+      radius="md"
+      variant="light"
+      role="alert"
     >
       {message}
     </Alert>
   );
 }
 
-export default function RequestErrorAlert({ error }: any) {
-  const status_code =
-    error.response != null && error.response.data.status != null
-      ? `Error [${error.response.data.status}]`
-      : 'Error';
-  const message = `${status_code}: ${error.response ? error.response.data.detail : error.message}`;
-
-  return <ErrorAlert message={message} title="Error" />;
+export default function RequestErrorAlert({ error }: { error: unknown }) {
+  return (
+    <ErrorAlert
+      title="Error"
+      message={getErrorDetail(error) ?? "The request failed. Please try again."}
+    />
+  );
 }

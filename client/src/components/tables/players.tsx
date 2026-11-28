@@ -1,3 +1,4 @@
+import { showErrorNotification } from "../utils/error_notification";
 import { useTranslation } from "next-i18next/pages";
 import { useEffect, useMemo, useState } from "react";
 import { SWRResponse } from "swr";
@@ -132,8 +133,8 @@ export default function PlayersTable({
         );
       }
       await swrPlayersResponse.mutate();
-    } catch (err) {
-      console.error("Failed to delete player(s):", err);
+    } catch {
+      showErrorNotification("Could not delete the selected players. Please try again.");
     }
   };
 

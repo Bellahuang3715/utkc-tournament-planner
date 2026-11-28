@@ -1,3 +1,4 @@
+import { showErrorNotification } from "../utils/error_notification";
 import { useEffect, useState } from "react";
 import {
   Modal,
@@ -101,7 +102,7 @@ export default function CategoryConfigModal({
         if (!base) continue;
         const name = row.name.trim();
         if (!name) {
-          window.alert(t("category_name_required", "Each category needs a name."));
+          showErrorNotification(t("category_name_required", "Each category needs a name."));
           return;
         }
         if (

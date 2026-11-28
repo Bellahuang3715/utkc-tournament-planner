@@ -1,11 +1,12 @@
-import { Alert, Anchor, Button, Stack, Text, TextInput } from '@mantine/core';
+import { Anchor, Button, Stack, Text, TextInput } from '@mantine/core';
 import { useForm } from '@mantine/form';
 import { serverSideTranslations } from 'next-i18next/pages/serverSideTranslations';
 import { useRouter } from 'next/router';
 import { useEffect, useState } from 'react';
 
 import { GuestEntryShell } from '../components/layout/guest_entry';
-import { createPublicAxios, getBaseApiUrl } from '../services/adapter';
+import { ErrorAlert } from '../components/utils/error_alert';
+import { createPublicAxios } from '../services/adapter';
 
 const LAST_CODE_KEY = 'participant_last_tournament_code';
 
@@ -71,7 +72,7 @@ export default function JoinTournamentPage() {
           'This tournament is not published yet. Ask your organizer for a preview link, or wait until they publish.'
         );
       } else if (err?.code === 'ERR_NETWORK') {
-        setError(`Cannot reach the server (${getBaseApiUrl()}).`);
+        setError('Could not reach the server. Please try again.');
       } else {
         setError('Something went wrong. Please try again.');
       }
@@ -102,9 +103,7 @@ export default function JoinTournamentPage() {
             {...form.getInputProps('code')}
           />
           {error && (
-            <Alert color="red" title="Could not join">
-              {error}
-            </Alert>
+            <ErrorAlert title="Could not join" message={error} />
           )}
           <Button type="submit" size="md" fullWidth loading={submitting}>
             Continue

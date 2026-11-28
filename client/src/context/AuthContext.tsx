@@ -14,6 +14,7 @@ import {
   signInWithPopup,
   GoogleAuthProvider
 } from "firebase/auth";
+import { showErrorNotification } from "../components/utils/error_notification";
 import { auth } from "../services/firebase";
 import { UserInterface } from "../interfaces/user";
 import { Translator } from '../components/utils/types';
@@ -103,7 +104,6 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       setUser(userDetails);
       return userDetails;
     } catch (error: unknown) {
-      // Re-throw as a plain Error so Next.js does not surface FirebaseError as a runtime overlay.
       const message =
         error instanceof Error ? error.message : "Login failed";
       throw new Error(message);
@@ -156,10 +156,9 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       });
 
       // Redirect to login page
-      router.push('/login');
-    } catch (error: any) {
-      console.error("Error logging out:", error.message);
-      throw error; // Rethrow error for caller to handle
+      await router.push('/login');
+    } catch {
+      showErrorNotification(t("logout_error_message", "Could not log out. Please try again."));
     }
   };
 

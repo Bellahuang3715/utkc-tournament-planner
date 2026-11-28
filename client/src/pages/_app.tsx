@@ -14,6 +14,7 @@ import { AuthProvider } from '../context/AuthContext';
 import { BracketSpotlight } from '../components/modals/spotlight';
 import { isMarketingPath, MARKETING_TITLES } from '../components/marketing/routes';
 import PrivateRoute from "../components/protector/private_route";
+import { PageErrorBoundary } from "../components/utils/page_error_boundary";
 
 // import "bootstrap/dist/css/bootstrap.min.css";
 import "tournament-brackets-ui/style.css";
@@ -69,6 +70,7 @@ const App = ({ Component, pageProps }: any) => {
   const isMarketing = isMarketingPath(router.pathname);
   const isPublicRoute =
     isMarketing ||
+    router.pathname === "/500" ||
     router.pathname === "/join" ||
     router.pathname === "/scorekeeping" ||
     router.pathname === "/login" ||
@@ -91,13 +93,15 @@ const App = ({ Component, pageProps }: any) => {
       <MantineProvider defaultColorScheme="auto" theme={theme}>
         {!isPublicRoute && <BracketSpotlight />}
         <Notifications />
-        {isPublicRoute ? (
-          <Component {...pageProps} />
-        ) : (
-          <PrivateRoute>
+        <PageErrorBoundary key={router.pathname}>
+          {isPublicRoute ? (
             <Component {...pageProps} />
-          </PrivateRoute>
-        )}
+          ) : (
+            <PrivateRoute>
+              <Component {...pageProps} />
+            </PrivateRoute>
+          )}
+        </PageErrorBoundary>
       </MantineProvider>
     </AuthProvider>
   )

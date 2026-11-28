@@ -1,4 +1,4 @@
-import { showNotification } from '@mantine/notifications';
+import { showErrorNotification } from '../components/utils/error_notification';
 import type Axios from 'axios';
 import { AxiosError, AxiosInstance, AxiosResponse } from 'axios';
 import useSWR, { SWRResponse } from 'swr';
@@ -30,25 +30,10 @@ export function getErrorDetail(error: unknown): string | null {
 }
 
 export function handleRequestError(response: AxiosError) {
-  if (response.code === 'ERR_NETWORK') {
-    showNotification({
-      color: 'red',
-      title: 'An error occurred',
-      message: 'Internal server error',
-      autoClose: 10000,
-    });
-    return;
-  }
-
-  const message = getErrorDetail(response);
-  if (message) {
-    showNotification({
-      color: 'red',
-      title: 'An error occurred',
-      message,
-      autoClose: 10000,
-    });
-  }
+  const message = response.code === 'ERR_NETWORK'
+    ? 'Could not reach the server. Please try again.'
+    : getErrorDetail(response) ?? 'The request failed. Please try again.';
+  showErrorNotification(message);
 }
 
 export function requestSucceeded(result: AxiosResponse | AxiosError | null | undefined) {

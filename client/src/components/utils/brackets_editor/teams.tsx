@@ -1,3 +1,4 @@
+import { showErrorNotification } from "../error_notification";
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
   Alert,
@@ -366,7 +367,7 @@ export default function BracketsEditorTeams() {
     );
     if (!ok) return;
     if (!divisionTeams.length) {
-      alert(t("no_teams", "No teams in this division. Add teams first."));
+      showErrorNotification(t("no_teams", "No teams in this division. Add teams first."));
       return;
     }
     const teamCodes = divisionTeams.map((t) => t.code);

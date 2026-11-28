@@ -1,10 +1,11 @@
-import { Alert, Button, Stack, TextInput } from "@mantine/core";
+import { Button, Stack, TextInput } from "@mantine/core";
 import { GetStaticProps } from "next";
 import { serverSideTranslations } from "next-i18next/pages/serverSideTranslations";
 import { useRouter } from "next/router";
 import React, { useState } from "react";
 
 import { GuestEntryShell } from "../components/layout/guest_entry";
+import { ErrorAlert } from "../components/utils/error_alert";
 import { redeemScorekeeperCode } from "../services/tournament";
 import { storeScorekeeperAccess } from "../utils/scorekeeper_access";
 
@@ -83,9 +84,7 @@ export default function ScorekeepingRedeemPage() {
             required
           />
           {error && (
-            <Alert color="red" title="Could not continue">
-              {error}
-            </Alert>
+            <ErrorAlert title="Could not continue" message={error} />
           )}
           <Button type="submit" size="md" loading={submitting} fullWidth>
             Continue

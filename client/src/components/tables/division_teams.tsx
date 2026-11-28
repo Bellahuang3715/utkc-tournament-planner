@@ -1,3 +1,4 @@
+import { showErrorNotification } from "../utils/error_notification";
 import { useMemo, useState } from "react";
 import { Badge, Button } from "@mantine/core";
 import { IconUsersGroup } from "@tabler/icons-react";
@@ -186,7 +187,7 @@ export default function DivisionTeamsTable({
   const handleAddTeams = async () => {
     if (locked) return;
     if (!availableToAdd.length) {
-      window.alert(
+      showErrorNotification(
         t("no_available_teams_to_add", "There are no additional teams to add to this division."),
       );
       return;
@@ -221,7 +222,7 @@ export default function DivisionTeamsTable({
 
     const remaining = teams.length - selectedIds.length;
     if (remaining < MIN_TEAM_BRACKET_SIZE) {
-      window.alert(
+      showErrorNotification(
         t(
           "cannot_remove_below_min_teams",
           "A division needs at least {{min}} teams. Removing these would leave {{remaining}}.",
@@ -232,7 +233,7 @@ export default function DivisionTeamsTable({
     }
 
     if (selectedIds.length > 1) {
-      window.alert(
+      showErrorNotification(
         t(
           "remove_one_team_at_a_time",
           "Please remove one team at a time if you want bracket groups to be minimally adjusted.",
