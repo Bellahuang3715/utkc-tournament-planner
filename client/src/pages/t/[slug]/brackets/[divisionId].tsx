@@ -7,6 +7,7 @@ import {
   EXPANDED_SIZES_INDIVIDUALS,
   EXPANDED_SIZES_TEAMS,
 } from 'tournament-brackets-ui';
+import 'tournament-brackets-ui/style.css';
 
 import ParticipantTournamentLayout, {
   useParticipantTournamentSlug,

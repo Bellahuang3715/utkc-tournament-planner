@@ -75,19 +75,21 @@ async def update_player_codes(
     body: PlayerCodesBody,
     _: UserPublic = Depends(firebase_user_authenticated),
 ) -> SuccessResponse:
-    query = """
-        UPDATE players
-        SET code = :code
-        WHERE id = :player_id AND tournament_id = :tournament_id
-    """
     try:
-        async with database.transaction():
-            for item in body.codes:
+        if body.codes:
+            async with database.transaction():
                 await database.execute(
-                    query=query,
+                    query="""
+                    UPDATE players AS p
+                    SET code = v.code
+                    FROM UNNEST((:player_ids)::bigint[], (:codes)::text[])
+                        AS v(player_id, code)
+                    WHERE p.id = v.player_id
+                      AND p.tournament_id = :tournament_id
+                    """,
                     values={
-                        "code": item.code,
-                        "player_id": item.player_id,
+                        "player_ids": [int(item.player_id) for item in body.codes],
+                        "codes": [item.code for item in body.codes],
                         "tournament_id": tournament_id,
                     },
                 )

@@ -22,18 +22,18 @@ async def get_teams_by_id(team_ids: set[TeamId], tournament_id: TournamentId) ->
             t.updated,
             t.tournament_id,
             t.wins,
-            COALESCE(
-                (
-                    SELECT string_agg(clubs.name, ', ' ORDER BY clubs.name)
-                    FROM teams_x_clubs txc
-                    JOIN clubs ON clubs.id = txc.club_id
-                    WHERE txc.team_id = t.id
-                ),
-                c.name
-            ) AS club
+            COALESCE(club_agg.names, c.name) AS club
         FROM teams t
         LEFT JOIN clubs c ON c.id = t.club_id
         LEFT JOIN teams_category tc ON tc.id = t.category_id
+        LEFT JOIN (
+            SELECT
+                txc.team_id,
+                string_agg(clubs.name, ', ' ORDER BY clubs.name) AS names
+            FROM teams_x_clubs txc
+            JOIN clubs ON clubs.id = txc.club_id
+            GROUP BY txc.team_id
+        ) club_agg ON club_agg.team_id = t.id
         WHERE t.id = ANY(:team_ids)
         AND t.tournament_id = :tournament_id
     """
@@ -62,18 +62,18 @@ async def get_latest_team_for_tournament(tournament_id: TournamentId) -> Team | 
             t.updated,
             t.tournament_id,
             t.wins,
-            COALESCE(
-                (
-                    SELECT string_agg(clubs.name, ', ' ORDER BY clubs.name)
-                    FROM teams_x_clubs txc
-                    JOIN clubs ON clubs.id = txc.club_id
-                    WHERE txc.team_id = t.id
-                ),
-                c.name
-            ) AS club
+            COALESCE(club_agg.names, c.name) AS club
         FROM teams t
         LEFT JOIN clubs c ON c.id = t.club_id
         LEFT JOIN teams_category tc ON tc.id = t.category_id
+        LEFT JOIN (
+            SELECT
+                txc.team_id,
+                string_agg(clubs.name, ', ' ORDER BY clubs.name) AS names
+            FROM teams_x_clubs txc
+            JOIN clubs ON clubs.id = txc.club_id
+            GROUP BY txc.team_id
+        ) club_agg ON club_agg.team_id = t.id
         WHERE t.tournament_id = :tournament_id
         ORDER BY t.id DESC
         LIMIT 1
@@ -100,21 +100,9 @@ async def get_teams_with_members(
             teams.updated,
             teams.tournament_id,
             teams.wins,
+            COALESCE(MAX(club_agg.names), MAX(c.name)) AS club,
             COALESCE(
-                (
-                    SELECT string_agg(clubs.name, ', ' ORDER BY clubs.name)
-                    FROM teams_x_clubs txc
-                    JOIN clubs ON clubs.id = txc.club_id
-                    WHERE txc.team_id = teams.id
-                ),
-                MAX(c.name)
-            ) AS club,
-            COALESCE(
-                (
-                    SELECT array_agg(txc.club_id ORDER BY txc.club_id)
-                    FROM teams_x_clubs txc
-                    WHERE txc.team_id = teams.id
-                ),
+                MAX(club_agg.club_ids),
                 CASE
                     WHEN teams.club_id IS NULL THEN ARRAY[]::bigint[]
                     ELSE ARRAY[teams.club_id]
@@ -148,6 +136,15 @@ async def get_teams_with_members(
         FROM teams
         LEFT JOIN clubs c ON c.id = teams.club_id
         LEFT JOIN teams_category tc ON tc.id = teams.category_id
+        LEFT JOIN (
+            SELECT
+                txc.team_id,
+                string_agg(clubs.name, ', ' ORDER BY clubs.name) AS names,
+                array_agg(txc.club_id ORDER BY txc.club_id) AS club_ids
+            FROM teams_x_clubs txc
+            JOIN clubs ON clubs.id = txc.club_id
+            GROUP BY txc.team_id
+        ) club_agg ON club_agg.team_id = teams.id
         WHERE teams.tournament_id = :tournament_id
         {team_id_filter}
         GROUP BY teams.id

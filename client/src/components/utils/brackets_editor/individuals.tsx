@@ -17,6 +17,7 @@ import {
 import { useRouter } from "next/router";
 import { useTranslation } from "next-i18next/pages";
 import { CollapsedLeft, CollapsedRight, Expanded } from "tournament-brackets-ui";
+import "tournament-brackets-ui/style.css";
 
 import { cancelAction, removeAction, saveAction } from "../../buttons/action_styles";
 import { IconBrackets } from "@tabler/icons-react";

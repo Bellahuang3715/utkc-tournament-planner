@@ -1,6 +1,6 @@
 """Read-only participant dashboard APIs (no auth; publish / preview gated)."""
 
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, HTTPException, Response
 from starlette import status
 
 from project.logic.dashboard_access import can_access_participant_dashboard
@@ -54,6 +54,16 @@ from project.utils.id_types import DivisionId, PlayerId
 
 router = APIRouter()
 
+
+def _cache_public_read(response: Response, preview: str | None) -> None:
+    """Let a browser reuse a spectator response for a few seconds.
+
+    Preview links stay private so a shared cache does not store the tokenized URL.
+    """
+    scope = "private" if preview else "public"
+    response.headers["Cache-Control"] = f"{scope}, max-age=5"
+
+
 forbidden_dashboard_exception = HTTPException(
     status_code=status.HTTP_403_FORBIDDEN,
     detail="This participant site is not published",
@@ -95,8 +105,10 @@ async def public_list_players(
 )
 async def public_match_directory(
     endpoint_name: str,
+    response: Response,
     preview: str | None = None,
 ) -> PlayerMatchDirectoryResponse:
+    _cache_public_read(response, preview)
     tournament = await _resolve_public_tournament(endpoint_name, preview)
     items = await sql_get_match_directory_for_tournament(tournament.id)
     return PlayerMatchDirectoryResponse(data=items)
@@ -125,8 +137,10 @@ async def public_list_divisions(
 )
 async def public_score_overview(
     endpoint_name: str,
+    response: Response,
     preview: str | None = None,
 ) -> ScoreOverviewResponse:
+    _cache_public_read(response, preview)
     tournament = await _resolve_public_tournament(endpoint_name, preview)
     return ScoreOverviewResponse(data=await sql_get_score_overview(tournament.id))
 
@@ -138,8 +152,10 @@ async def public_score_overview(
 async def public_division_score_groups(
     endpoint_name: str,
     division_id: DivisionId,
+    response: Response,
     preview: str | None = None,
 ) -> DivisionScoreGroupsResponse:
+    _cache_public_read(response, preview)
     _, division = await _resolve_division_in_tournament(endpoint_name, division_id, preview)
     groups = await sql_get_division_group_scores(division.id, division.division_type)
     return DivisionScoreGroupsResponse(
@@ -182,8 +198,10 @@ async def public_division_bracket_view(
 )
 async def public_get_schedule_timetable(
     endpoint_name: str,
+    response: Response,
     preview: str | None = None,
 ) -> TournamentScheduleResponse:
+    _cache_public_read(response, preview)
     tournament = await _resolve_public_tournament(endpoint_name, preview)
     placements = await get_schedule_placements(tournament.id)
     custom_blocks = await get_schedule_custom_blocks(tournament.id)

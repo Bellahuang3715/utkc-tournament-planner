@@ -21,6 +21,7 @@ import { useRouter } from "next/router";
 import { useTranslation } from "next-i18next/pages";
 import { serverSideTranslations } from "next-i18next/pages/serverSideTranslations";
 import { Expanded, EXPANDED_SIZES_INDIVIDUALS, EXPANDED_SIZES_TEAMS } from "tournament-brackets-ui";
+import "tournament-brackets-ui/style.css";
 
 import {
   cancelAction,
@@ -621,11 +622,12 @@ export default function DivisionScoresEditorPage() {
     };
   }, [anyEditing, editingBracketIds, sessionId]);
 
-  // Poll edit locks + saved cells for live view updates.
+  // Locks and saved cells refresh on their own timers, and both pause while the tab is hidden.
   useEffect(() => {
     if (!divisionId || !selectedDivision || !bracketsLoaded) return;
+    const isTeams = selectedDivision.division_type === "TEAMS";
 
-    const refresh = async () => {
+    const refreshLocks = async () => {
       try {
         const locksRes = await fetchDivisionEditLocks(divisionId);
         const locks = (locksRes.data?.data ?? []) as BracketEditLock[];
@@ -634,8 +636,15 @@ export default function DivisionScoresEditorPage() {
           byId[lock.bracket_id] = lock;
         }
         setEditLocksByBracketId(byId);
+      } catch {
+        /* ignore poll errors */
+      }
+    };
 
-        if (selectedDivision.division_type === "TEAMS") {
+    const refreshCells = async () => {
+      try {
+        const editing = editingBracketIdsRef.current;
+        if (isTeams) {
           const cellsRes = await fetchDivisionTeamBracketCells(divisionId);
           const cells = (cellsRes.data?.data ?? []) as TeamBracketCell[];
           const byBracket: Record<number, TeamBracketCell[]> = {};
@@ -645,7 +654,7 @@ export default function DivisionScoresEditorPage() {
           setTeamCellsByBracketId((prev) => {
             // Keep local drafts authoritative for brackets we are editing.
             const next = { ...byBracket };
-            for (const id of editingBracketIds) {
+            for (const id of editing) {
               if (prev[id]) next[id] = prev[id];
             }
             return next;
@@ -659,7 +668,7 @@ export default function DivisionScoresEditorPage() {
           }
           setCellsByBracketId((prev) => {
             const next = { ...byBracket };
-            for (const id of editingBracketIds) {
+            for (const id of editing) {
               if (prev[id]) next[id] = prev[id];
             }
             return next;
@@ -670,15 +679,26 @@ export default function DivisionScoresEditorPage() {
       }
     };
 
-    void refresh();
-    const timer = window.setInterval(refresh, 5_000);
-    return () => window.clearInterval(timer);
-  }, [
-    divisionId,
-    selectedDivision,
-    bracketsLoaded,
-    editingBracketIds,
-  ]);
+    const whenVisible = (refresh: () => Promise<void>) => {
+      if (document.visibilityState === "hidden") return;
+      void refresh();
+    };
+
+    void refreshLocks();
+    const locksTimer = window.setInterval(() => whenVisible(refreshLocks), 5_000);
+    const cellsTimer = window.setInterval(() => whenVisible(refreshCells), 5_000);
+    const onVisible = () => {
+      if (document.visibilityState !== "visible") return;
+      void refreshLocks();
+      void refreshCells();
+    };
+    document.addEventListener("visibilitychange", onVisible);
+    return () => {
+      window.clearInterval(locksTimer);
+      window.clearInterval(cellsTimer);
+      document.removeEventListener("visibilitychange", onVisible);
+    };
+  }, [divisionId, selectedDivision, bracketsLoaded]);
 
   useEffect(() => {
     if (!divisionId || !selectedDivision) return;

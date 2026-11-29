@@ -12,6 +12,7 @@ import {
 } from "@mantine/core";
 import React, { Suspense, useEffect, useMemo, useState } from "react";
 import { Expanded } from "tournament-brackets-ui";
+import "tournament-brackets-ui/style.css";
 
 import {
   circledScoreDisplay,

@@ -1,5 +1,6 @@
-import { showErrorNotification } from "../utils/error_notification";
+import dynamic from "next/dynamic";
 import { useMemo, useState } from "react";
+import type { ComponentType } from "react";
 import { useTranslation } from "next-i18next/pages";
 import { SWRResponse } from "swr";
 import {
@@ -36,7 +37,7 @@ import { TeamInterface } from "../../interfaces/team";
 import { TournamentMinimal } from "../../interfaces/tournament";
 import { deleteTeam } from "../../services/team";
 import { categoryChipBackground, chipTextColor } from "../../utils/chipStyle";
-import { GenerateBracketsButtonTeams } from "../modals/bracket_create_modal";
+import { showErrorNotification } from "../utils/error_notification";
 import CategoryConfigModal from "../modals/category_config_modal";
 import TeamModal from "../modals/team_modal";
 import { EmptyRoster } from "../no_content/empty_table_info";
@@ -48,6 +49,13 @@ import {
   rosterTableInitialState,
   rosterTablePresentation,
 } from "./roster_actions";
+
+const GenerateBracketsButtonTeams = dynamic(() =>
+  import("../modals/bracket_create_modal").then(
+    (mod) =>
+      mod.GenerateBracketsButtonTeams as unknown as ComponentType<{ table: unknown }>,
+  ),
+);
 
 export default function TeamsTable({
   tournamentData,

@@ -1,5 +1,6 @@
-import { showErrorNotification } from "../utils/error_notification";
+import dynamic from "next/dynamic";
 import { useTranslation } from "next-i18next/pages";
+import type { ComponentType } from "react";
 import { useEffect, useMemo, useState } from "react";
 import { SWRResponse } from "swr";
 import {
@@ -41,14 +42,20 @@ import { TournamentMinimal } from "../../interfaces/tournament";
 import { deletePlayer } from "../../services/player";
 import { EmptyRoster } from "../no_content/empty_table_info";
 import RequestErrorAlert from "../utils/error_alert";
+import { showErrorNotification } from "../utils/error_notification";
 import { TableSkeletonSingleColumn } from "../utils/skeletons";
-import { GenerateBracketsButton } from "../modals/bracket_create_modal";
 import {
   RosterActions,
   RosterSelectionAction,
   rosterTableInitialState,
   rosterTablePresentation,
 } from "./roster_actions";
+
+const GenerateBracketsButton = dynamic(() =>
+  import("../modals/bracket_create_modal").then(
+    (mod) => mod.GenerateBracketsButton as unknown as ComponentType<{ table: unknown }>,
+  ),
+);
 
 export default function PlayersTable({
   swrPlayersResponse,

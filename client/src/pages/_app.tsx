@@ -16,9 +16,6 @@ import { isMarketingPath, MARKETING_TITLES } from '../components/marketing/route
 import PrivateRoute from "../components/protector/private_route";
 import { PageErrorBoundary } from "../components/utils/page_error_boundary";
 
-// import "bootstrap/dist/css/bootstrap.min.css";
-import "tournament-brackets-ui/style.css";
-
 const appFontFamily = '"Sora", "Avenir Next", "Segoe UI", sans-serif';
 
 const theme = createTheme({

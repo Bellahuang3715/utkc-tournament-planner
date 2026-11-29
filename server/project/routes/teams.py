@@ -41,10 +41,14 @@ async def replace_team_clubs(team_id: TeamId, club_ids: list[ClubId]) -> None:
     await database.execute(
         query=teams_x_clubs.delete().where(teams_x_clubs.c.team_id == team_id),
     )
-    for club_id in club_ids:
+    if club_ids:
         await database.execute(
-            query=teams_x_clubs.insert(),
-            values={"team_id": team_id, "club_id": club_id},
+            query="""
+            INSERT INTO teams_x_clubs (team_id, club_id)
+            SELECT :team_id, club_id
+            FROM UNNEST((:club_ids)::bigint[]) AS club_id
+            """,
+            values={"team_id": team_id, "club_ids": [int(club_id) for club_id in club_ids]},
         )
     await database.execute(
         query="UPDATE teams SET club_id = :club_id WHERE id = :team_id",
@@ -89,19 +93,27 @@ async def update_team_members(
     player_ids: set[PlayerId],
     positions: dict[PlayerId, str] | None = None,
 ) -> None:
-    # Confirm the team belongs to this tournament before rewriting membership.
-    await get_teams_with_members(tournament_id, team_id=team_id)
     resolved = _assert_unique_team_positions(player_ids, positions)
+    member_ids = list(resolved.keys())
+    member_positions = [resolved[player_id] for player_id in member_ids]
 
     # Replace membership in full so re-saves do not insert duplicate rows.
     await database.execute(
         query=players_x_teams.delete().where(players_x_teams.c.team_id == team_id),
     )
-
-    for player_id, pos in resolved.items():
+    if member_ids:
         await database.execute(
-            query=players_x_teams.insert(),
-            values={"team_id": team_id, "player_id": player_id, "position": pos},
+            query="""
+            INSERT INTO players_x_teams (team_id, player_id, position)
+            SELECT :team_id, member.player_id, member.position::player_position_type
+            FROM UNNEST((:player_ids)::bigint[], (:positions)::text[])
+                AS member(player_id, position)
+            """,
+            values={
+                "team_id": team_id,
+                "player_ids": [int(player_id) for player_id in member_ids],
+                "positions": member_positions,
+            },
         )
 
 

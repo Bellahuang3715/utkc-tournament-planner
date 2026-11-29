@@ -43,18 +43,18 @@ _TEAM_CELL_SELECT = """
           bc.team_id,
           t.code,
           t.code AS name,
-          COALESCE(
-            (
-              SELECT string_agg(clubs.name, ', ' ORDER BY clubs.name)
-              FROM teams_x_clubs txc
-              JOIN clubs ON clubs.id = txc.club_id
-              WHERE txc.team_id = t.id
-            ),
-            c.name
-          ) AS club
+          COALESCE(club_agg.names, c.name) AS club
         FROM team_bracket_cells bc
         LEFT JOIN teams t ON t.id = bc.team_id
         LEFT JOIN clubs c ON c.id = t.club_id
+        LEFT JOIN (
+            SELECT
+                txc.team_id,
+                string_agg(clubs.name, ', ' ORDER BY clubs.name) AS names
+            FROM teams_x_clubs txc
+            JOIN clubs ON clubs.id = txc.club_id
+            GROUP BY txc.team_id
+        ) club_agg ON club_agg.team_id = t.id
 """
 
 
@@ -132,47 +132,54 @@ async def sql_replace_division_bracket_cells(
         return
 
     async with database.transaction():
-        for item in items:
-            row = await database.fetch_one(
-                """
-                SELECT id FROM brackets
-                WHERE id = :bracket_id AND division_id = :division_id
-                """,
-                {"bracket_id": item.bracket_id, "division_id": division_id},
-            )
-            if row is None:
-                continue
-            await database.execute(
-                "DELETE FROM player_bracket_cells WHERE bracket_id = :bracket_id",
-                {"bracket_id": item.bracket_id},
-            )
-            if not item.cells:
-                continue
+        requested = [int(item.bracket_id) for item in items]
+        rows = await database.fetch_all(
+            """
+            SELECT id FROM brackets
+            WHERE division_id = :division_id AND id = ANY(:ids)
+            """,
+            {"division_id": division_id, "ids": requested},
+        )
+        valid = {int(row["id"]) for row in rows}
+        kept = [item for item in items if int(item.bracket_id) in valid]
+        if not kept:
+            return
 
-            slot_idxs = [int(c.slot_idx) for c in item.cells]
-            player_ids: List[Optional[int]] = [
-                int(c.player_id) if c.player_id is not None else None for c in item.cells
-            ]
-            scores = [str(c.score or "") for c in item.cells]
-            bracket_ids = [int(item.bracket_id)] * len(item.cells)
+        await database.execute(
+            "DELETE FROM player_bracket_cells WHERE bracket_id = ANY(:ids)",
+            {"ids": [int(item.bracket_id) for item in kept]},
+        )
 
-            await database.execute(
-                """
-                INSERT INTO player_bracket_cells (bracket_id, slot_idx, player_id, score)
-                SELECT * FROM UNNEST(
-                    (:bracket_ids)::bigint[],
-                    (:slot_idxs)::int[],
-                    (:player_ids)::bigint[],
-                    (:scores)::text[]
-                )
-                """,
-                {
-                    "bracket_ids": bracket_ids,
-                    "slot_idxs": slot_idxs,
-                    "player_ids": player_ids,
-                    "scores": scores,
-                },
+        bracket_ids: List[int] = []
+        slot_idxs: List[int] = []
+        player_ids: List[Optional[int]] = []
+        scores: List[str] = []
+        for item in kept:
+            for cell in item.cells:
+                bracket_ids.append(int(item.bracket_id))
+                slot_idxs.append(int(cell.slot_idx))
+                player_ids.append(int(cell.player_id) if cell.player_id is not None else None)
+                scores.append(str(cell.score or ""))
+        if not bracket_ids:
+            return
+
+        await database.execute(
+            """
+            INSERT INTO player_bracket_cells (bracket_id, slot_idx, player_id, score)
+            SELECT * FROM UNNEST(
+                (:bracket_ids)::bigint[],
+                (:slot_idxs)::int[],
+                (:player_ids)::bigint[],
+                (:scores)::text[]
             )
+            """,
+            {
+                "bracket_ids": bracket_ids,
+                "slot_idxs": slot_idxs,
+                "player_ids": player_ids,
+                "scores": scores,
+            },
+        )
 
 
 async def sql_clear_division_player_bracket_cells(division_id: DivisionId) -> None:
@@ -260,44 +267,50 @@ async def sql_replace_division_team_bracket_cells(
         return
 
     async with database.transaction():
-        for item in items:
-            row = await database.fetch_one(
-                """
-                SELECT id FROM brackets
-                WHERE id = :bracket_id AND division_id = :division_id
-                """,
-                {"bracket_id": item.bracket_id, "division_id": division_id},
-            )
-            if row is None:
-                continue
-            await database.execute(
-                "DELETE FROM team_bracket_cells WHERE bracket_id = :bracket_id",
-                {"bracket_id": item.bracket_id},
-            )
-            if not item.cells:
-                continue
+        requested = [int(item.bracket_id) for item in items]
+        rows = await database.fetch_all(
+            """
+            SELECT id FROM brackets
+            WHERE division_id = :division_id AND id = ANY(:ids)
+            """,
+            {"division_id": division_id, "ids": requested},
+        )
+        valid = {int(row["id"]) for row in rows}
+        kept = [item for item in items if int(item.bracket_id) in valid]
+        if not kept:
+            return
 
-            slot_idxs = [int(c.slot_idx) for c in item.cells]
-            team_ids: List[Optional[int]] = [
-                int(c.team_id) if c.team_id is not None else None for c in item.cells
-            ]
-            bracket_ids = [int(item.bracket_id)] * len(item.cells)
+        await database.execute(
+            "DELETE FROM team_bracket_cells WHERE bracket_id = ANY(:ids)",
+            {"ids": [int(item.bracket_id) for item in kept]},
+        )
 
-            await database.execute(
-                """
-                INSERT INTO team_bracket_cells (bracket_id, slot_idx, team_id)
-                SELECT * FROM UNNEST(
-                    (:bracket_ids)::bigint[],
-                    (:slot_idxs)::int[],
-                    (:team_ids)::bigint[]
-                )
-                """,
-                {
-                    "bracket_ids": bracket_ids,
-                    "slot_idxs": slot_idxs,
-                    "team_ids": team_ids,
-                },
+        bracket_ids: List[int] = []
+        slot_idxs: List[int] = []
+        team_ids: List[Optional[int]] = []
+        for item in kept:
+            for cell in item.cells:
+                bracket_ids.append(int(item.bracket_id))
+                slot_idxs.append(int(cell.slot_idx))
+                team_ids.append(int(cell.team_id) if cell.team_id is not None else None)
+        if not bracket_ids:
+            return
+
+        await database.execute(
+            """
+            INSERT INTO team_bracket_cells (bracket_id, slot_idx, team_id)
+            SELECT * FROM UNNEST(
+                (:bracket_ids)::bigint[],
+                (:slot_idxs)::int[],
+                (:team_ids)::bigint[]
             )
+            """,
+            {
+                "bracket_ids": bracket_ids,
+                "slot_idxs": slot_idxs,
+                "team_ids": team_ids,
+            },
+        )
 
 
 async def sql_clear_division_team_bracket_cells(division_id: DivisionId) -> None:

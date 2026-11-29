@@ -440,22 +440,21 @@ async def sql_get_teams_for_division(division_id: DivisionId) -> list[TeamInDivi
         SELECT
             t.id,
             t.code,
-            COALESCE(
-                (
-                    SELECT string_agg(clubs.name, ', ' ORDER BY clubs.name)
-                    FROM teams_x_clubs txc
-                    JOIN clubs ON clubs.id = txc.club_id
-                    WHERE txc.team_id = t.id
-                ),
-                c.name,
-                ''
-            ) AS club,
+            COALESCE(club_agg.names, c.name, '') AS club,
             COALESCE(tc.name, '') AS category,
             COALESCE(tc.color, '') AS category_color,
             COALESCE(txd.bias, FALSE) AS bias
         FROM teams t
         LEFT JOIN clubs c ON c.id = t.club_id
         LEFT JOIN teams_category tc ON tc.id = t.category_id
+        LEFT JOIN (
+            SELECT
+                txc.team_id,
+                string_agg(clubs.name, ', ' ORDER BY clubs.name) AS names
+            FROM teams_x_clubs txc
+            JOIN clubs ON clubs.id = txc.club_id
+            GROUP BY txc.team_id
+        ) club_agg ON club_agg.team_id = t.id
         JOIN teams_x_divisions txd ON txd.team_id = t.id
         WHERE txd.division_id = :division_id
         ORDER BY t.code, t.id
