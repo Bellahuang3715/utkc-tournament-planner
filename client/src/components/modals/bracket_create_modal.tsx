@@ -39,6 +39,7 @@ import {
   assignBrackets,
   getBracketSizeOptions,
   MIN_BRACKET_SIZE,
+  pickBracketSizes,
 } from "../utils/seeding";
 import { fetchDivisionPlayers } from "../../services/division";
 import { postDivisionBrackets, postDivisionBracketsTeams } from "../../services/bracket";
@@ -46,6 +47,7 @@ import {
   assignTeamBrackets,
   getTeamBracketSizeOptions,
   MIN_TEAM_BRACKET_SIZE,
+  pickTeamBracketSizes,
 } from "../utils/seeding_teams";
 import { updatePlayerCodes } from "../../services/player";
 import {
@@ -668,7 +670,9 @@ export function GenerateBracketsButton<TRow extends RowWithId>({
                   data={[
                     {
                       value: "",
-                      label: t("bracket_sizes_default", "Default (recommended)"),
+                      label: t("bracket_sizes_recommended", "{{sizes}} (recommended)", {
+                        sizes: formatBracketOption(pickBracketSizes(selectedCount)),
+                      }),
                     },
                     ...bracketSizeOptions.map((sizes) => ({
                       value: JSON.stringify(sizes),
@@ -1106,7 +1110,11 @@ export function GenerateBracketsButtonTeams<TRow extends RowWithId>({
                   data={[
                     {
                       value: "",
-                      label: t("bracket_sizes_default", "Default (recommended)"),
+                      label: t("bracket_sizes_recommended", "{{sizes}} (recommended)", {
+                        sizes: formatBracketOption(
+                          pickTeamBracketSizes(selectedCount).sort((a, b) => a - b),
+                        ),
+                      }),
                     },
                     ...bracketSizeOptions.map((sizes) => ({
                       value: JSON.stringify(sizes),

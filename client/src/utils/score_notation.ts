@@ -10,49 +10,21 @@ const RAW: Record<string, string> = {
 
 const ALLOWED = new Set(["M", "K", "D", "T", "H", "I", "-"]);
 
-/**
- * Every two H's in the same cell (not necessarily consecutive) become one I.
- * The first H of each pair is removed; the second becomes I.
- * e.g. HMH → MI, MHH → MI, HH → I
- */
-function collapseDoubleHansoku(score: string): string {
-  const chars = Array.from(score);
-  const hIndexes = chars
-    .map((ch, i) => (ch === "H" ? i : -1))
-    .filter((i) => i >= 0);
-
-  const remove = new Set<number>();
-  const insertI = new Set<number>();
-  for (let p = 0; p + 1 < hIndexes.length; p += 2) {
-    remove.add(hIndexes[p]);
-    insertI.add(hIndexes[p + 1]);
-    remove.add(hIndexes[p + 1]);
-  }
-
-  return chars
-    .map((ch, i) => {
-      if (insertI.has(i)) return "I";
-      if (remove.has(i)) return "";
-      return ch;
-    })
-    .join("");
-}
-
 function normalizeChar(ch: string): string {
   if (RAW[ch]) return RAW[ch];
   if (ch === "-") return "-";
   return ch.toUpperCase();
 }
 
-/** M/K/D/T/I → circled, H → ▲ — pass as `formatScoreDisplay`. */
+/** Circle the first M/K/D/T/I and show each H as ▲. */
 export function circledScoreDisplay(score: string) {
-  const s = collapseDoubleHansoku(score || "");
-  if (!s) return "";
-  return Array.from(s)
+  const marks = Array.from(score || "");
+  const firstScoreIndex = marks.findIndex((ch) => ch in CIRCLED);
+  return marks
     .map((ch, i) => {
       if (ch === "H") return "▲";
       if (ch === "-") return "—";
-      if (i === 0 && ch in CIRCLED) return CIRCLED[ch as keyof typeof CIRCLED];
+      if (i === firstScoreIndex) return CIRCLED[ch as keyof typeof CIRCLED];
       return ch;
     })
     .join(" ");
@@ -60,7 +32,7 @@ export function circledScoreDisplay(score: string) {
 
 const MAX_SCORE_CHARS = 8;
 
-/** Allow M/K/D/T/H/I/`-` (circled + ▲ accepted); any two H → I — `scoreInputTransform`. */
+/** Allow M/K/D/T/H/I/`-` (circled + ▲ accepted) — `scoreInputTransform`. */
 export function tournamentMkdtScoreInput(input = "") {
   const noSpaces = String(input).replace(/\s+/g, "");
   let first = "";
@@ -72,5 +44,5 @@ export function tournamentMkdtScoreInput(input = "") {
     .map(normalizeChar)
     .filter((ch) => ALLOWED.has(ch))
     .join("");
-  return collapseDoubleHansoku(first + rest).slice(0, MAX_SCORE_CHARS);
+  return (first + rest).slice(0, MAX_SCORE_CHARS);
 }

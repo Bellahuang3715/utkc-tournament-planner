@@ -12,10 +12,11 @@ describe("tournamentMkdtScoreInput", () => {
     expect(tournamentMkdtScoreInput("▲")).toBe("H");
   });
 
-  it("collapses every pair of H into I", () => {
-    expect(tournamentMkdtScoreInput("HH")).toBe("I");
-    expect(tournamentMkdtScoreInput("HMH")).toBe("MI");
-    expect(tournamentMkdtScoreInput("MHH")).toBe("MI");
+  it("keeps each hansoku in the order entered", () => {
+    expect(tournamentMkdtScoreInput("HH")).toBe("HH");
+    expect(tournamentMkdtScoreInput("HMH")).toBe("HMH");
+    expect(tournamentMkdtScoreInput("Ⓜ ▲ ▲")).toBe("MHH");
+    expect(tournamentMkdtScoreInput("I")).toBe("I");
   });
 
   it("strips invalid characters and caps length", () => {
@@ -30,7 +31,15 @@ describe("circledScoreDisplay", () => {
     expect(circledScoreDisplay("K-")).toBe("Ⓚ —");
   });
 
-  it("collapses double H before display", () => {
-    expect(circledScoreDisplay("HH")).toBe("Ⓘ");
+  it("displays repeated hansoku as separate triangles", () => {
+    expect(circledScoreDisplay("HH")).toBe("▲ ▲");
+    expect(circledScoreDisplay("MHH")).toBe("Ⓜ ▲ ▲");
+    expect(circledScoreDisplay("I")).toBe("Ⓘ");
+  });
+
+  it("skips leading hansoku when circling the first score", () => {
+    expect(circledScoreDisplay("HMK")).toBe("▲ Ⓜ K");
+    expect(circledScoreDisplay("HHK")).toBe("▲ ▲ Ⓚ");
+    expect(circledScoreDisplay("MHK")).toBe("Ⓜ ▲ K");
   });
 });
