@@ -1,9 +1,12 @@
-from typing import Optional
+from typing import Annotated, Optional
 
 from heliclockter import datetime_utc
+from pydantic import StringConstraints
 
 from project.models.db.shared import BaseModelORM
 from project.utils.id_types import ClubId, UserId
+
+RequiredCountry = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1)]
 
 
 class ClubInsertable(BaseModelORM):
@@ -24,7 +27,7 @@ class Club(ClubInsertable):
 class ClubCreateBody(BaseModelORM):
     name: str
     abbreviation: str
-    country: str = "Canada"
+    country: RequiredCountry
     representative: Optional[str] = None
     contact_email: Optional[str] = None
 
@@ -32,6 +35,6 @@ class ClubCreateBody(BaseModelORM):
 class ClubUpdateBody(BaseModelORM):
     name: str
     abbreviation: str
-    country: str = "Canada"
+    country: RequiredCountry
     representative: Optional[str] = None
     contact_email: Optional[str] = None

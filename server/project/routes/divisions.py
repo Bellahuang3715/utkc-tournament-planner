@@ -28,6 +28,7 @@ from project.routes.models import (
     DivisionsResponse,
     DivisionTeamsResponse,
     IndividualsMembershipsResponse,
+    ScoreOverviewResponse,
     SuccessResponse,
 )
 from project.sql.bracket_cells import (
@@ -50,6 +51,7 @@ from project.sql.divisions import (
     sql_list_individuals_memberships,
     sql_update_division,
 )
+from project.sql.score_overview import sql_get_score_overview
 from project.utils.id_types import DivisionId, TournamentId
 
 router = APIRouter()
@@ -108,6 +110,17 @@ async def _ensure_unique_division_identity(
             status_code=status.HTTP_409_CONFLICT,
             detail=DUPLICATE_DIVISION_PREFIX_DETAIL,
         )
+
+
+@router.get(
+    "/tournaments/{tournament_id}/score-overview",
+    response_model=ScoreOverviewResponse,
+)
+async def get_tournament_score_overview(
+    tournament_id: TournamentId,
+    _: Tournament = Depends(require_tournament_score_access),
+) -> ScoreOverviewResponse:
+    return ScoreOverviewResponse(data=await sql_get_score_overview(tournament_id))
 
 
 @router.get("/tournaments/{tournament_id}/divisions", response_model=DivisionsResponse)

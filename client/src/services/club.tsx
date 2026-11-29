@@ -2,12 +2,8 @@ import { createAxios, handleRequestError } from "./adapter";
 import { ClubFormValues } from "../interfaces/club";
 
 export async function createClub(values: ClubFormValues) {
-  try {
-    const axios = await createAxios();
-    return await axios.post("clubs", values);
-  } catch (err: any) {
-    return handleRequestError(err);
-  }
+  const axios = await createAxios();
+  return axios.post("clubs", values);
 }
 
 export async function deleteClub(club_id: number) {
@@ -20,10 +16,6 @@ export async function deleteClub(club_id: number) {
 }
 
 export async function updateClub(club_id: number, values: ClubFormValues) {
-  try {
-    const axios = await createAxios();
-    return await axios.put(`clubs/${club_id}`, values);
-  } catch (err: any) {
-    return handleRequestError(err);
-  }
+  const axios = await createAxios();
+  return axios.put(`clubs/${club_id}`, values);
 }

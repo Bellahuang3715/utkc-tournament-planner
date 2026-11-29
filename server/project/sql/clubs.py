@@ -34,7 +34,7 @@ async def create_club(club: ClubCreateBody, creator_id: UserId) -> Club:
         values = {
             "name": club.name,
             "abbreviation": club.abbreviation,
-            "country": club.country or "Canada",
+            "country": club.country,
             "representative": club.representative,
             "contact_email": club.contact_email,
             "creator_id": creator_id,
@@ -74,7 +74,7 @@ async def sql_update_club(club_id: ClubId, club: ClubUpdateBody) -> Club | None:
         "club_id": club_id,
         "name": club.name,
         "abbreviation": club.abbreviation,
-        "country": club.country or "Canada",
+        "country": club.country,
         "representative": club.representative,
         "contact_email": club.contact_email,
     }

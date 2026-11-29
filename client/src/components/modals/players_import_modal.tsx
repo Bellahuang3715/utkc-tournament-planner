@@ -16,6 +16,7 @@ import {
   Title,
   Divider,
   Modal,
+  defaultOptionsFilter,
 } from "@mantine/core";
 import {
   IconCircleCheck,
@@ -177,6 +178,10 @@ export default function PlayersImportModal({
       })),
     [clubs],
   );
+  const addClubOption = {
+    value: "__add__",
+    label: `+ ${t("add_new_club", "Add new club…")}`,
+  };
 
   const [clubName, setClubName] = useState<string | null>(null);
   const [clubFile, setClubFile] = useState<File | null>(null);
@@ -585,23 +590,34 @@ export default function PlayersImportModal({
                 "club_select",
                 "Select the club the participants belong to",
               )}
-              data={[
-                ...selectData,
-                {
-                  value: "__add__",
-                  label: `+ ${t("add_new_club", "Add new club…")}`,
-                },
-              ]}
+              data={[...selectData, addClubOption]}
+              filter={({ search, limit }) => {
+                const matchingClubs = defaultOptionsFilter({
+                  options: selectData,
+                  search,
+                  limit,
+                });
+                if (matchingClubs.length === 0) {
+                  return [
+                    {
+                      value: "__no_clubs_found__",
+                      label: t("no_clubs_found", "No clubs found"),
+                      disabled: true,
+                    },
+                    addClubOption,
+                  ];
+                }
+                return [...matchingClubs, addClubOption];
+              }}
               required
               placeholder={t(
                 "club_select_pla",
                 "Select club (or add new if not listed)",
               )}
               searchable
-              nothingFoundMessage={t("no_clubs_found", "No clubs found")}
               value={clubName}
               onChange={(val) => {
-                if (val === "__add__") setClubModalOpen(true);
+                if (val === addClubOption.value) setClubModalOpen(true);
                 else {
                   setClubName(val);
                 }
@@ -653,7 +669,7 @@ export default function PlayersImportModal({
                   >
                     {t(
                       "headers_picker_note",
-                      "Choose which spreadsheet columns to keep as player fields. Name and club are always included. Later files must include the columns you select here; extra columns are ignored.",
+                      "Choose which spreadsheet columns to import to the players' table. Name and club will be included automatically. Later files must include the columns you select here.",
                     )}
                   </Alert>
                   {selectableHeaders.length === 0 ? (
@@ -665,22 +681,6 @@ export default function PlayersImportModal({
                     </Text>
                   ) : (
                     <Stack gap={6}>
-                      <Group gap="xs">
-                        <Button
-                          variant="subtle"
-                          size="compact-xs"
-                          onClick={() => setSelectedLabels(selectableHeaders)}
-                        >
-                          {t("select_all", "Select all")}
-                        </Button>
-                        <Button
-                          variant="subtle"
-                          size="compact-xs"
-                          onClick={() => setSelectedLabels([])}
-                        >
-                          {t("select_none", "Select none")}
-                        </Button>
-                      </Group>
                       {selectableHeaders.map((header) => (
                         <Checkbox
                           key={header}

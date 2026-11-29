@@ -70,3 +70,52 @@ def test_team_roster_upgrade_preserves_data_and_enforces_uniqueness() -> None:
                         f"INSERT INTO players_x_teams (player_id, team_id, position) VALUES {values}"
                     )
                 )
+
+
+def test_club_uniqueness_upgrade_preserves_club_ids_and_scopes_values_to_owner() -> None:
+    with engine.connect() as connection:
+        schema = f"migration_test_{uuid4().hex}"
+        connection.execute(CreateSchema(schema))
+        connection.execute(text(f"SET LOCAL search_path TO {schema}"))
+        connection.execute(
+            text(
+                """
+                CREATE TABLE clubs (
+                    id BIGINT PRIMARY KEY,
+                    creator_id BIGINT NOT NULL,
+                    name VARCHAR NOT NULL,
+                    abbreviation VARCHAR NOT NULL
+                )
+                """
+            )
+        )
+        connection.execute(
+            text(
+                """
+                INSERT INTO clubs VALUES (1, 1, 'Kendo Club', 'KC'),
+                    (2, 1, ' kendo club ', ' kc '), (3, 1, 'Kendo Club (2)', 'KC (2)'),
+                    (4, 2, 'Kendo Club', 'KC')
+                """
+            )
+        )
+
+        config = get_alembic_config()
+        config.attributes["connection"] = connection
+        command.stamp(config, "w8r9s0t1u2v3")
+        command.upgrade(config, "x9s0t1u2v3w4")
+
+        assert connection.execute(text("SELECT * FROM clubs ORDER BY id")).all() == [
+            (1, 1, "Kendo Club", "KC"),
+            (2, 1, "kendo club (3)", "kc (3)"),
+            (3, 1, "Kendo Club (2)", "KC (2)"),
+            (4, 2, "Kendo Club", "KC"),
+        ]
+        for name, abbreviation, index in [
+            (" KENDO CLUB ", "NEW", "uq_clubs_creator_name"),
+            ("New Club", " kc ", "uq_clubs_creator_abbreviation"),
+        ]:
+            with pytest.raises(IntegrityError, match=index), connection.begin_nested():
+                connection.execute(
+                    text("INSERT INTO clubs VALUES (5, 1, :name, :abbreviation)"),
+                    {"name": name, "abbreviation": abbreviation},
+                )

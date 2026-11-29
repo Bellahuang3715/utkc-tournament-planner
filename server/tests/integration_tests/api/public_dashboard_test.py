@@ -1,7 +1,7 @@
 from project.database import database
 from project.models.db.division import DivisionType
 from project.models.db.team import TeamInsertable
-from project.schema import brackets, player_bracket_cells, team_bracket_cells
+from project.schema import brackets, player_bracket_cells, players_x_brackets, team_bracket_cells
 from project.utils.dummy_records import (
     DUMMY_MOCK_TIME,
     DUMMY_PLAYER1,
@@ -13,6 +13,7 @@ from project.utils.dummy_records import (
 )
 from project.utils.http import HTTPMethod
 from tests.integration_tests.api.shared import (
+    send_auth_request,
     send_request,
     send_request_with_status,
 )
@@ -98,6 +99,13 @@ async def test_public_score_overview(
         assert next(row for row in response["data"] if row["id"] == singles.id)["status"] == (
             "in_progress"
         )
+
+        auth_path = f"tournaments/{tournament.id}/score-overview"
+        assert (await send_request_with_status(HTTPMethod.GET, auth_path))[0] in (401, 403)
+        authed = await send_auth_request(HTTPMethod.GET, auth_path, auth_context)
+        assert [row for row in authed["data"] if row["id"] in division_ids] == [
+            row for row in response["data"] if row["id"] in division_ids
+        ]
 
 
 async def test_private_score_overview_requires_preview_token(
@@ -312,16 +320,46 @@ async def test_public_match_directory_readable_without_auth(
         inserted_player(_player(auth_context, DUMMY_PLAYER1)) as player,
     ):
         await attach_player_to_division(player.id, division.id)
+        group = await database.execute(
+            brackets.insert().values(division_id=division.id, index=1, num_players=2)
+        )
+        finals = await database.execute(
+            brackets.insert().values(
+                division_id=division.id, index=2, num_players=2, title="Finals"
+            )
+        )
+        await database.execute(
+            players_x_brackets.insert().values(
+                [
+                    {"player_id": player.id, "bracket_id": group, "bracket_idx": 0},
+                    {"player_id": player.id, "bracket_id": finals, "bracket_idx": 0},
+                ]
+            )
+        )
 
         response = await send_request(
             HTTPMethod.GET,
             f"public/tournaments/{endpoint}/match-directory",
         )
-        assert "data" in response
-        assert any(
-            row["player_id"] == player.id and row["division_id"] == division.id
+        rows = [
+            row
             for row in response["data"]
-        )
+            if row["player_id"] == player.id and row["division_id"] == division.id
+        ]
+        assert rows == [
+            {
+                "player_id": player.id,
+                "name": player.name,
+                "code": None,
+                "club": auth_context.club.name,
+                "division_id": division.id,
+                "division_name": division.name,
+                "bracket_id": group,
+                "bracket_index": 1,
+                "bracket_title": None,
+                "court_id": None,
+            }
+        ]
 
 
 async def test_public_schedule_timetable_readable_without_auth(

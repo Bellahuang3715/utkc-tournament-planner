@@ -55,6 +55,13 @@ clubs = Table(
     Column("created", DateTimeTZ, nullable=False, server_default=func.now()),
     Column("updated", DateTimeTZ, nullable=False, server_default=func.now()),
     Column("creator_id", BigInteger, ForeignKey("users.id"), index=True, nullable=False),
+    Index("uq_clubs_creator_name", "creator_id", text("lower(btrim(name))"), unique=True),
+    Index(
+        "uq_clubs_creator_abbreviation",
+        "creator_id",
+        text("lower(btrim(abbreviation))"),
+        unique=True,
+    ),
 )
 
 tournaments = Table(
@@ -326,6 +333,7 @@ players_x_brackets = Table(
         nullable=False,
     ),
     Column("bracket_idx", Integer, nullable=False),
+    Index("ix_players_x_brackets_player_id", "player_id"),
 )
 
 teams_x_divisions = Table(
@@ -357,6 +365,7 @@ teams_x_brackets = Table(
         nullable=False,
     ),
     Column("bracket_idx", Integer, nullable=False),
+    Index("ix_teams_x_brackets_team_id", "team_id"),
 )
 
 # Player filled-bracket slot state (scores + advances). Seeds stay in players_x_brackets.
@@ -404,8 +413,6 @@ team_bracket_cells = Table(
     ),
     UniqueConstraint("bracket_id", "slot_idx", name="uq_team_bracket_cells_bracket_slot"),
 )
-
-# ------------------------------------------------------------ #
 
 courts = Table(
     "courts",

@@ -224,15 +224,17 @@ async def sql_get_match_assignments_for_player(
         JOIN players_x_divisions pxd
           ON pxd.division_id = d.id
          AND pxd.player_id = :player_id
-        LEFT JOIN brackets b
-          ON b.division_id = d.id
-         AND (b.title IS DISTINCT FROM 'Finals')
-         AND EXISTS (
-            SELECT 1
+        LEFT JOIN (
+            SELECT DISTINCT
+                br.division_id,
+                br.id,
+                br."index",
+                br.title
             FROM players_x_brackets pxb
-            WHERE pxb.bracket_id = b.id
-              AND pxb.player_id = :player_id
-         )
+            JOIN brackets br ON br.id = pxb.bracket_id
+            WHERE pxb.player_id = :player_id
+              AND br.title IS DISTINCT FROM 'Finals'
+        ) b ON b.division_id = d.id
         WHERE d.tournament_id = :tournament_id
         ORDER BY d.name, d.id, b."index" NULLS LAST, b.id NULLS LAST
     """
@@ -265,15 +267,21 @@ async def sql_get_match_directory_for_tournament(
         LEFT JOIN divisions d
           ON d.id = pxd.division_id
          AND d.tournament_id = :tournament_id
-        LEFT JOIN brackets b
-          ON b.division_id = d.id
-         AND (b.title IS DISTINCT FROM 'Finals')
-         AND EXISTS (
-            SELECT 1
+        LEFT JOIN (
+            SELECT DISTINCT
+                pxb.player_id,
+                br.division_id,
+                br.id,
+                br."index",
+                br.title
             FROM players_x_brackets pxb
-            WHERE pxb.bracket_id = b.id
-              AND pxb.player_id = p.id
-         )
+            JOIN brackets br ON br.id = pxb.bracket_id
+            JOIN divisions sd ON sd.id = br.division_id
+            WHERE sd.tournament_id = :tournament_id
+              AND br.title IS DISTINCT FROM 'Finals'
+        ) b
+          ON b.player_id = p.id
+         AND b.division_id = d.id
         WHERE p.tournament_id = :tournament_id
         ORDER BY p.name, p.id, d.name NULLS LAST, b."index" NULLS LAST
     """

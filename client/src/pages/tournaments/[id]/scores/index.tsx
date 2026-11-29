@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useMemo } from "react";
 import {
   Badge,
   Card,
@@ -20,33 +20,8 @@ import TournamentLayout from "../../_tournament_layout";
 import ScoreStatusBadge from "../../../../components/scores/ScoreStatusBadge";
 import { getTournamentIdFromRouter } from "../../../../components/utils/util";
 import RequestErrorAlert from "../../../../components/utils/error_alert";
-import { getDivisions } from "../../../../services/adapter";
-import {
-  fetchDivisionBracketCells,
-  fetchDivisionBrackets,
-  fetchDivisionTeamBracketCells,
-  isFinalsBracket,
-  type BracketCell,
-  type TeamBracketCell,
-} from "../../../../services/bracket";
-import {
-  aggregateScoreStatuses,
-  computeBracketScoreStatus,
-  type ScoreStatus,
-} from "../../../../utils/score_status";
-
-type GroupStatus = {
-  bracketId: number;
-  index: number;
-  title: string | null;
-  isFinals: boolean;
-  status: ScoreStatus;
-};
-
-type DivisionScoreOverview = {
-  status: ScoreStatus;
-  groups: GroupStatus[];
-};
+import type { DivisionScoreOverview } from "../../../../openapi/types.gen";
+import { getDivisions, getScoreOverview } from "../../../../services/adapter";
 
 type DivisionOption = {
   id: number;
@@ -63,6 +38,7 @@ export default function ScoresPage() {
   const tournamentIdValid = Number.isFinite(tournamentId);
 
   const swrDivisions = getDivisions(tournamentIdValid ? tournamentData.id : null);
+  const swrOverview = getScoreOverview(tournamentIdValid ? tournamentData.id : null);
   const divisions = swrDivisions.data?.data ?? [];
 
   const divisionOptions = useMemo((): DivisionOption[] => {
@@ -81,98 +57,13 @@ export default function ScoresPage() {
       );
   }, [divisions]);
 
-  const divisionIdsKey = useMemo(
-    () => divisionOptions.map((d) => d.id).join(","),
-    [divisionOptions],
-  );
-
-  const [overviewByDivision, setOverviewByDivision] = useState<
-    Record<number, DivisionScoreOverview>
-  >({});
-  const [loadingStatuses, setLoadingStatuses] = useState(false);
-
-  useEffect(() => {
-    if (!tournamentIdValid || !divisionIdsKey) {
-      setOverviewByDivision({});
-      setLoadingStatuses(false);
-      return;
-    }
-
-    const divisionIds = divisionIdsKey.split(",").map(Number);
-    let cancelled = false;
-    setLoadingStatuses(true);
-
-    const run = async () => {
-      const entries = await Promise.all(
-        divisionIds.map(async (divisionId) => {
-          try {
-            const division = divisionOptions.find((d) => d.id === divisionId);
-            const isTeams = division?.division_type === "TEAMS";
-            const [bracketsRes, cellsRes] = await Promise.all([
-              fetchDivisionBrackets(divisionId),
-              isTeams
-                ? fetchDivisionTeamBracketCells(divisionId)
-                : fetchDivisionBracketCells(divisionId),
-            ]);
-            const brackets = (bracketsRes.data?.data ?? []) as Array<{
-              id: number;
-              index: number;
-              num_players: number;
-              title?: string | null;
-            }>;
-            const cells = (cellsRes.data?.data ?? []) as Array<
-              BracketCell | TeamBracketCell
-            >;
-            const cellsByBracket = new Map<number, Array<BracketCell | TeamBracketCell>>();
-            for (const cell of cells) {
-              const list = cellsByBracket.get(cell.bracket_id) ?? [];
-              list.push(cell);
-              cellsByBracket.set(cell.bracket_id, list);
-            }
-
-            const groups: GroupStatus[] = brackets
-              .slice()
-              .sort((a, b) => a.index - b.index)
-              .map((b) => ({
-                bracketId: b.id,
-                index: b.index,
-                title: b.title ?? null,
-                isFinals: isFinalsBracket(b),
-                status: computeBracketScoreStatus(
-                  b.num_players,
-                  cellsByBracket.get(b.id) ?? [],
-                ),
-              }));
-
-            const overview: DivisionScoreOverview = {
-              status: aggregateScoreStatuses(groups.map((g) => g.status)),
-              groups,
-            };
-            return [divisionId, overview] as const;
-          } catch {
-            const fallback: DivisionScoreOverview = {
-              status: "not_started",
-              groups: [],
-            };
-            return [divisionId, fallback] as const;
-          }
-        }),
-      );
-
-      if (cancelled) return;
-      const next: Record<number, DivisionScoreOverview> = {};
-      for (const [id, overview] of entries) next[id] = overview;
-      setOverviewByDivision(next);
-      setLoadingStatuses(false);
-    };
-
-    void run();
-    return () => {
-      cancelled = true;
-    };
-  }, [tournamentIdValid, divisionIdsKey, divisionOptions]);
+  const overviewByDivision = useMemo(() => {
+    const rows = (swrOverview.data?.data ?? []) as DivisionScoreOverview[];
+    return new Map(rows.map((row) => [row.id, row]));
+  }, [swrOverview.data]);
 
   if (swrDivisions.error) return <RequestErrorAlert error={swrDivisions.error} />;
+  if (swrOverview.error) return <RequestErrorAlert error={swrOverview.error} />;
 
   if (!tournamentIdValid || !swrDivisions.data) {
     return (
@@ -218,10 +109,8 @@ export default function ScoresPage() {
                     : d.prefix
                       ? `Prefix: ${d.prefix}`
                       : undefined;
-                const overview = overviewByDivision[d.id];
-                const poolGroups =
-                  overview?.groups.filter((g) => !g.isFinals) ?? [];
-                const finalsGroup = overview?.groups.find((g) => g.isFinals);
+                const overview = overviewByDivision.get(d.id);
+                const loadingStatus = swrOverview.isLoading && !overview;
 
                 return (
                   <Card
@@ -253,7 +142,7 @@ export default function ScoresPage() {
                               ? t("teams", "Teams")
                               : t("individuals", "Individuals")}
                           </Badge>
-                          {loadingStatuses && !overview ? (
+                          {loadingStatus ? (
                             <Loader size="xs" />
                           ) : overview ? (
                             <ScoreStatusBadge status={overview.status} />
@@ -261,29 +150,14 @@ export default function ScoresPage() {
                         </Stack>
                       </Group>
 
-                      {overview && (poolGroups.length > 0 || finalsGroup) && (
-                        <Stack gap={4}>
-                          {poolGroups.map((g) => (
-                            <Group key={g.bracketId} justify="space-between" gap="xs">
-                              <Text size="xs" c="dimmed">
-                                {g.title?.trim()
-                                  ? g.title
-                                  : t("bracket_group_label", "Group {{n}}", {
-                                      n: g.index,
-                                    })}
-                              </Text>
-                              <ScoreStatusBadge status={g.status} size="xs" />
-                            </Group>
-                          ))}
-                          {finalsGroup && (
-                            <Group justify="space-between" gap="xs">
-                              <Text size="xs" c="dimmed">
-                                {t("finals", "Finals")}
-                              </Text>
-                              <ScoreStatusBadge status={finalsGroup.status} size="xs" />
-                            </Group>
-                          )}
-                        </Stack>
+                      {overview && overview.group_count > 0 && (
+                        <Text size="xs" c="dimmed">
+                          {overview.group_count === 1
+                            ? t("score_group_count_one", "1 group")
+                            : t("score_group_count_other", "{{count}} groups", {
+                                count: overview.group_count,
+                              })}
+                        </Text>
                       )}
                     </Stack>
                   </Card>

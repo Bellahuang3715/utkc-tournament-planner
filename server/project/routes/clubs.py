@@ -1,3 +1,7 @@
+from collections.abc import Iterator
+from contextlib import contextmanager
+
+import asyncpg  # type: ignore[import-untyped]
 from fastapi import APIRouter, Depends, HTTPException, Request
 from starlette import status
 
@@ -20,6 +24,24 @@ from project.sql.tournaments import sql_get_tournament_by_scorekeeper_token
 from project.utils.id_types import ClubId
 
 router = APIRouter()
+
+
+@contextmanager
+def _check_club_uniqueness() -> Iterator[None]:
+    try:
+        yield
+    except asyncpg.exceptions.UniqueViolationError as exc:
+        fields = {
+            "uq_clubs_creator_name": "name",
+            "uq_clubs_creator_abbreviation": "abbreviation",
+        }
+        field = fields.get(exc.constraint_name)
+        if field is None:
+            raise
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail={"field": field, "message": f"This club {field} is already in use."},
+        ) from exc
 
 
 def _club_in_use_detail(club_name: str, usage: list[ClubTournamentUsage]) -> str:
@@ -65,7 +87,8 @@ async def get_clubs(
 async def create_new_club(
     club: ClubCreateBody, user: UserPublic = Depends(firebase_user_authenticated)
 ) -> ClubResponse:
-    return ClubResponse(data=await create_club(club, user.id))
+    with _check_club_uniqueness():
+        return ClubResponse(data=await create_club(club, user.id))
 
 
 @router.delete("/clubs/{club_id}", response_model=SuccessResponse)
@@ -90,4 +113,5 @@ async def update_club(
     club: ClubUpdateBody,
     _: Club = Depends(require_club_owner),
 ) -> ClubResponse:
-    return ClubResponse(data=await sql_update_club(club_id, club))
+    with _check_club_uniqueness():
+        return ClubResponse(data=await sql_update_club(club_id, club))

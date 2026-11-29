@@ -317,7 +317,7 @@ export type ClubCreateBody = {
     /**
      * Contact Email
      */
-    contact_email: string | null;
+    contact_email?: string | null;
     /**
      * Country
      */
@@ -329,7 +329,7 @@ export type ClubCreateBody = {
     /**
      * Representative
      */
-    representative: string | null;
+    representative?: string | null;
 };
 
 /**
@@ -350,7 +350,7 @@ export type ClubUpdateBody = {
     /**
      * Contact Email
      */
-    contact_email: string | null;
+    contact_email?: string | null;
     /**
      * Country
      */
@@ -362,7 +362,7 @@ export type ClubUpdateBody = {
     /**
      * Representative
      */
-    representative: string | null;
+    representative?: string | null;
 };
 
 /**

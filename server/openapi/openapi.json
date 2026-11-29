@@ -506,7 +506,7 @@
             "title": "Contact Email"
           },
           "country": {
-            "default": "Canada",
+            "minLength": 1,
             "title": "Country",
             "type": "string"
           },
@@ -529,9 +529,7 @@
         "required": [
           "name",
           "abbreviation",
-          "country",
-          "representative",
-          "contact_email"
+          "country"
         ],
         "title": "ClubCreateBody",
         "type": "object"
@@ -573,7 +571,7 @@
             "title": "Contact Email"
           },
           "country": {
-            "default": "Canada",
+            "minLength": 1,
             "title": "Country",
             "type": "string"
           },
@@ -596,9 +594,7 @@
         "required": [
           "name",
           "abbreviation",
-          "country",
-          "representative",
-          "contact_email"
+          "country"
         ],
         "title": "ClubUpdateBody",
         "type": "object"

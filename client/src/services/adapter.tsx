@@ -316,6 +316,15 @@ export function getTeamsLive(tournament_id: number | null): SWRResponse {
   });
 }
 
+export function getScoreOverview(tournament_id: number | null): SWRResponse {
+  return useSWR(
+    tournament_id != null && Number.isFinite(tournament_id)
+      ? `tournaments/${tournament_id}/score-overview`
+      : null,
+    fetcher
+  );
+}
+
 export function getDivisions(tournament_id: number | null): SWRResponse {
   return useSWR(
     tournament_id != null && Number.isFinite(tournament_id)

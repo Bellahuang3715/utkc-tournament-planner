@@ -13,7 +13,7 @@ export interface Club {
 export interface ClubFormValues {
   name: string;
   abbreviation: string;
-  country?: string;
+  country: string;
   representative?: string;
   contact_email?: string;
 }
