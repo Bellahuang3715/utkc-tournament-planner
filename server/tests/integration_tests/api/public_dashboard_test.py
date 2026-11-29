@@ -1,9 +1,15 @@
+from project.database import database
+from project.models.db.division import DivisionType
+from project.models.db.team import TeamInsertable
+from project.schema import brackets, player_bracket_cells, team_bracket_cells
 from project.utils.dummy_records import (
+    DUMMY_MOCK_TIME,
     DUMMY_PLAYER1,
     DUMMY_PLAYER2,
     DUMMY_PLAYER3,
     DUMMY_PLAYER4,
     DUMMY_PLAYER5,
+    DUMMY_TOURNAMENT,
 )
 from project.utils.http import HTTPMethod
 from tests.integration_tests.api.shared import (
@@ -15,6 +21,9 @@ from tests.integration_tests.sql import (
     attach_player_to_division,
     inserted_division,
     inserted_player,
+    inserted_team,
+    inserted_team_category,
+    inserted_tournament,
 )
 
 
@@ -25,6 +34,91 @@ def _player(auth_context: AuthContext, dummy: object) -> object:
             "club_id": auth_context.club.id,
         }
     )
+
+
+async def test_public_score_overview(
+    startup_and_shutdown_uvicorn_server: None, auth_context: AuthContext
+) -> None:
+    tournament = auth_context.tournament
+    path = f"public/tournaments/{tournament.dashboard_endpoint}/score-overview"
+
+    async with (
+        inserted_division(tournament_id=tournament.id, name="Empty", prefix=None) as empty,
+        inserted_division(tournament_id=tournament.id, name="Singles", prefix=None) as singles,
+        inserted_division(
+            tournament_id=tournament.id, name="Teams", prefix=None, division_type=DivisionType.TEAMS
+        ) as team_division,
+        inserted_player(_player(auth_context, DUMMY_PLAYER1)) as player,
+        inserted_team_category(tournament.id) as category,
+        inserted_team(
+            TeamInsertable(
+                code="Overview Team",
+                category_id=category.id,
+                tournament_id=tournament.id,
+                created=DUMMY_MOCK_TIME,
+                updated=DUMMY_MOCK_TIME,
+            )
+        ) as team,
+    ):
+        group = await database.execute(
+            brackets.insert().values(division_id=singles.id, index=1, num_players=2)
+        )
+        finals = await database.execute(
+            brackets.insert().values(division_id=singles.id, index=2, num_players=2, title="Finals")
+        )
+        team_group = await database.execute(
+            brackets.insert().values(division_id=team_division.id, index=1, num_players=2)
+        )
+        await database.execute(
+            player_bracket_cells.insert().values(
+                [
+                    {"bracket_id": group, "slot_idx": 0, "player_id": player.id, "score": " \t"},
+                    {"bracket_id": finals, "slot_idx": 2, "player_id": player.id, "score": ""},
+                ]
+            )
+        )
+        await database.execute(
+            team_bracket_cells.insert().values(bracket_id=team_group, slot_idx=2, team_id=team.id)
+        )
+
+        response = await send_request(HTTPMethod.GET, path)
+        division_ids = {empty.id, singles.id, team_division.id}
+        assert [row for row in response["data"] if row["id"] in division_ids] == [
+            {"id": empty.id, "name": "Empty", "group_count": 0, "status": "not_started"},
+            {"id": singles.id, "name": "Singles", "group_count": 1, "status": "not_started"},
+            {"id": team_division.id, "name": "Teams", "group_count": 1, "status": "completed"},
+        ]
+
+        await database.execute(
+            player_bracket_cells.update()
+            .where(player_bracket_cells.c.bracket_id == group)
+            .values(score="M")
+        )
+        response = await send_request(HTTPMethod.GET, path)
+        assert next(row for row in response["data"] if row["id"] == singles.id)["status"] == (
+            "in_progress"
+        )
+
+
+async def test_private_score_overview_requires_preview_token(
+    startup_and_shutdown_uvicorn_server: None, auth_context: AuthContext
+) -> None:
+    async with inserted_tournament(
+        DUMMY_TOURNAMENT.model_copy(
+            update={
+                "creator_id": auth_context.user.id,
+                "dashboard_endpoint": "private-score-overview",
+                "dashboard_public": False,
+                "dashboard_preview_token": "test-score-preview",
+            }
+        )
+    ):
+        path = "public/tournaments/private-score-overview/score-overview"
+        assert (await send_request_with_status(HTTPMethod.GET, path))[0] == 403
+        assert (await send_request_with_status(HTTPMethod.GET, f"{path}?preview=invalid"))[0] == 403
+        assert await send_request_with_status(
+            HTTPMethod.GET, f"{path}?preview=test-score-preview"
+        ) == (200, {"data": []})
 
 
 async def test_public_list_divisions(

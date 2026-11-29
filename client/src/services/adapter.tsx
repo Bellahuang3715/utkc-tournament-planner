@@ -3,6 +3,7 @@ import type Axios from 'axios';
 import { AxiosError, AxiosInstance, AxiosResponse } from 'axios';
 import useSWR, { SWRResponse } from 'swr';
 
+import type { ScoreOverviewResponse } from '../openapi/types.gen';
 import {
   getEditSessionIdForRequests,
   getScorekeeperTokenForCurrentPath,
@@ -152,6 +153,17 @@ function publicTournamentKey(
   if (!endpoint) return null;
   const qs = preview ? `?preview=${encodeURIComponent(preview)}` : '';
   return `public/tournaments/${encodeURIComponent(endpoint)}/${path}${qs}`;
+}
+
+export function usePublicScoreOverview(endpoint: string, preview: string | null) {
+  return useSWR<ScoreOverviewResponse, AxiosError>(
+    publicTournamentKey(endpoint, preview, 'score-overview'),
+    publicFetcher,
+    {
+      refreshInterval: 15_000,
+      shouldRetryOnError: (error) => error.response?.status !== 403 && error.response?.status !== 404,
+    }
+  );
 }
 
 export function getPublicPlayers(

@@ -1,5 +1,11 @@
-import ExcelJS from "exceljs";
 import { PlayerFieldTypes, FieldInsertable } from "../../interfaces/player_fields";
+
+export async function loadExcelWorkbook(file: File) {
+  const { default: ExcelJS } = await import("exceljs");
+  const workbook = new ExcelJS.Workbook();
+  await workbook.xlsx.load(await file.arrayBuffer());
+  return workbook;
+}
 
 export type HeaderMapEntry = { col: number; header: string };
 
@@ -39,8 +45,7 @@ export async function inferFieldsFromSheet(
   headerMap: HeaderMapEntry[];
   nameCols: NameCols;
 }> {
-  const wb = new ExcelJS.Workbook();
-  await wb.xlsx.load(await file.arrayBuffer());
+  const wb = await loadExcelWorkbook(file);
   const ws = wb.getWorksheet(sheetName);
   if (!ws) throw new Error(`Sheet "${sheetName}" not found`);
 

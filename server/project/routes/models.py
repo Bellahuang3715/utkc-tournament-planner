@@ -9,6 +9,7 @@ from project.models.db.club import Club
 from project.models.db.court import Court
 from project.models.db.division import (
     Division,
+    DivisionScoreOverview,
     IndividualsPlayerMembership,
     PlayerMatchAssignment,
     PlayerMatchDirectoryEntry,
@@ -71,6 +72,10 @@ class ScorekeeperRedeemResponse(DataResponse[ScorekeeperRedeemResult]):
 
 
 class DivisionsResponse(DataResponse[list[Division]]):
+    pass
+
+
+class ScoreOverviewResponse(DataResponse[list[DivisionScoreOverview]]):
     pass
 
 

@@ -14,7 +14,7 @@ import { showNotification } from "@mantine/notifications";
 import { IconUser, IconUsers } from "@tabler/icons-react";
 import { useTranslation } from "next-i18next/pages";
 import { SWRResponse } from "swr";
-import ExcelJS from "exceljs";
+import type { Cell } from "exceljs";
 
 import { createPlayer } from "../../services/player";
 import { updatePlayerFields } from "../../services/player_fields";
@@ -27,7 +27,7 @@ import PlayersImportModal, { PlayersUpload } from "./players_import_modal";
 import PlayerDuplicateModal from "./player_duplicate_modal";
 import { WarningAlert } from "../utils/warning_alert";
 import ModalFooter from "./modal_footer";
-import { inferFieldsFromSheet } from "../utils/excel";
+import { inferFieldsFromSheet, loadExcelWorkbook } from "../utils/excel";
 import {
   DuplicateGroup,
   PlayerSnapshot,
@@ -363,8 +363,7 @@ export default function PlayerCreateModal({
         upload.sheet,
         upload.headerRow,
       );
-      const wb = new ExcelJS.Workbook();
-      await wb.xlsx.load(await upload.file.arrayBuffer());
+      const wb = await loadExcelWorkbook(upload.file);
       const ws = wb.getWorksheet(upload.sheet);
       if (!ws) continue;
 
@@ -374,7 +373,7 @@ export default function PlayerCreateModal({
         const row = ws.getRow(r);
 
         // helper to read a cell’s displayed text (handles formulas)
-        const cellText = (c: ExcelJS.Cell) => {
+        const cellText = (c: Cell) => {
           const v = c.value as any;
           const raw =
             v && typeof v === "object" && "result" in v ? v.result : v;

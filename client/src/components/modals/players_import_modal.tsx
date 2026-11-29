@@ -24,7 +24,7 @@ import {
   IconX,
 } from "@tabler/icons-react";
 import { useTranslation } from "next-i18next/pages";
-import ExcelJS from "exceljs";
+import type ExcelJS from "exceljs";
 
 import { removeIconAction, saveAction } from "../buttons/action_styles";
 import { getClubs, getPlayerFields } from "../../services/adapter";
@@ -33,6 +33,8 @@ import { Club } from "../../interfaces/club";
 import { getTournamentIdFromRouter } from "../utils/util";
 import type { FieldInsertable } from "../../interfaces/player_fields";
 import { WarningAlert } from "../utils/warning_alert";
+import { ErrorAlert } from "../utils/error_alert";
+import { loadExcelWorkbook } from "../utils/excel";
 import ModalFooter from "./modal_footer";
 
 export interface PlayersUpload {
@@ -178,6 +180,7 @@ export default function PlayersImportModal({
 
   const [clubName, setClubName] = useState<string | null>(null);
   const [clubFile, setClubFile] = useState<File | null>(null);
+  const [fileError, setFileError] = useState<string | null>(null);
   const [workbook, setWorkbook] = useState<ExcelJS.Workbook | null>(null);
   const [sheetNames, setSheetNames] = useState<string[]>([]);
   const [selectedSheet, setSelectedSheet] = useState<string>("");
@@ -293,28 +296,29 @@ export default function PlayersImportModal({
   // load file -> workbook + sheet names
   useEffect(() => {
     let cancelled = false;
-    (async () => {
-      if (!clubFile) {
-        setWorkbook(null);
-        setSheetNames([]);
-        setSelectedSheet("");
-        setCurrentHeaders([]);
-        setDetectedPlayers(null);
-        return;
-      }
-      const buffer = await clubFile.arrayBuffer();
-      const wb = new ExcelJS.Workbook();
-      await wb.xlsx.load(buffer);
-      if (cancelled) return;
+    setWorkbook(null);
+    setSheetNames([]);
+    setSelectedSheet("");
+    setCurrentHeaders([]);
+    setDetectedPlayers(null);
+    setFileError(null);
+    if (!clubFile) return;
 
-      setWorkbook(wb);
-      const names = wb.worksheets.map((ws) => ws.name);
-      setSheetNames(names);
-      const preferred = preferredSheetRef.current;
-      setSelectedSheet(
-        preferred && names.includes(preferred) ? preferred : (names[0] ?? ""),
-      );
-    })();
+    void loadExcelWorkbook(clubFile)
+      .then((wb) => {
+        if (cancelled) return;
+
+        setWorkbook(wb);
+        const names = wb.worksheets.map((ws) => ws.name);
+        setSheetNames(names);
+        const preferred = preferredSheetRef.current;
+        setSelectedSheet(
+          preferred && names.includes(preferred) ? preferred : (names[0] ?? ""),
+        );
+      })
+      .catch(() => {
+        if (!cancelled) setFileError(clubFile.name);
+      });
     return () => {
       cancelled = true;
     };
@@ -498,6 +502,16 @@ export default function PlayersImportModal({
         setOpened={setClubModalOpen}
       />
       <Stack gap="md" p="md">
+        {fileError && (
+          <ErrorAlert
+            title={t("error", "Error")}
+            message={t(
+              "excel_read_failed",
+              "Could not read {{file}}. Choose a valid Excel workbook.",
+              { file: fileError },
+            )}
+          />
+        )}
         {/* 1) File Upload */}
         <FileButton
           resetRef={fileResetRef}

@@ -53,10 +53,6 @@ import {
 } from "../../../../services/bracket";
 import { ViewMode } from "../../../../interfaces/bracket";
 
-import {
-  exportBracketsToExcel,
-  exportTeamBracketsToExcel,
-} from "../../../../components/export/exportExcel";
 
 function DivisionTimingLine({
   durationMins,
@@ -235,14 +231,20 @@ export default function BracketsPage() {
 
     try {
       if (isTeams) {
-        const res = await fetchDivisionBracketsWithTeams(divisionId);
+        const [{ exportTeamBracketsToExcel }, res] = await Promise.all([
+          import("../../../../components/export/exportExcel"),
+          fetchDivisionBracketsWithTeams(divisionId),
+        ]);
         await exportTeamBracketsToExcel(
           divisionName,
           res.data.data as BracketWithTeams[],
           `${divisionName}.xlsx`,
         );
       } else {
-        const res = await fetchDivisionBracketsWithPlayers(divisionId);
+        const [{ exportBracketsToExcel }, res] = await Promise.all([
+          import("../../../../components/export/exportExcel"),
+          fetchDivisionBracketsWithPlayers(divisionId),
+        ]);
         await exportBracketsToExcel(
           divisionName,
           res.data.data as BracketWithPlayers[],

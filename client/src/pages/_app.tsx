@@ -77,16 +77,20 @@ const App = ({ Component, pageProps }: any) => {
     router.pathname === "/register" ||
     router.pathname === "/password_reset" ||
     router.pathname.startsWith("/t/[slug]");
+  const waitForAuth =
+    !isPublicRoute ||
+    router.pathname === "/login" ||
+    router.pathname === "/register" ||
+    router.pathname === "/password_reset";
 
   return (
-    <AuthProvider>
+    <AuthProvider waitForAuth={waitForAuth}>
       <Head>
         <title>{isMarketing ? MARKETING_TITLES[router.pathname] : "KenManage"}</title>
         <meta charSet="UTF-8" />
         <meta httpEquiv="X-UA-Compatible" content="IE=edge" />
         <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-        <link rel="icon" href="/KenManage.png" type="image/png" />
-        <link rel="shortcut icon" href="/KenManage.png" />
+        <link rel="icon" href="/kenmanage-favicon.png" type="image/png" sizes="64x64" />
         {/* <AnalyticsScript /> */}
       </Head>
 

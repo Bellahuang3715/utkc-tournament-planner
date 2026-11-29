@@ -1,6 +1,5 @@
 import { Stack } from '@mantine/core';
 import { serverSideTranslations } from 'next-i18next/pages/serverSideTranslations';
-import { useEffect, useMemo, useState } from 'react';
 
 import ParticipantTournamentLayout, {
   useParticipantTournamentSlug,
@@ -11,81 +10,17 @@ import {
   ParticipantLinkCard,
   ParticipantPageTitle,
 } from '../../../components/participant/ParticipantUi';
-import {
-  fetchDivisionOverview,
-  type DivisionOverview,
-} from '../../../components/participant/scores_shared';
 import ScoreStatusBadge from '../../../components/scores/ScoreStatusBadge';
-import { responseIsValid } from '../../../components/utils/util';
-import { getPublicDivisions } from '../../../services/adapter';
-import { SCORE_STATUS_ACCENT, type ScoreStatus } from '../../../utils/score_status';
+import { ErrorAlert } from '../../../components/utils/error_alert';
+import { usePublicScoreOverview } from '../../../services/adapter';
+import { SCORE_STATUS_ACCENT } from '../../../utils/score_status';
 
 export default function ParticipantScoresPage() {
   const { slug, preview, previewQs } = useParticipantTournamentSlug();
-  const [overviewByDivision, setOverviewByDivision] = useState<
-    Record<number, DivisionOverview>
-  >({});
-  const [loadingStatuses, setLoadingStatuses] = useState(false);
-
-  const swrDivisions = getPublicDivisions(slug || null, preview);
-  const divisions = responseIsValid(swrDivisions)
-    ? swrDivisions.data.data ?? []
-    : [];
-
-  const divisionIdsKey = useMemo(
-    () =>
-      divisions
-        .map((d: any) => `${d.id}:${d.division_type}`)
-        .sort()
-        .join(','),
-    [divisions]
-  );
-
-  useEffect(() => {
-    if (!slug || !divisionIdsKey) {
-      setOverviewByDivision({});
-      setLoadingStatuses(false);
-      return;
-    }
-
-    const parts = divisionIdsKey.split(',').map((part: string) => {
-      const [id, type] = part.split(':');
-      return { id: Number(id), isTeams: type === 'TEAMS' };
-    });
-
-    let cancelled = false;
-    setLoadingStatuses(true);
-
-    const run = async () => {
-      const entries = await Promise.all(
-        parts.map(async ({ id, isTeams: teams }: { id: number; isTeams: boolean }) => {
-          try {
-            const overview = await fetchDivisionOverview(slug, preview, id, teams);
-            return [id, overview] as const;
-          } catch {
-            return [id, { status: 'not_started' as ScoreStatus, groups: [] }] as const;
-          }
-        })
-      );
-      if (cancelled) return;
-      const next: Record<number, DivisionOverview> = {};
-      for (const [id, overview] of entries) next[id] = overview;
-      setOverviewByDivision(next);
-      setLoadingStatuses(false);
-    };
-
-    void run();
-    const interval = window.setInterval(() => {
-      void run();
-    }, 15_000);
-
-    return () => {
-      cancelled = true;
-      window.clearInterval(interval);
-    };
-  }, [slug, preview, divisionIdsKey]);
-
-  const loadingDivisions = !swrDivisions.data && !swrDivisions.error;
+  const { data, error, isLoading } = usePublicScoreOverview(slug, preview);
+  const errorStatus = error?.response?.status;
+  const accessLost = errorStatus === 403 || errorStatus === 404;
+  const divisions = accessLost ? undefined : data?.data;
 
   return (
     <ParticipantTournamentLayout>
@@ -95,38 +30,28 @@ export default function ParticipantScoresPage() {
           subtitle="Live match results. This page refreshes automatically."
         />
 
-        {loadingDivisions && <ParticipantLoading />}
+        {isLoading && <ParticipantLoading />}
 
-        {!loadingDivisions && divisions.length === 0 && (
+        {error && !divisions && (
+          <ErrorAlert title="Scores unavailable" message="Could not load scores. Please try again." />
+        )}
+
+        {divisions?.length === 0 && (
           <ParticipantEmpty>No divisions published yet.</ParticipantEmpty>
         )}
 
-        {divisions.length > 0 && (
-          <Stack gap="md">
-            {loadingStatuses && Object.keys(overviewByDivision).length === 0 && (
-              <ParticipantLoading />
-            )}
-
-            <Stack gap="xs">
-              {divisions.map((d: any) => {
-                const overview = overviewByDivision[d.id];
-                const status = overview?.status ?? 'not_started';
-                return (
-                  <ParticipantLinkCard
-                    key={d.id}
-                    href={`/t/${slug}/scores/${d.id}${previewQs}`}
-                    title={d.name}
-                    description={
-                      overview
-                        ? `${overview.groups.length} group${overview.groups.length === 1 ? '' : 's'}`
-                        : 'View live scores'
-                    }
-                    accent={SCORE_STATUS_ACCENT[status]}
-                    badge={<ScoreStatusBadge status={status} size="xs" />}
-                  />
-                );
-              })}
-            </Stack>
+        {divisions && divisions.length > 0 && (
+          <Stack gap="xs">
+            {divisions.map(({ id, name, group_count: groupCount, status }) => (
+              <ParticipantLinkCard
+                key={id}
+                href={`/t/${slug}/scores/${id}${previewQs}`}
+                title={name}
+                description={`${groupCount} group${groupCount === 1 ? '' : 's'}`}
+                accent={SCORE_STATUS_ACCENT[status]}
+                badge={<ScoreStatusBadge status={status} size="xs" />}
+              />
+            ))}
           </Stack>
         )}
       </Stack>

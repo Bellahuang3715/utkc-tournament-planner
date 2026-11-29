@@ -628,6 +628,28 @@ export type DivisionResponse = {
 };
 
 /**
+ * DivisionScoreOverview
+ */
+export type DivisionScoreOverview = {
+    /**
+     * Group Count
+     */
+    group_count: number;
+    /**
+     * Id
+     */
+    id: number;
+    /**
+     * Name
+     */
+    name: string;
+    /**
+     * Status
+     */
+    status: 'not_started' | 'in_progress' | 'completed';
+};
+
+/**
  * DivisionTeamBracketCellsItem
  */
 export type DivisionTeamBracketCellsItem = {
@@ -1322,6 +1344,16 @@ export type ScheduleTimeblockBody = {
      * Start Time
      */
     start_time: string;
+};
+
+/**
+ * ScoreOverviewResponse
+ */
+export type ScoreOverviewResponse = {
+    /**
+     * Data
+     */
+    data: Array<DivisionScoreOverview>;
 };
 
 /**
@@ -3791,6 +3823,41 @@ export type PublicGetScheduleTimetablePublicTournamentsEndpointNameScheduleTimet
 };
 
 export type PublicGetScheduleTimetablePublicTournamentsEndpointNameScheduleTimetableGetResponse = PublicGetScheduleTimetablePublicTournamentsEndpointNameScheduleTimetableGetResponses[keyof PublicGetScheduleTimetablePublicTournamentsEndpointNameScheduleTimetableGetResponses];
+
+export type PublicScoreOverviewPublicTournamentsEndpointNameScoreOverviewGetData = {
+    body?: never;
+    path: {
+        /**
+         * Endpoint Name
+         */
+        endpoint_name: string;
+    };
+    query?: {
+        /**
+         * Preview
+         */
+        preview?: string | null;
+    };
+    url: '/public/tournaments/{endpoint_name}/score-overview';
+};
+
+export type PublicScoreOverviewPublicTournamentsEndpointNameScoreOverviewGetErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type PublicScoreOverviewPublicTournamentsEndpointNameScoreOverviewGetError = PublicScoreOverviewPublicTournamentsEndpointNameScoreOverviewGetErrors[keyof PublicScoreOverviewPublicTournamentsEndpointNameScoreOverviewGetErrors];
+
+export type PublicScoreOverviewPublicTournamentsEndpointNameScoreOverviewGetResponses = {
+    /**
+     * Successful Response
+     */
+    200: ScoreOverviewResponse;
+};
+
+export type PublicScoreOverviewPublicTournamentsEndpointNameScoreOverviewGetResponse = PublicScoreOverviewPublicTournamentsEndpointNameScoreOverviewGetResponses[keyof PublicScoreOverviewPublicTournamentsEndpointNameScoreOverviewGetResponses];
 
 export type RedeemScorekeeperTokenScorekeepingRedeemPostData = {
     body: ScorekeeperRedeemBody;

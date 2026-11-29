@@ -1,3 +1,5 @@
+from itertools import batched
+
 from fastapi import HTTPException
 
 from project.database import database
@@ -7,7 +9,7 @@ from project.models.db.schedule_timetable import (
     ScheduleTimeblock,
     ScheduleTimeblockBody,
 )
-from project.schema import brackets, courts, divisions
+from project.schema import brackets, courts, divisions, schedule_custom_blocks, schedule_timeblocks
 from project.utils.id_types import TournamentId
 
 
@@ -96,38 +98,23 @@ async def replace_schedule(
             values={"tournament_id": tournament_id},
         )
 
-        for p in placements:
+        # Multi-row inserts keep the parameter count bounded for large schedules.
+        for batch in batched(placements, 500):
             await database.execute(
-                query="""
-                    INSERT INTO schedule_timeblocks
-                        (tournament_id, court_id, start_time, duration_mins, kind, label, division_id, bracket_id, color)
-                    VALUES
-                        (:tournament_id, :court_id, :start_time, :duration_mins, :kind, :label, :division_id, :bracket_id, :color)
-                """,
-                values={
-                    "tournament_id": tournament_id,
-                    "court_id": p.court_id,
-                    "start_time": p.start_time,
-                    "duration_mins": p.duration_mins,
-                    "kind": p.kind,
-                    "label": p.label,
-                    "division_id": p.division_id,
-                    "bracket_id": p.bracket_id,
-                    "color": p.color,
-                },
+                schedule_timeblocks.insert().values(
+                    [
+                        {"tournament_id": tournament_id, **p.model_dump(exclude={"id"})}
+                        for p in batch
+                    ]
+                )
             )
 
-        for b in custom_blocks:
+        for batch in batched(custom_blocks, 500):
             await database.execute(
-                query="""
-                    INSERT INTO schedule_custom_blocks
-                        (tournament_id, label, duration_mins)
-                    VALUES
-                        (:tournament_id, :label, :duration_mins)
-                """,
-                values={
-                    "tournament_id": tournament_id,
-                    "label": b.label,
-                    "duration_mins": b.duration_mins,
-                },
+                schedule_custom_blocks.insert().values(
+                    [
+                        {"tournament_id": tournament_id, **b.model_dump(exclude={"id"})}
+                        for b in batch
+                    ]
+                )
             )

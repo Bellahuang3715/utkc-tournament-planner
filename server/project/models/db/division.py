@@ -1,5 +1,5 @@
 from enum import Enum as PyEnum
-from typing import Optional
+from typing import Literal, Optional
 
 from heliclockter import datetime_utc
 from pydantic import field_validator
@@ -39,6 +39,13 @@ class DivisionInsertable(BaseModelORM):
 
 class Division(DivisionInsertable):
     id: DivisionId
+
+
+class DivisionScoreOverview(BaseModelORM):
+    id: DivisionId
+    name: str
+    group_count: int
+    status: Literal["not_started", "in_progress", "completed"]
 
 
 # Request bodies

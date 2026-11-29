@@ -49,13 +49,17 @@ async def test_schedule_replacement_is_public_and_rolls_back_on_invalid_referenc
                 HTTPMethod.PUT,
                 endpoint,
                 headers=auth_context.headers,
-                json={"placements": [placement], "custom_blocks": [custom]},
+                json={
+                    "placements": [placement, {**placement, "id": "draft-2", "label": "Break"}],
+                    "custom_blocks": [custom, {**custom, "id": "draft-2", "label": "Break"}],
+                },
             )
             assert status == 200
             assert await send_request_with_status(HTTPMethod.GET, public_endpoint) == (200, saved)
             assert saved["data"]["placements"][0]["court_id"] == court.id
             assert saved["data"]["placements"][0]["color"] == "#228be6"
-            assert saved["data"]["custom_blocks"][0]["label"] == "Warm-up"
+            assert [p["label"] for p in saved["data"]["placements"]] == ["Warm-up", "Break"]
+            assert [b["label"] for b in saved["data"]["custom_blocks"]] == ["Break", "Warm-up"]
 
             status, replaced = await send_request_with_status(
                 HTTPMethod.PUT,

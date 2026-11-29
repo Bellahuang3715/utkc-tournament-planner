@@ -1011,6 +1011,39 @@
         "title": "DivisionResponse",
         "type": "object"
       },
+      "DivisionScoreOverview": {
+        "properties": {
+          "group_count": {
+            "title": "Group Count",
+            "type": "integer"
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "not_started",
+              "in_progress",
+              "completed"
+            ],
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "group_count",
+          "status"
+        ],
+        "title": "DivisionScoreOverview",
+        "type": "object"
+      },
       "DivisionTeamBracketCellsItem": {
         "properties": {
           "bracket_id": {
@@ -2238,6 +2271,22 @@
           "color"
         ],
         "title": "ScheduleTimeblockBody",
+        "type": "object"
+      },
+      "ScoreOverviewResponse": {
+        "properties": {
+          "data": {
+            "items": {
+              "$ref": "#/components/schemas/DivisionScoreOverview"
+            },
+            "title": "Data",
+            "type": "array"
+          }
+        },
+        "required": [
+          "data"
+        ],
+        "title": "ScoreOverviewResponse",
         "type": "object"
       },
       "ScorekeeperRedeemBody": {
@@ -6323,6 +6372,64 @@
           }
         },
         "summary": "Public Get Schedule Timetable",
+        "tags": [
+          "Participant dashboard"
+        ]
+      }
+    },
+    "/public/tournaments/{endpoint_name}/score-overview": {
+      "get": {
+        "operationId": "public_score_overview_public_tournaments__endpoint_name__score_overview_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "endpoint_name",
+            "required": true,
+            "schema": {
+              "title": "Endpoint Name",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "preview",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Preview"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ScoreOverviewResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Public Score Overview",
         "tags": [
           "Participant dashboard"
         ]
