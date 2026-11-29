@@ -27,20 +27,16 @@ import ScoreStatusBadge from '../../../../../components/scores/ScoreStatusBadge'
 import { DEFAULT_BOOKLET } from '../../../../../components/utils/brackets_editor/shared';
 import { responseIsValid } from '../../../../../components/utils/util';
 import { BracketWithPlayers, BracketWithTeams } from '../../../../../interfaces/bracket';
-import { Player } from '../../../../../interfaces/player';
 import {
   getPublicDivisionBracketCells,
-  getPublicDivisionBracketsWithPlayers,
-  getPublicDivisionBracketsWithTeams,
+  getPublicDivisionBracketView,
   getPublicDivisionTeamBracketCells,
-  getPublicDivisions,
-  getPublicPlayers,
 } from '../../../../../services/adapter';
 import {
   isFinalsBracket,
   mergeCellsIntoUiPlayers,
   mergeCellsIntoUiTeams,
-  toUIPlayersWithClubAbbrev,
+  toUIPlayers,
   toUITeamSlots,
 } from '../../../../../services/bracket';
 import { circledScoreDisplay } from '../../../../../utils/score_notation';
@@ -59,60 +55,25 @@ export default function ParticipantScoresGroupPage() {
   const colorScheme = useComputedColorScheme('light');
   const bracketTheme = colorScheme === 'dark' ? 'dark' : 'light';
 
-  const swrDivisions = getPublicDivisions(slug || null, preview);
-  const swrPlayersDirectory = getPublicPlayers(slug || null, preview);
-  const divisions = responseIsValid(swrDivisions)
-    ? swrDivisions.data.data ?? []
-    : [];
-  const selected = divisions.find((d: any) => d.id === divisionId) ?? null;
-  const isTeams = selected?.division_type === 'TEAMS';
-
-  const clubAbbrevByName = useMemo(() => {
-    const players: Player[] = responseIsValid(swrPlayersDirectory)
-      ? swrPlayersDirectory.data.data.players ?? []
-      : [];
-    const map = new Map<string, string>();
-    for (const p of players) {
-      if (p.club && p.club_abbreviation) {
-        map.set(p.club, p.club_abbreviation);
-      }
-    }
-    return map;
-  }, [swrPlayersDirectory]);
-
-  const swrPlayers = getPublicDivisionBracketsWithPlayers(
-    slug || null,
-    preview,
-    !isTeams && divisionId != null ? divisionId : null
-  );
-  const swrTeams = getPublicDivisionBracketsWithTeams(
-    slug || null,
-    preview,
-    isTeams && divisionId != null ? divisionId : null
-  );
+  const swrView = getPublicDivisionBracketView(slug || null, preview, divisionId);
+  const selected = responseIsValid(swrView) ? swrView.data.data : null;
+  const divisionType = selected?.division_type ?? null;
+  const isTeams = divisionType === 'TEAMS';
   const swrPlayerCells = getPublicDivisionBracketCells(
     slug || null,
     preview,
-    !isTeams && divisionId != null ? divisionId : null
+    divisionType === 'INDIVIDUALS' ? divisionId : null
   );
   const swrTeamCells = getPublicDivisionTeamBracketCells(
     slug || null,
     preview,
-    isTeams && divisionId != null ? divisionId : null
+    divisionType === 'TEAMS' ? divisionId : null
   );
 
   const brackets = useMemo(() => {
-    const raw = isTeams
-      ? responseIsValid(swrTeams)
-        ? swrTeams.data.data ?? []
-        : []
-      : responseIsValid(swrPlayers)
-        ? swrPlayers.data.data ?? []
-        : [];
-    return [...raw]
-      .filter((b: any) => !isFinalsBracket(b))
-      .sort((a: any, b: any) => a.index - b.index);
-  }, [isTeams, swrPlayers, swrTeams]);
+    const raw = selected?.brackets ?? [];
+    return [...raw].filter((b: { title?: string | null }) => !isFinalsBracket(b));
+  }, [selected]);
 
   const cellsByBracket = useMemo(() => {
     const cells = isTeams
@@ -133,11 +94,11 @@ export default function ParticipantScoresGroupPage() {
 
   const selectedBracket = brackets.find((b: any) => b.id === bracketId) ?? null;
 
-  const loadingDivisions = !swrDivisions.data && !swrDivisions.error;
+  const loadingDivisions = divisionId != null && !swrView.data && !swrView.error;
   const loadingBracket =
     selected != null &&
-    ((isTeams && !swrTeams.data && !swrTeams.error) ||
-      (!isTeams && !swrPlayers.data && !swrPlayers.error));
+    ((isTeams && !swrTeamCells.data && !swrTeamCells.error) ||
+      (!isTeams && !swrPlayerCells.data && !swrPlayerCells.error));
 
   return (
     <ParticipantTournamentLayout>
@@ -212,12 +173,8 @@ export default function ParticipantScoresGroupPage() {
                             size={b.num_players}
                             players={
                               mergeCellsIntoUiPlayers(
-                                toUIPlayersWithClubAbbrev(
-                                  b as BracketWithPlayers,
-                                  clubAbbrevByName
-                                ) as any,
-                                cellsByBracket.get(b.id) ?? [],
-                                clubAbbrevByName
+                                toUIPlayers(b as BracketWithPlayers) as any,
+                                cellsByBracket.get(b.id) ?? []
                               ) as any
                             }
                             mode="view"

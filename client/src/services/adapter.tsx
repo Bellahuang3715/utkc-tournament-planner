@@ -8,7 +8,6 @@ import {
   getEditSessionIdForRequests,
   getScorekeeperTokenForCurrentPath,
 } from '../utils/scorekeeper_access';
-import { auth as firebaseAuth } from './firebase';
 
 // TODO: This is a workaround for the fact that axios is not properly typed.
 const axios: typeof Axios = require('axios').default;
@@ -48,14 +47,63 @@ export function getBaseApiUrl() {
     : 'http://localhost:8400';
 }
 
-export function createAxios() {
-  const user = firebaseAuth?.currentUser ?? null;
+type TokenUser = {
+  uid: string;
+  getIdTokenResult: (
+    forceRefresh?: boolean
+  ) => Promise<{ token: string; expirationTime: string }>;
+};
+
+type CachedToken = { uid: string; value: string; expiresAt: number };
+
+let cachedToken: CachedToken | null = null;
+let sharedClient: AxiosInstance | null = null;
+let publicClient: AxiosInstance | null = null;
+
+function sharedAxios(): AxiosInstance {
+  const baseURL = getBaseApiUrl();
+  if (!sharedClient) {
+    sharedClient = axios.create({
+      baseURL,
+      headers: { Accept: 'application/json' },
+    });
+    sharedClient.interceptors.request.use(async (config) => {
+      const headers = await authHeaders();
+      for (const [key, value] of Object.entries(headers)) {
+        config.headers.set(key, value);
+      }
+      return config;
+    });
+  }
+  if (sharedClient.defaults.baseURL !== baseURL) {
+    sharedClient.defaults.baseURL = baseURL;
+  }
+  return sharedClient;
+}
+
+async function cachedIdToken(user: TokenUser): Promise<string> {
+  const now = Date.now();
+  if (
+    cachedToken &&
+    cachedToken.uid === user.uid &&
+    cachedToken.expiresAt - now > 60_000
+  ) {
+    return cachedToken.value;
+  }
+  const result = await user.getIdTokenResult(false);
+  cachedToken = {
+    uid: user.uid,
+    value: result.token,
+    expiresAt: new Date(result.expirationTime).getTime(),
+  };
+  return result.token;
+}
+
+/** Bearer token is cached; Firebase itself loads only when a signed-in request needs it. */
+async function authHeaders(): Promise<Record<string, string>> {
+  const headers: Record<string, string> = { Accept: 'application/json' };
   const scorekeeperToken = getScorekeeperTokenForCurrentPath();
   const editSessionId = getEditSessionIdForRequests();
-
-  const headers: Record<string, string> = {
-    Accept: 'application/json',
-  };
   if (scorekeeperToken) {
     headers['X-Scorekeeper-Token'] = scorekeeperToken;
   }
@@ -63,38 +111,31 @@ export function createAxios() {
     headers['X-Edit-Session-Id'] = editSessionId;
   }
 
+  const { auth } = await import('./firebase');
+  const user = auth?.currentUser ?? null;
   if (user) {
-    return user.getIdToken().then((access_token) => {
-      headers.Authorization = `Bearer ${access_token}`;
-      return axios.create({
-        baseURL: getBaseApiUrl(),
-        headers,
-      });
-    });
+    headers.Authorization = `Bearer ${await cachedIdToken(user)}`;
+    return headers;
   }
-
-  if (scorekeeperToken) {
-    return Promise.resolve(
-      axios.create({
-        baseURL: getBaseApiUrl(),
-        headers,
-      })
-    );
-  }
-
+  if (scorekeeperToken) return headers;
   throw new Error('User is not authenticated');
+}
+
+export async function createAxios() {
+  await authHeaders();
+  return sharedAxios();
 }
 
 /** Unauthenticated axios for participant / preview site. */
 export function createPublicAxios() {
-  return Promise.resolve(
-    axios.create({
-      baseURL: getBaseApiUrl(),
-      headers: {
-        Accept: 'application/json',
-      },
-    })
-  );
+  const baseURL = getBaseApiUrl();
+  if (!publicClient || publicClient.defaults.baseURL !== baseURL) {
+    publicClient = axios.create({
+      baseURL,
+      headers: { Accept: 'application/json' },
+    });
+  }
+  return Promise.resolve(publicClient);
 }
 
 export async function awaitRequestAndHandleError(
@@ -261,6 +302,31 @@ export function getPublicDivisionBracketCells(
     divisionId != null ? publicTournamentKey(endpoint, preview, path) : null,
     publicFetcher,
     { refreshInterval: 10_000 }
+  );
+}
+
+export function getPublicDivisionScoreGroups(
+  endpoint: string | null | undefined,
+  preview: string | null | undefined,
+  divisionId: number | null
+): SWRResponse {
+  const path = divisionId != null ? `divisions/${divisionId}/score-groups` : '';
+  return useSWR(
+    divisionId != null ? publicTournamentKey(endpoint, preview, path) : null,
+    publicFetcher,
+    { refreshInterval: 10_000 }
+  );
+}
+
+export function getPublicDivisionBracketView(
+  endpoint: string | null | undefined,
+  preview: string | null | undefined,
+  divisionId: number | null
+): SWRResponse {
+  const path = divisionId != null ? `divisions/${divisionId}/bracket-view` : '';
+  return useSWR(
+    divisionId != null ? publicTournamentKey(endpoint, preview, path) : null,
+    publicFetcher
   );
 }
 

@@ -83,6 +83,7 @@ class PlayerSlot(BaseModelORM):
     bracket_idx: int
     name: str | None = None
     club: str | None = None
+    club_abbreviation: str | None = None
     code: str | None = None
     participant_number: str | None = None  # from players.data.participant_number
 

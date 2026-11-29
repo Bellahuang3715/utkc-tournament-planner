@@ -1,7 +1,7 @@
-import { Paper, Stack, Text, useComputedColorScheme } from '@mantine/core';
+import { Paper, Stack, Tabs, Text, useComputedColorScheme } from '@mantine/core';
 import { useRouter } from 'next/router';
 import { serverSideTranslations } from 'next-i18next/pages/serverSideTranslations';
-import { useMemo } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import {
   Expanded,
   EXPANDED_SIZES_INDIVIDUALS,
@@ -20,27 +20,14 @@ import {
   ParticipantPageTitle,
 } from '../../../../components/participant/ParticipantUi';
 import uiClasses from '../../../../components/participant/participant_ui.module.css';
+import { groupLabel } from '../../../../components/participant/scores_shared';
 import { DEFAULT_BOOKLET } from '../../../../components/utils/brackets_editor/shared';
 import { responseIsValid } from '../../../../components/utils/util';
 import { BracketWithPlayers, BracketWithTeams } from '../../../../interfaces/bracket';
-import { Player } from '../../../../interfaces/player';
-import {
-  getPublicDivisionBracketsWithPlayers,
-  getPublicDivisionBracketsWithTeams,
-  getPublicDivisions,
-  getPublicPlayers,
-} from '../../../../services/adapter';
-import {
-  toUIPlayersWithClubAbbrev,
-  toUITeamSlots,
-} from '../../../../services/bracket';
+import { getPublicDivisionBracketView } from '../../../../services/adapter';
+import { toUIPlayers, toUITeamSlots } from '../../../../services/bracket';
 
 type ExpandedSize = (typeof EXPANDED_SIZES_INDIVIDUALS)[number];
-
-function groupHeading(divisionName: string, bracket: { title?: string | null; index: number }) {
-  const group = bracket.title?.trim() || `Group ${bracket.index}`;
-  return `${divisionName} - ${group}`;
-}
 
 export default function ParticipantDivisionBracketsPage() {
   const router = useRouter();
@@ -53,152 +40,138 @@ export default function ParticipantDivisionBracketsPage() {
       ? Number(router.query.divisionId)
       : null;
 
-  const swrDivisions = getPublicDivisions(slug || null, preview);
-  const swrPlayersDirectory = getPublicPlayers(slug || null, preview);
-  const divisions = responseIsValid(swrDivisions)
-    ? swrDivisions.data.data ?? []
-    : [];
-
-  const clubAbbrevByName = useMemo(() => {
-    const players: Player[] = responseIsValid(swrPlayersDirectory)
-      ? swrPlayersDirectory.data.data.players ?? []
-      : [];
-    const map = new Map<string, string>();
-    for (const p of players) {
-      if (p.club && p.club_abbreviation) {
-        map.set(p.club, p.club_abbreviation);
-      }
-    }
-    return map;
-  }, [swrPlayersDirectory]);
-
-  const selected = divisions.find((d: any) => d.id === divisionId) ?? null;
-  const isTeams = selected?.division_type === 'TEAMS';
-
-  const swrPlayers = getPublicDivisionBracketsWithPlayers(
-    slug || null,
-    preview,
-    !isTeams && divisionId != null ? divisionId : null
-  );
-  const swrTeams = getPublicDivisionBracketsWithTeams(
-    slug || null,
-    preview,
-    isTeams && divisionId != null ? divisionId : null
-  );
+  const swrView = getPublicDivisionBracketView(slug || null, preview, divisionId);
+  const view = responseIsValid(swrView) ? swrView.data.data : null;
+  const isTeams = view?.division_type === 'TEAMS';
 
   const brackets = useMemo(() => {
-    const raw = isTeams
-      ? responseIsValid(swrTeams)
-        ? swrTeams.data.data ?? []
-        : []
-      : responseIsValid(swrPlayers)
-        ? swrPlayers.data.data ?? []
-        : [];
+    const raw = view?.brackets ?? [];
     return [...raw]
-      .filter((b: any) => (b.title ?? '') !== 'Finals')
-      .sort((a: any, b: any) => a.index - b.index);
-  }, [isTeams, swrPlayers, swrTeams]);
+      .filter((b: { title?: string | null }) => (b.title ?? '') !== 'Finals')
+      .sort((a: { index: number }, b: { index: number }) => a.index - b.index);
+  }, [view]);
 
-  const loadingDivisions = !swrDivisions.data && !swrDivisions.error;
-  const loadingBrackets =
-    selected != null &&
-    ((isTeams && !swrTeams.data && !swrTeams.error) ||
-      (!isTeams && !swrPlayers.data && !swrPlayers.error));
+  const [activeId, setActiveId] = useState<number | null>(null);
+  useEffect(() => {
+    if (brackets.length === 0) {
+      setActiveId(null);
+      return;
+    }
+    if (activeId == null || !brackets.some((b: { id: number }) => b.id === activeId)) {
+      setActiveId(brackets[0].id);
+    }
+  }, [brackets, activeId]);
+
+  const active = brackets.find((b: { id: number }) => b.id === activeId) ?? null;
+  const loading = divisionId != null && !swrView.data && !swrView.error;
 
   return (
     <ParticipantTournamentLayout>
       <Stack gap="md">
-        {loadingDivisions && <ParticipantLoading />}
+        {loading && <ParticipantLoading />}
 
-        {!loadingDivisions && divisionId == null && (
+        {!loading && divisionId == null && (
           <ParticipantEmpty>Invalid division.</ParticipantEmpty>
         )}
 
-        {!loadingDivisions && divisionId != null && !selected && (
+        {!loading && swrView.error && (
           <ParticipantEmpty>Division not found.</ParticipantEmpty>
         )}
 
-        {selected && (
+        {view && (
           <>
             <ParticipantPageTitle
-              title={selected.name}
+              title={view.name}
               subtitle="Groups and seeding for this division."
             />
 
-            {loadingBrackets && <ParticipantLoading />}
-
-            {!loadingBrackets && brackets.length === 0 && (
+            {brackets.length === 0 && (
               <ParticipantEmpty>
                 No brackets generated for this division yet.
               </ParticipantEmpty>
             )}
 
-            {!loadingBrackets &&
-              brackets.map((b: any) => {
-                const heading = groupHeading(selected.name, b);
-                const sizeOk = isTeams
-                  ? (EXPANDED_SIZES_TEAMS as readonly number[]).includes(b.num_players)
-                  : (EXPANDED_SIZES_INDIVIDUALS as readonly number[]).includes(
-                      b.num_players
-                    );
+            {brackets.length > 0 && (
+              <Tabs
+                value={activeId != null ? String(activeId) : null}
+                onChange={(value) => setActiveId(value != null ? Number(value) : null)}
+              >
+                <Tabs.List>
+                  {brackets.map((b: { id: number; title?: string | null; index: number }) => (
+                    <Tabs.Tab key={b.id} value={String(b.id)}>
+                      {groupLabel(b)}
+                    </Tabs.Tab>
+                  ))}
+                </Tabs.List>
+              </Tabs>
+            )}
 
-                const accent = isTeams
-                  ? 'var(--mantine-color-teal-6)'
-                  : 'var(--mantine-color-indigo-6)';
-
-                return (
-                  <Paper
-                    key={b.id}
-                    withBorder
-                    radius="md"
-                    p={{ base: 'sm', sm: 'md' }}
-                    style={{
-                      borderLeft: `3px solid ${accent}`,
-                    }}
-                  >
-                    <Text className={uiClasses.sectionCardLabel} mb="sm">
-                      {heading}
-                    </Text>
-                    {!sizeOk ? (
-                      <Text size="sm" c="dimmed">
-                        Bracket size {b.num_players} is not supported for display.
-                      </Text>
-                    ) : (
-                      <ParticipantBracketFrame>
-                        {isTeams ? (
-                          <Expanded.Teams
-                            key={`teams-${b.id}-${bracketTheme}`}
-                            size={b.num_players as ExpandedSize}
-                            teams={toUITeamSlots(b as BracketWithTeams) as any}
-                            mode="view"
-                            theme={bracketTheme}
-                            teamIDFontFamily={DEFAULT_BOOKLET.playerId.fontFamily}
-                            teamIDFontSize={PARTICIPANT_BRACKET_TEAM_ID_FONT_SIZE}
-                          />
-                        ) : (
-                          <Expanded.Individuals
-                            key={`individuals-${b.id}-${bracketTheme}`}
-                            size={b.num_players}
-                            players={
-                              toUIPlayersWithClubAbbrev(
-                                b as BracketWithPlayers,
-                                clubAbbrevByName
-                              ) as any
-                            }
-                            mode="view"
-                            theme={bracketTheme}
-                            textStyles={PARTICIPANT_BRACKET_TEXT_STYLES}
-                          />
-                        )}
-                      </ParticipantBracketFrame>
-                    )}
-                  </Paper>
-                );
-              })}
+            {active && <BracketGroup viewName={view.name} bracket={active} isTeams={isTeams} theme={bracketTheme} />}
           </>
         )}
       </Stack>
     </ParticipantTournamentLayout>
+  );
+}
+
+function BracketGroup({
+  viewName,
+  bracket,
+  isTeams,
+  theme,
+}: {
+  viewName: string;
+  bracket: BracketWithPlayers | BracketWithTeams;
+  isTeams: boolean;
+  theme: 'light' | 'dark';
+}) {
+  const heading = `${viewName} - ${groupLabel(bracket)}`;
+  const sizeOk = isTeams
+    ? (EXPANDED_SIZES_TEAMS as readonly number[]).includes(bracket.num_players)
+    : (EXPANDED_SIZES_INDIVIDUALS as readonly number[]).includes(bracket.num_players);
+  const accent = isTeams
+    ? 'var(--mantine-color-teal-6)'
+    : 'var(--mantine-color-indigo-6)';
+
+  return (
+    <Paper
+      withBorder
+      radius="md"
+      p={{ base: 'sm', sm: 'md' }}
+      style={{ borderLeft: `3px solid ${accent}` }}
+    >
+      <Text className={uiClasses.sectionCardLabel} mb="sm">
+        {heading}
+      </Text>
+      {!sizeOk ? (
+        <Text size="sm" c="dimmed">
+          Bracket size {bracket.num_players} is not supported for display.
+        </Text>
+      ) : (
+        <ParticipantBracketFrame>
+          {isTeams ? (
+            <Expanded.Teams
+              key={`teams-${bracket.id}-${theme}`}
+              size={bracket.num_players as ExpandedSize}
+              teams={toUITeamSlots(bracket as BracketWithTeams) as any}
+              mode="view"
+              theme={theme}
+              teamIDFontFamily={DEFAULT_BOOKLET.playerId.fontFamily}
+              teamIDFontSize={PARTICIPANT_BRACKET_TEAM_ID_FONT_SIZE}
+            />
+          ) : (
+            <Expanded.Individuals
+              key={`individuals-${bracket.id}-${theme}`}
+              size={bracket.num_players}
+              players={toUIPlayers(bracket as BracketWithPlayers) as any}
+              mode="view"
+              theme={theme}
+              textStyles={PARTICIPANT_BRACKET_TEXT_STYLES}
+            />
+          )}
+        </ParticipantBracketFrame>
+      )}
+    </Paper>
   );
 }
 

@@ -28,6 +28,7 @@ _PLAYER_CELL_SELECT = """
           bc.score,
           p.name,
           c.name AS club,
+          c.abbreviation AS club_abbreviation,
           p.code
         FROM player_bracket_cells bc
         LEFT JOIN players p ON p.id = bc.player_id

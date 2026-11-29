@@ -3,23 +3,13 @@ import { showNotification } from '@mantine/notifications';
 import { IconCheck } from '@tabler/icons-react';
 import { NextRouter } from 'next/router';
 
-import {
-  createUserWithEmailAndPassword,
-  signInWithEmailAndPassword,
-  onAuthStateChanged,
-  signOut,
-  updatePassword,
-  updateProfile,
-  User,
-  signInWithPopup,
-  GoogleAuthProvider
-} from "firebase/auth";
+import type { User } from "firebase/auth";
 import { showErrorNotification } from "../components/utils/error_notification";
-import { auth } from "../services/firebase";
 import { UserInterface } from "../interfaces/user";
 import { Translator } from '../components/utils/types';
 
-function requireAuth() {
+async function loadFirebaseAuth() {
+  const { auth } = await import("../services/firebase");
   if (!auth) {
     throw new Error("Firebase Auth is not configured");
   }
@@ -50,23 +40,40 @@ export const AuthProvider: React.FC<{
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    if (!auth) {
-      // CI / builds without NEXT_PUBLIC_FIREBASE_* — still render the app shell.
+    if (!waitForAuth) {
+      // Guest pages (participant site, marketing) must not initialize Firebase.
       setLoading(false);
       return;
     }
-    const unsubscribe = onAuthStateChanged(auth, (currentUser) => {
-      setUser(currentUser);
-      setLoading(false);
-    });
 
-    return () => unsubscribe();
-  }, []);
+    let unsubscribe = () => {};
+    let cancelled = false;
+    void (async () => {
+      const { auth } = await import("../services/firebase");
+      if (cancelled) return;
+      if (!auth) {
+        setLoading(false);
+        return;
+      }
+      const { onAuthStateChanged } = await import("firebase/auth");
+      if (cancelled) return;
+      unsubscribe = onAuthStateChanged(auth, (currentUser) => {
+        setUser(currentUser);
+        setLoading(false);
+      });
+    })();
+
+    return () => {
+      cancelled = true;
+      unsubscribe();
+    };
+  }, [waitForAuth]);
 
   // Register user
   const registerUser = async (email: string, password: string, name: string) => {
     try {
-      const userCredential = await createUserWithEmailAndPassword(requireAuth(), email, password);
+      const { createUserWithEmailAndPassword, updateProfile } = await import("firebase/auth");
+      const userCredential = await createUserWithEmailAndPassword(await loadFirebaseAuth(), email, password);
       const userDetails = userCredential.user;
 
       // Update display name
@@ -98,8 +105,9 @@ export const AuthProvider: React.FC<{
   // Login user with email and password
   const loginWithEmailAndPassword = async (email: string, password: string) => {
     try {
+      const { signInWithEmailAndPassword } = await import("firebase/auth");
       const userCredential = await signInWithEmailAndPassword(
-        requireAuth(),
+        await loadFirebaseAuth(),
         email,
         password,
       );
@@ -116,8 +124,9 @@ export const AuthProvider: React.FC<{
   // Login user with Google authentication
   const loginWithGoogle = async () => {
     try {
+      const { GoogleAuthProvider, signInWithPopup } = await import("firebase/auth");
       const provider = new GoogleAuthProvider();
-      const result = await signInWithPopup(requireAuth(), provider);
+      const result = await signInWithPopup(await loadFirebaseAuth(), provider);
       const userDetails = result.user;
       setUser(userDetails);
       return userDetails;
@@ -140,13 +149,15 @@ export const AuthProvider: React.FC<{
     if (!user.providerData.some((provider) => provider.providerId === "password")) {
       throw new Error("Password updates are only available for email accounts");
     }
+    const { updatePassword } = await import("firebase/auth");
     await updatePassword(user, password);
   };
 
   // Logout user with notification and redirect
   const logout = async (t: Translator, router: NextRouter) => {
     try {
-      await signOut(requireAuth());
+      const { signOut } = await import("firebase/auth");
+      await signOut(await loadFirebaseAuth());
       setUser(null); // Clear user state on logout
 
       // Show success notification

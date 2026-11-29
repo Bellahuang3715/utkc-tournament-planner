@@ -48,6 +48,21 @@ class DivisionScoreOverview(BaseModelORM):
     status: Literal["not_started", "in_progress", "completed"]
 
 
+class DivisionGroupScore(BaseModelORM):
+    id: int
+    index: int
+    title: Optional[str] = None
+    num_players: int
+    status: Literal["not_started", "in_progress", "completed"]
+
+
+class DivisionScoreGroups(BaseModelORM):
+    id: DivisionId
+    name: str
+    division_type: DivisionType
+    groups: list[DivisionGroupScore]
+
+
 # Request bodies
 class DivisionCreateBody(BaseModelORM):
     name: str

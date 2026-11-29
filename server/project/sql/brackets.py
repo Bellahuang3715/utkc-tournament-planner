@@ -36,6 +36,7 @@ async def sql_list_division_brackets_with_players(
                 'bracket_idx', pxb.bracket_idx,
                 'name', p.name,
                 'club', c.name,
+                'club_abbreviation', c.abbreviation,
                 'code', p.code,
                 'participant_number', p.data->>'participant_number'
               )

@@ -9,7 +9,9 @@ from project.models.db.club import Club
 from project.models.db.court import Court
 from project.models.db.division import (
     Division,
+    DivisionScoreGroups,
     DivisionScoreOverview,
+    DivisionType,
     IndividualsPlayerMembership,
     PlayerMatchAssignment,
     PlayerMatchDirectoryEntry,
@@ -76,6 +78,21 @@ class DivisionsResponse(DataResponse[list[Division]]):
 
 
 class ScoreOverviewResponse(DataResponse[list[DivisionScoreOverview]]):
+    pass
+
+
+class DivisionScoreGroupsResponse(DataResponse[DivisionScoreGroups]):
+    pass
+
+
+class PublicDivisionBracketView(BaseModel):
+    id: int
+    name: str
+    division_type: DivisionType
+    brackets: list[BracketWithPlayers] | list[BracketWithTeams]
+
+
+class PublicDivisionBracketViewResponse(DataResponse[PublicDivisionBracketView]):
     pass
 
 

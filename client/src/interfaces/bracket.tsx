@@ -5,6 +5,7 @@ export interface BracketPlayerSlot {
   bracket_idx: number;
   name?: string | null;
   club?: string | null;
+  club_abbreviation?: string | null;
   code?: string | null;
   /** From players.data.participant_number; used as display ID in Division B. */
   participant_number?: string | null;

@@ -107,6 +107,27 @@ async def test_public_score_overview(
             row for row in response["data"] if row["id"] in division_ids
         ]
 
+        singles_groups = await send_request(
+            HTTPMethod.GET,
+            f"public/tournaments/{tournament.dashboard_endpoint}/divisions/{singles.id}/score-groups",
+        )
+        assert singles_groups["data"]["name"] == "Singles"
+        assert singles_groups["data"]["division_type"] == "INDIVIDUALS"
+        assert [row["status"] for row in singles_groups["data"]["groups"]] == ["in_progress"]
+
+        team_groups = await send_request(
+            HTTPMethod.GET,
+            f"public/tournaments/{tournament.dashboard_endpoint}/divisions/{team_division.id}/score-groups",
+        )
+        assert [row["status"] for row in team_groups["data"]["groups"]] == ["completed"]
+
+        bracket_view = await send_request(
+            HTTPMethod.GET,
+            f"public/tournaments/{tournament.dashboard_endpoint}/divisions/{singles.id}/bracket-view",
+        )
+        assert bracket_view["data"]["division_type"] == "INDIVIDUALS"
+        assert {row.get("title") for row in bracket_view["data"]["brackets"]} == {None, "Finals"}
+
 
 async def test_private_score_overview_requires_preview_token(
     startup_and_shutdown_uvicorn_server: None, auth_context: AuthContext

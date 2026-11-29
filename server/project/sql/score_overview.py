@@ -1,7 +1,11 @@
 from project.database import database
-from project.models.db.division import DivisionScoreOverview
+from project.models.db.division import (
+    DivisionGroupScore,
+    DivisionScoreOverview,
+    DivisionType,
+)
 from project.sql.brackets import FINALS_BRACKET_TITLE
-from project.utils.id_types import TournamentId
+from project.utils.id_types import DivisionId, TournamentId
 
 
 async def sql_get_score_overview(tournament_id: TournamentId) -> list[DivisionScoreOverview]:
@@ -82,3 +86,57 @@ async def sql_get_score_overview(tournament_id: TournamentId) -> list[DivisionSc
         {"tournament_id": tournament_id, "finals": FINALS_BRACKET_TITLE},
     )
     return [DivisionScoreOverview.model_validate(dict(row._mapping)) for row in rows]
+
+
+async def sql_get_division_group_scores(
+    division_id: DivisionId,
+    division_type: DivisionType,
+) -> list[DivisionGroupScore]:
+    """Per-group status for one division. Finals are omitted, same as the overview."""
+    if division_type == DivisionType.TEAMS:
+        progress = """
+            bool_or(
+                t.slot_idx = (2 * b.num_players - 2) AND t.team_id IS NOT NULL
+            ) AS has_champion,
+            bool_or(t.slot_idx >= b.num_players AND t.team_id IS NOT NULL) AS has_progress
+        """
+        cells = "LEFT JOIN team_bracket_cells t ON t.bracket_id = b.id"
+    else:
+        progress = r"""
+            bool_or(
+                p.slot_idx = (2 * b.num_players - 2) AND p.player_id IS NOT NULL
+            ) AS has_champion,
+            bool_or(
+                btrim(COALESCE(p.score, ''), E' \t\n\r\f\v') <> ''
+                OR (p.slot_idx >= b.num_players AND p.player_id IS NOT NULL)
+            ) AS has_progress
+        """
+        cells = "LEFT JOIN player_bracket_cells p ON p.bracket_id = b.id"
+
+    rows = await database.fetch_all(
+        f"""
+        SELECT id, "index", title, num_players,
+            CASE
+                WHEN num_players < 2 THEN 'not_started'
+                WHEN has_champion THEN 'completed'
+                WHEN has_progress THEN 'in_progress'
+                ELSE 'not_started'
+            END AS status
+        FROM (
+            SELECT
+                b.id,
+                b."index",
+                b.title,
+                b.num_players,
+                {progress}
+            FROM brackets b
+            {cells}
+            WHERE b.division_id = :division_id
+              AND b.title IS DISTINCT FROM :finals
+            GROUP BY b.id, b."index", b.title, b.num_players
+        ) groups
+        ORDER BY "index" ASC, id ASC
+        """,
+        {"division_id": division_id, "finals": FINALS_BRACKET_TITLE},
+    )
+    return [DivisionGroupScore.model_validate(dict(row._mapping)) for row in rows]

@@ -74,6 +74,48 @@ async def get_player_by_id(player_id: PlayerId, tournament_id: TournamentId) -> 
     return Player.model_validate(row)
 
 
+async def get_public_players_in_tournament(
+    tournament_id: TournamentId,
+) -> tuple[list[Player], int]:
+    """Public roster: rank only, plus the total, in one query."""
+    rows = await database.fetch_all(
+        query="""
+        SELECT
+          p.id,
+          p.tournament_id,
+          p.name,
+          p.club_id,
+          c.name AS club,
+          c.abbreviation AS club_abbreviation,
+          p.code,
+          p.created,
+          p.wins,
+          CASE
+            WHEN jsonb_typeof(p.data->'rank') = 'string' THEN p.data->>'rank'
+            ELSE NULL
+          END AS rank,
+          count(*) OVER() AS total_count
+        FROM players p
+        JOIN clubs c ON c.id = p.club_id
+        WHERE p.tournament_id = :tournament_id
+        ORDER BY p.name
+        """,
+        values={"tournament_id": tournament_id},
+    )
+    if not rows:
+        return [], 0
+
+    players: list[Player] = []
+    total = 0
+    for row in rows:
+        mapping = dict(row)
+        total = int(mapping.pop("total_count"))
+        rank = mapping.pop("rank")
+        mapping["data"] = {"rank": rank} if isinstance(rank, str) else {}
+        players.append(Player.model_validate(mapping))
+    return players, total
+
+
 async def get_player_count(
     tournament_id: TournamentId,
     *,

@@ -6,8 +6,7 @@ from pydantic import BaseModel
 from starlette import status
 
 from project.database import database
-from project.sql.courts import get_all_courts_in_tournament
-from project.sql.players import get_all_players_in_tournament, get_player_by_id
+from project.sql.players import get_player_by_id
 from project.sql.teams import get_team_by_id
 from project.utils.id_types import (
     CourtId,
@@ -33,13 +32,30 @@ async def check_player_belongs_to_tournament(
 async def check_players_belong_to_tournament(
     player_ids: set[PlayerId], tournament_id: TournamentId
 ) -> bool:
-    return player_ids.issubset(
-        player.id for player in await get_all_players_in_tournament(tournament_id)
+    if not player_ids:
+        return True
+    found = await database.fetch_val(
+        """
+        SELECT count(*)
+        FROM players
+        WHERE tournament_id = :tid
+          AND id = ANY(:ids)
+        """,
+        {"tid": tournament_id, "ids": list(player_ids)},
     )
+    return int(found or 0) == len(player_ids)
 
 
 async def check_court_belongs_to_tournament(court_id: CourtId, tournament_id: TournamentId) -> bool:
-    return any(court_id == court.id for court in await get_all_courts_in_tournament(tournament_id))
+    row = await database.fetch_one(
+        """
+        SELECT 1
+        FROM courts
+        WHERE id = :id AND tournament_id = :tid
+        """,
+        {"id": court_id, "tid": tournament_id},
+    )
+    return row is not None
 
 
 async def check_team_category_belongs_to_tournament(

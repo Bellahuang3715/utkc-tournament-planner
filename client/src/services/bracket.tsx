@@ -50,10 +50,11 @@ export function toUIPlayers(
         : undefined;
     const displayId = (mapped ?? slot.code ?? "").trim();
 
+    const abbrev = slot.club_abbreviation?.trim();
     arr[idx] = {
       id: displayId,
       name: slot.name ?? "",
-      club: slot.club ?? null,
+      club: abbrev || slot.club || null,
     };
   }
 
@@ -270,6 +271,7 @@ export type BracketCell = {
   score: string;
   name?: string | null;
   club?: string | null;
+  club_abbreviation?: string | null;
   code?: string | null;
 };
 
@@ -523,10 +525,12 @@ export function mergeCellsIntoUiPlayers(
 
   for (const cell of cells) {
     const clubName = cell.club ?? null;
+    const abbrev = cell.club_abbreviation?.trim();
     const club =
-      clubName && clubAbbrevByName
+      abbrev ||
+      (clubName && clubAbbrevByName
         ? clubAbbrevByName.get(clubName) ?? clubName
-        : clubName;
+        : clubName);
     const displayId = (cell.code ?? "").trim();
     const existing = out[cell.slot_idx];
     // Prefer preserving seeded opening identity; always apply saved score / fill blanks.

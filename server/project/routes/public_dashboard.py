@@ -4,6 +4,7 @@ from fastapi import APIRouter, HTTPException
 from starlette import status
 
 from project.logic.dashboard_access import can_access_participant_dashboard
+from project.models.db.division import Division, DivisionScoreGroups, DivisionType
 from project.models.db.schedule_timetable import TournamentScheduleBody
 from project.models.db.tournament import Tournament
 from project.routes.models import (
@@ -13,12 +14,15 @@ from project.routes.models import (
     BracketsWithTeamsResponse,
     CourtsResponse,
     DivisionPlayersResponse,
+    DivisionScoreGroupsResponse,
     DivisionsResponse,
     DivisionTeamsResponse,
     PaginatedPlayers,
     PlayerMatchAssignmentsResponse,
     PlayerMatchDirectoryResponse,
     PlayersResponse,
+    PublicDivisionBracketView,
+    PublicDivisionBracketViewResponse,
     ScoreOverviewResponse,
     TeamBracketCellsResponse,
     TournamentScheduleResponse,
@@ -42,9 +46,9 @@ from project.sql.divisions import (
     sql_get_players_for_division,
     sql_get_teams_for_division,
 )
-from project.sql.players import get_all_players_in_tournament, get_player_count
+from project.sql.players import get_public_players_in_tournament
 from project.sql.schedule_timetable import get_schedule_custom_blocks, get_schedule_placements
-from project.sql.score_overview import sql_get_score_overview
+from project.sql.score_overview import sql_get_division_group_scores, sql_get_score_overview
 from project.sql.tournaments import sql_get_tournament_by_endpoint_name
 from project.utils.id_types import DivisionId, PlayerId
 
@@ -67,7 +71,7 @@ async def _resolve_public_tournament(endpoint_name: str, preview: str | None) ->
 
 async def _resolve_division_in_tournament(
     endpoint_name: str, division_id: DivisionId, preview: str | None
-) -> tuple[Tournament, object]:
+) -> tuple[Tournament, Division]:
     tournament = await _resolve_public_tournament(endpoint_name, preview)
     division = await sql_get_division(division_id)
     if division is None or division.tournament_id != tournament.id:
@@ -81,19 +85,8 @@ async def public_list_players(
     preview: str | None = None,
 ) -> PlayersResponse:
     tournament = await _resolve_public_tournament(endpoint_name, preview)
-    players = await get_all_players_in_tournament(tournament.id)
-    public_players = []
-    for player in players:
-        rank = player.data.get("rank")
-        # Imported fields can contain registration details. Expose only the rank used by the roster.
-        public_data = {"rank": rank} if isinstance(rank, str) else {}
-        public_players.append(player.model_copy(update={"data": public_data}))
-    return PlayersResponse(
-        data=PaginatedPlayers(
-            players=public_players,
-            count=await get_player_count(tournament.id),
-        )
-    )
+    players, count = await get_public_players_in_tournament(tournament.id)
+    return PlayersResponse(data=PaginatedPlayers(players=players, count=count))
 
 
 @router.get(
@@ -136,6 +129,51 @@ async def public_score_overview(
 ) -> ScoreOverviewResponse:
     tournament = await _resolve_public_tournament(endpoint_name, preview)
     return ScoreOverviewResponse(data=await sql_get_score_overview(tournament.id))
+
+
+@router.get(
+    "/public/tournaments/{endpoint_name}/divisions/{division_id}/score-groups",
+    response_model=DivisionScoreGroupsResponse,
+)
+async def public_division_score_groups(
+    endpoint_name: str,
+    division_id: DivisionId,
+    preview: str | None = None,
+) -> DivisionScoreGroupsResponse:
+    _, division = await _resolve_division_in_tournament(endpoint_name, division_id, preview)
+    groups = await sql_get_division_group_scores(division.id, division.division_type)
+    return DivisionScoreGroupsResponse(
+        data=DivisionScoreGroups(
+            id=division.id,
+            name=division.name,
+            division_type=division.division_type,
+            groups=groups,
+        )
+    )
+
+
+@router.get(
+    "/public/tournaments/{endpoint_name}/divisions/{division_id}/bracket-view",
+    response_model=PublicDivisionBracketViewResponse,
+)
+async def public_division_bracket_view(
+    endpoint_name: str,
+    division_id: DivisionId,
+    preview: str | None = None,
+) -> PublicDivisionBracketViewResponse:
+    _, division = await _resolve_division_in_tournament(endpoint_name, division_id, preview)
+    if division.division_type == DivisionType.TEAMS:
+        brackets = await sql_list_division_brackets_with_teams(division.id)
+    else:
+        brackets = await sql_list_division_brackets_with_players(division.id)
+    return PublicDivisionBracketViewResponse(
+        data=PublicDivisionBracketView(
+            id=division.id,
+            name=division.name,
+            division_type=division.division_type,
+            brackets=brackets,
+        )
+    )
 
 
 @router.get(

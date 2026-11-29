@@ -17,6 +17,7 @@ class PlayerBracketCell(BaseModelORM):
     # Enriched on read for rebuilding Expanded players[]
     name: Optional[str] = None
     club: Optional[str] = None
+    club_abbreviation: Optional[str] = None
     code: Optional[str] = None
 
 
