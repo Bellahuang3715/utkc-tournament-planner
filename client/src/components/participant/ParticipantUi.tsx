@@ -2,6 +2,7 @@ import { Alert, Box, Center, Group, Loader, Text, TextInput, UnstyledButton } fr
 import Link from 'next/link';
 import { useMediaQuery } from '@mantine/hooks';
 import { IconInfoCircle, IconSearch } from '@tabler/icons-react';
+import clsx from 'clsx';
 import { ReactNode, useEffect, useRef, useState } from 'react';
 
 import { PageHeader } from '../layout/page_header';
@@ -46,27 +47,29 @@ export function ParticipantLinkCard({
   icon,
   accent,
   badge,
+  className,
 }: {
   href: string;
   title: ReactNode;
-  description: ReactNode;
+  description?: ReactNode;
   icon?: ReactNode;
   accent?: string;
   badge?: ReactNode;
+  className?: string;
 }) {
   return (
     <UnstyledButton
       component={Link}
       href={href}
-      className={classes.linkCard}
+      className={clsx(classes.linkCard, className)}
       style={accent ? { borderInlineStart: `3px solid ${accent}` } : undefined}
     >
       <Group justify="space-between" wrap="nowrap" gap="sm">
-        <Group wrap="nowrap" gap="sm" align="flex-start" style={{ minWidth: 0 }}>
+        <Group wrap="nowrap" gap="sm" align={description ? 'flex-start' : 'center'} style={{ minWidth: 0 }}>
           {icon && <span className={classes.shortcutIcon} aria-hidden>{icon}</span>}
           <Box miw={0}>
             <Text className={classes.sectionCardLabel}>{title}</Text>
-            <Text className={classes.sectionCardDesc}>{description}</Text>
+            {description && <Text className={classes.sectionCardDesc}>{description}</Text>}
           </Box>
         </Group>
         {badge}

@@ -98,6 +98,114 @@
   height: 100%;
 }
 
+.homePage {
+  max-width: 36rem;
+  margin-inline: auto;
+}
+
+.homeShortcut {
+  border-color: color-mix(in srgb, var(--mantine-color-default-border) 75%, transparent);
+  border-radius: var(--mantine-radius-md);
+  background: light-dark(var(--mantine-color-gray-0), var(--mantine-color-dark-6));
+  transition: background-color 120ms ease, border-color 120ms ease;
+
+  & .shortcutIcon {
+    display: grid;
+    place-items: center;
+    width: 2rem;
+    height: 2rem;
+    margin: 0;
+    border-radius: var(--mantine-radius-sm);
+    background: var(--mantine-color-blue-light);
+    color: var(--mantine-color-blue-light-color);
+  }
+
+  & .shortcutIcon > svg {
+    width: 1.125rem;
+    height: 1.125rem;
+  }
+
+  & .sectionCardLabel {
+    font-size: var(--mantine-font-size-sm);
+    font-weight: 650;
+  }
+
+  @media (hover: hover) {
+    &:hover {
+      border-color: var(--mantine-color-blue-outline);
+      background: var(--mantine-color-default-hover);
+    }
+  }
+}
+
+.homeFeatured {
+  padding: 0.85rem 0.95rem;
+  border-color: color-mix(in srgb, var(--mantine-color-blue-filled) 28%, var(--mantine-color-default-border));
+  background: light-dark(
+    color-mix(in srgb, var(--mantine-color-blue-0) 70%, var(--mantine-color-body)),
+    color-mix(in srgb, var(--mantine-color-blue-9) 28%, var(--mantine-color-dark-6))
+  );
+
+  & .shortcutIcon {
+    width: 2.35rem;
+    height: 2.35rem;
+    background: var(--mantine-color-blue-filled);
+    color: var(--mantine-color-white);
+  }
+
+  & .shortcutIcon > svg {
+    width: 1.25rem;
+    height: 1.25rem;
+  }
+
+  & .sectionCardLabel {
+    font-size: 0.95rem;
+    font-weight: 700;
+  }
+
+  & .sectionCardDesc {
+    margin-top: 0.1rem;
+    font-size: 0.72rem;
+  }
+
+  @media (hover: hover) {
+    &:hover {
+      border-color: var(--mantine-color-blue-filled);
+      background: light-dark(
+        var(--mantine-color-blue-0),
+        color-mix(in srgb, var(--mantine-color-blue-9) 40%, var(--mantine-color-dark-6))
+      );
+    }
+  }
+}
+
+.homeShortcutArrow {
+  flex-shrink: 0;
+  color: var(--mantine-color-dimmed);
+}
+
+.homeReport {
+  margin: 0.25rem 0 0;
+  padding-top: 0.75rem;
+  border-top: 1px solid var(--mantine-color-default-border);
+  text-align: center;
+}
+
+.homeReportLink {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  font-size: 0.75rem;
+  font-weight: 550;
+  color: var(--mantine-color-dimmed);
+  text-decoration: none;
+
+  &:hover {
+    color: var(--mantine-color-blue-filled);
+    text-decoration: underline;
+  }
+}
+
 .resultCard {
   min-width: 0;
   display: flex;
@@ -113,11 +221,13 @@
 .resultHeader,
 .resultDetails {
   display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  grid-auto-columns: fit-content(40%);
-  grid-auto-flow: column;
+  grid-template-columns: minmax(0, 1fr) fit-content(40%);
   align-items: start;
   gap: 0.5rem;
+}
+
+.resultTime {
+  grid-column: 1 / -1;
 }
 
 .resultName {

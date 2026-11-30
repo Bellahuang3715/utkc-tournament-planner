@@ -201,14 +201,18 @@ export default function CourtTimetable({
   onMoveCourt,
 }: CourtTimetableProps) {
   const pxPerMin = compact ? PX_PER_MIN * 0.62 : PX_PER_MIN;
-  const timeGutter = compact ? 52 : TIME_GUTTER;
+  const timeGutter = compact ? 56 : TIME_GUTTER;
   const courtMinWidth = compact ? 104 : COURT_MIN_WIDTH;
-  const axisPad = compact ? 10 : AXIS_PAD;
+  const axisTopPad = compact ? 18 : AXIS_PAD;
+  const axisBottomPad = compact ? 10 : AXIS_PAD;
   const minBlockHeight = compact ? 14 : 18;
   const headerTextSize = compact ? 'xs' : 'sm';
   const blockPadX = compact ? 4 : 6;
+  const gridMinWidth = timeGutter + courts.length * courtMinWidth;
+  const gridTemplateColumns = `${timeGutter}px repeat(${courts.length}, minmax(${courtMinWidth}px, 1fr))`;
 
   const scrollRef = useRef<HTMLDivElement>(null);
+  const headerRef = useRef<HTMLDivElement>(null);
   const gridBodyRef = useRef<HTMLDivElement>(null);
   const courtColRefs = useRef<Map<number, HTMLDivElement>>(new Map());
   const placementsRef = useRef(placements);
@@ -239,7 +243,7 @@ export default function CourtTimetable({
   );
   const totalMins = Math.max(30, minutesBetween(windowStart, windowEnd));
   const contentHeight = Number.isFinite(totalMins) ? totalMins * pxPerMin : 30 * pxPerMin;
-  const gridHeight = contentHeight + axisPad * 2;
+  const gridHeight = contentHeight + axisTopPad + axisBottomPad;
 
   const hourMarks = useMemo(
     () => halfHourMarksBetween(scheduleDate, config.startTime, config.endTime),
@@ -272,10 +276,10 @@ export default function CourtTimetable({
       if (!body) return null;
       const rect = body.getBoundingClientRect();
       const yInGrid = clientY - rect.top;
-      const mins = (yInGrid - axisPad) / pxPerMin;
+      const mins = (yInGrid - axisTopPad) / pxPerMin;
       return Math.min(Math.max(mins, 0), totalMins);
     },
-    [totalMins, axisPad, pxPerMin]
+    [totalMins, axisTopPad, pxPerMin]
   );
 
   const clientToCourtId = useCallback(
@@ -297,6 +301,19 @@ export default function CourtTimetable({
       grabOffsetMins: number,
       excludeId?: string
     ): { courtId: number; start: Date; valid: boolean } | null => {
+      const scroll = scrollRef.current;
+      const header = headerRef.current;
+      if (!scroll || !header) return null;
+      const viewport = scroll.getBoundingClientRect();
+      if (
+        clientX < viewport.left + timeGutter ||
+        clientX >= viewport.left + scroll.clientWidth ||
+        clientY < header.getBoundingClientRect().bottom ||
+        clientY >= viewport.top + scroll.clientHeight
+      ) {
+        return null;
+      }
+
       const courtId = clientToCourtId(clientX);
       const minsFromTop = yToMins(clientY);
       if (courtId == null || minsFromTop == null) return null;
@@ -312,7 +329,7 @@ export default function CourtTimetable({
       );
       return { courtId, start: raw, valid };
     },
-    [clientToCourtId, yToMins, windowStart, windowEnd]
+    [clientToCourtId, timeGutter, yToMins, windowStart, windowEnd]
   );
 
   // Palette drag over grid
@@ -599,7 +616,7 @@ export default function CourtTimetable({
   };
 
   const blockStyle = (start: Date, durationMins: number) => {
-    const top = axisPad + minutesBetween(windowStart, start) * pxPerMin;
+    const top = axisTopPad + minutesBetween(windowStart, start) * pxPerMin;
     const height = Math.max(durationMins * pxPerMin, minBlockHeight);
     return { top, height };
   };
@@ -615,88 +632,6 @@ export default function CourtTimetable({
         userSelect: activeDrag || paletteDrag ? 'none' : undefined,
       }}
     >
-      {/* Header row */}
-      <Box
-        style={{
-          display: 'grid',
-          gridTemplateColumns: `${timeGutter}px repeat(${courts.length}, minmax(${courtMinWidth}px, 1fr))`,
-          borderBottom: '1px solid var(--mantine-color-default-border)',
-          background: 'var(--mantine-color-default-hover)',
-          position: 'sticky',
-          top: 0,
-          zIndex: 5,
-        }}
-      >
-        <Box style={{ borderRight: '1px solid var(--mantine-color-default-border)' }} />
-        {courts.map((c, index) => (
-          <Box
-            key={c.id}
-            px={compact ? 4 : 6}
-            py={compact ? 4 : 6}
-            style={{
-              borderRight: '1px solid var(--mantine-color-default-border)',
-              minWidth: 0,
-            }}
-          >
-            {readOnly ? (
-              <Text size={headerTextSize} fw={700} truncate ta="center" py={compact ? 2 : 4}>
-                {c.name}
-              </Text>
-            ) : (
-            <Group gap={2} wrap="nowrap" justify="space-between" align="center">
-              <ActionIcon
-                variant="subtle"
-                size="sm"
-                color="gray"
-                disabled={index === 0 || !onMoveCourt}
-                aria-label="Move court left"
-                onClick={() => onMoveCourt?.(c.id, -1)}
-              >
-                <IconChevronLeft size={14} />
-              </ActionIcon>
-              <Text size={headerTextSize} fw={700} truncate style={{ flex: 1, textAlign: 'center' }}>
-                {c.name}
-              </Text>
-              <Group gap={0} wrap="nowrap">
-                <ActionIcon
-                  variant="subtle"
-                  size="sm"
-                  color="gray"
-                  disabled={index === courts.length - 1 || !onMoveCourt}
-                  aria-label="Move court right"
-                  onClick={() => onMoveCourt?.(c.id, 1)}
-                >
-                  <IconChevronRight size={14} />
-                </ActionIcon>
-                <Menu withinPortal position="bottom-end" shadow="sm">
-                  <Menu.Target>
-                    <ActionIcon variant="subtle" size="sm" color="gray" aria-label="Court actions">
-                      <IconDots size={14} />
-                    </ActionIcon>
-                  </Menu.Target>
-                  <Menu.Dropdown>
-                    <Menu.Item
-                      leftSection={<IconPencil size={14} />}
-                      onClick={() => onRenameCourt?.(c)}
-                    >
-                      Rename
-                    </Menu.Item>
-                    <Menu.Item
-                      leftSection={<IconTrash size={14} />}
-                      color="red"
-                      onClick={() => onDeleteCourt?.(c)}
-                    >
-                      Delete
-                    </Menu.Item>
-                  </Menu.Dropdown>
-                </Menu>
-              </Group>
-            </Group>
-            )}
-          </Box>
-        ))}
-      </Box>
-
       <Box
         ref={scrollRef}
         style={{
@@ -704,21 +639,115 @@ export default function CourtTimetable({
           overflow: 'auto',
         }}
       >
+        {/* Header row */}
+        <Box
+          ref={headerRef}
+          style={{
+            display: 'grid',
+            gridTemplateColumns,
+            minWidth: gridMinWidth,
+            borderBottom: '1px solid var(--mantine-color-default-border)',
+            background: 'var(--mantine-color-default-hover)',
+            position: 'sticky',
+            top: 0,
+            zIndex: 6,
+          }}
+        >
+          <Box
+            style={{
+              position: 'sticky',
+              left: 0,
+              zIndex: 1,
+              background: 'var(--mantine-color-default-hover)',
+              borderRight: '1px solid var(--mantine-color-default-border)',
+            }}
+          />
+          {courts.map((c, index) => (
+            <Box
+              key={c.id}
+              px={compact ? 4 : 6}
+              py={compact ? 4 : 6}
+              style={{
+                borderRight: '1px solid var(--mantine-color-default-border)',
+                minWidth: 0,
+              }}
+            >
+              {readOnly ? (
+                <Text size={headerTextSize} fw={700} lineClamp={2} ta="center" py={compact ? 2 : 4}>
+                  {c.name}
+                </Text>
+              ) : (
+              <Group gap={2} wrap="nowrap" justify="space-between" align="center">
+                <ActionIcon
+                  variant="subtle"
+                  size="sm"
+                  color="gray"
+                  disabled={index === 0 || !onMoveCourt}
+                  aria-label="Move court left"
+                  onClick={() => onMoveCourt?.(c.id, -1)}
+                >
+                  <IconChevronLeft size={14} />
+                </ActionIcon>
+                <Text size={headerTextSize} fw={700} truncate style={{ flex: 1, textAlign: 'center' }}>
+                  {c.name}
+                </Text>
+                <Group gap={0} wrap="nowrap">
+                  <ActionIcon
+                    variant="subtle"
+                    size="sm"
+                    color="gray"
+                    disabled={index === courts.length - 1 || !onMoveCourt}
+                    aria-label="Move court right"
+                    onClick={() => onMoveCourt?.(c.id, 1)}
+                  >
+                    <IconChevronRight size={14} />
+                  </ActionIcon>
+                  <Menu withinPortal position="bottom-end" shadow="sm">
+                    <Menu.Target>
+                      <ActionIcon variant="subtle" size="sm" color="gray" aria-label="Court actions">
+                        <IconDots size={14} />
+                      </ActionIcon>
+                    </Menu.Target>
+                    <Menu.Dropdown>
+                      <Menu.Item
+                        leftSection={<IconPencil size={14} />}
+                        onClick={() => onRenameCourt?.(c)}
+                      >
+                        Rename
+                      </Menu.Item>
+                      <Menu.Item
+                        leftSection={<IconTrash size={14} />}
+                        color="red"
+                        onClick={() => onDeleteCourt?.(c)}
+                      >
+                        Delete
+                      </Menu.Item>
+                    </Menu.Dropdown>
+                  </Menu>
+                </Group>
+              </Group>
+              )}
+            </Box>
+          ))}
+        </Box>
+
         <Box
           ref={gridBodyRef}
           style={{
             display: 'grid',
-            gridTemplateColumns: `${timeGutter}px repeat(${courts.length}, minmax(${courtMinWidth}px, 1fr))`,
+            gridTemplateColumns,
+            minWidth: gridMinWidth,
             gridTemplateRows: `${gridHeight}px`,
             width: '100%',
             height: gridHeight,
-            overflow: 'hidden',
           }}
         >
           {/* Time gutter */}
           <Box
             style={{
-              position: 'relative',
+              position: 'sticky',
+              left: 0,
+              zIndex: 5,
               minHeight: 0,
               height: '100%',
               overflow: 'hidden',
@@ -727,7 +756,7 @@ export default function CourtTimetable({
             }}
           >
             {axisMarks.map((mark) => {
-              const top = axisPad + minutesBetween(windowStart, mark) * pxPerMin;
+              const top = axisTopPad + minutesBetween(windowStart, mark) * pxPerMin;
               const isEnd = mark.getTime() === windowEnd.getTime();
               return (
                 <Text
@@ -740,6 +769,7 @@ export default function CourtTimetable({
                     right: compact ? 4 : 8,
                     lineHeight: 1,
                     fontSize: compact ? 10 : undefined,
+                    whiteSpace: 'nowrap',
                   }}
                 >
                   {formatTimeLabelForAxis(mark)}
@@ -765,7 +795,7 @@ export default function CourtTimetable({
                 backgroundImage:
                   'linear-gradient(to bottom, transparent calc(100% - 0.5px), color-mix(in srgb, var(--mantine-color-default-border) 30%, transparent) calc(100% - 0.5px))',
                 backgroundSize: `100% ${30 * pxPerMin}px`,
-                backgroundPosition: `0 ${axisPad}px`,
+                backgroundPosition: `0 ${axisTopPad}px`,
                 backgroundRepeat: 'repeat-y',
                 cursor: readOnly ? 'default' : paletteDrag ? 'copy' : 'crosshair',
               }}
@@ -784,7 +814,7 @@ export default function CourtTimetable({
             >
               {/* Hour lines overlay */}
               {axisMarks.map((mark) => {
-                const top = axisPad + minutesBetween(windowStart, mark) * pxPerMin;
+                const top = axisTopPad + minutesBetween(windowStart, mark) * pxPerMin;
                 const isHour = mark.getMinutes() === 0;
                 const isEnd = mark.getTime() === windowEnd.getTime();
                 return (

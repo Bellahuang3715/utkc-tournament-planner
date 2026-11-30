@@ -1,6 +1,8 @@
 import { Anchor, SimpleGrid, Stack, Text } from '@mantine/core';
 import {
+  IconBug,
   IconCalendar,
+  IconChevronRight,
   IconInfoCircle,
   IconList,
   IconScoreboard,
@@ -8,60 +10,89 @@ import {
   IconTrophy,
   IconUsers,
 } from '@tabler/icons-react';
+import clsx from 'clsx';
 import { serverSideTranslations } from 'next-i18next/pages/serverSideTranslations';
 
+import { GITHUB_ISSUES_URL } from '../../../components/marketing/fixtures';
 import ParticipantTournamentLayout, {
   useParticipantTournamentSlug,
 } from '../../../components/participant/ParticipantTournamentLayout';
-import { ParticipantLinkCard } from '../../../components/participant/ParticipantUi';
-import { GITHUB_ISSUES_URL } from '../../../components/marketing/fixtures';
+import {
+  ParticipantLinkCard,
+  participantUiClasses,
+} from '../../../components/participant/ParticipantUi';
+
+const PRIMARY = {
+  href: '/matches',
+  label: 'Find my matches',
+  description: 'Look up your player code to see when and where you play',
+  icon: IconSearch,
+} as const;
 
 const SHORTCUTS = [
-  { href: '/matches', label: 'Find my matches', desc: 'Search by name or code', icon: IconSearch },
-  { href: '/participants', label: 'Players', desc: 'Who is competing', icon: IconUsers },
-  { href: '/schedule', label: 'Schedule', desc: 'When each block runs', icon: IconCalendar },
-  { href: '/brackets', label: 'Brackets', desc: 'Groups and seeding', icon: IconList },
-  { href: '/scores', label: 'Scores', desc: 'Live match scores', icon: IconScoreboard },
-  { href: '/results', label: 'Results', desc: 'Final placements', icon: IconTrophy },
-  {
-    href: '/about',
-    label: 'About KenManage',
-    desc: 'What this software is',
-    icon: IconInfoCircle,
-  },
+  { href: '/schedule', label: 'Schedule', description: 'Court timetable', icon: IconCalendar },
+  { href: '/brackets', label: 'Brackets', description: 'Elimination trees', icon: IconList },
+  { href: '/participants', label: 'Players', description: 'Roster by club', icon: IconUsers },
+  { href: '/scores', label: 'Scores', description: 'Live match results', icon: IconScoreboard },
+  { href: '/results', label: 'Results', description: 'Final placements', icon: IconTrophy },
+  { href: '/about', label: 'About', description: 'KenManage & feedback', icon: IconInfoCircle },
 ] as const;
 
 export default function ParticipantTournamentHomePage() {
   const { slug, previewQs } = useParticipantTournamentSlug();
+  const PrimaryIcon = PRIMARY.icon;
 
   return (
     <ParticipantTournamentLayout>
-      <Stack gap="md">
-        <SimpleGrid cols={1} spacing="xs">
-          {SHORTCUTS.map((item) => {
-            const Icon = item.icon;
-            return (
-              <ParticipantLinkCard
-                key={item.href}
-                href={`/t/${slug}${item.href}${previewQs}`}
-                title={item.label}
-                description={item.desc}
-                icon={<Icon stroke={1.5} />}
+      <Stack gap="md" className={participantUiClasses.homePage}>
+        <Stack gap="sm">
+          <ParticipantLinkCard
+            href={`/t/${slug}${PRIMARY.href}${previewQs}`}
+            title={PRIMARY.label}
+            description={PRIMARY.description}
+            icon={<PrimaryIcon stroke={1.5} />}
+            className={clsx(participantUiClasses.homeShortcut, participantUiClasses.homeFeatured)}
+            badge={
+              <IconChevronRight
+                className={participantUiClasses.homeShortcutArrow}
+                size={18}
+                aria-hidden
               />
-            );
-          })}
-        </SimpleGrid>
+            }
+          />
 
-        <Text size="xs" c="dimmed" ta="center">
-          Spot a problem?{' '}
+          <SimpleGrid cols={{ base: 1, xs: 2 }} spacing="xs">
+            {SHORTCUTS.map((item) => {
+              const Icon = item.icon;
+              return (
+                <ParticipantLinkCard
+                  key={item.href}
+                  href={`/t/${slug}${item.href}${previewQs}`}
+                  title={item.label}
+                  description={item.description}
+                  icon={<Icon stroke={1.5} />}
+                  className={participantUiClasses.homeShortcut}
+                  badge={
+                    <IconChevronRight
+                      className={participantUiClasses.homeShortcutArrow}
+                      size={16}
+                      aria-hidden
+                    />
+                  }
+                />
+              );
+            })}
+          </SimpleGrid>
+        </Stack>
+
+        <Text className={participantUiClasses.homeReport} component="p">
           <Anchor
             href={GITHUB_ISSUES_URL}
             target="_blank"
             rel="noopener noreferrer"
-            size="xs"
-            c="dimmed"
-            underline="always"
+            className={participantUiClasses.homeReportLink}
           >
+            <IconBug size={14} stroke={1.75} aria-hidden />
             Report a bug
           </Anchor>
         </Text>

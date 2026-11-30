@@ -10,10 +10,13 @@ import {
   ParticipantLoading,
   ParticipantPageTitle,
   ParticipantSearchInput,
+  formatParticipantClock,
 } from '../../../components/participant/ParticipantUi';
 import uiClasses from '../../../components/participant/participant_ui.module.css';
 import { responseIsValid } from '../../../components/utils/util';
-import { getPublicMatchDirectory } from '../../../services/adapter';
+import { getPublicMatchDirectory, getPublicScheduleTimetable } from '../../../services/adapter';
+import { parseScheduleTimetable } from '../../../services/schedule_timetable';
+import { addMinutes } from '../../../utils/schedule_timetable';
 
 type MatchDirectoryEntry = {
   player_id: number;
@@ -28,7 +31,7 @@ type MatchDirectoryEntry = {
   court_id: number | null;
 };
 
-function MatchResultCard({ entry }: { entry: MatchDirectoryEntry }) {
+function MatchResultCard({ entry, groupTime }: { entry: MatchDirectoryEntry; groupTime?: string }) {
   const group = entry.division_name
     ? entry.bracket_title?.trim() ||
       (entry.bracket_index != null ? `Group ${entry.bracket_index}` : null)
@@ -58,6 +61,12 @@ function MatchResultCard({ entry }: { entry: MatchDirectoryEntry }) {
             <dd>{entry.court_id}</dd>
           </div>
         )}
+        {groupTime && (
+          <div className={uiClasses.resultTime}>
+            <dt>Group time</dt>
+            <dd>{groupTime}</dd>
+          </div>
+        )}
       </dl>
     </article>
   );
@@ -75,6 +84,8 @@ export default function ParticipantFindMatchesPage() {
   const [query, setQuery] = useState('');
 
   const swrDirectory = getPublicMatchDirectory(slug || null, preview);
+  const swrSchedule = getPublicScheduleTimetable(slug || null, preview);
+  const schedule = swrSchedule.data?.data;
   const entries: MatchDirectoryEntry[] = responseIsValid(swrDirectory)
     ? swrDirectory.data.data ?? []
     : [];
@@ -85,6 +96,22 @@ export default function ParticipantFindMatchesPage() {
     return entries.filter((e) => matchesQuery(e, q)).slice(0, 60);
   }, [entries, q]);
 
+  const groupTimes = useMemo(() => {
+    const times = new Map<number, string>();
+    for (const block of parseScheduleTimetable(schedule).placements) {
+      if (block.kind !== 'division' || block.bracketId == null || !Number.isFinite(block.courtId)) {
+        continue;
+      }
+
+      const start = new Date(block.startTime);
+      const end = addMinutes(start, block.durationMins);
+      if (Number.isNaN(end.getTime()) || end <= start || times.has(block.bracketId)) continue;
+
+      times.set(block.bracketId, `${formatParticipantClock(start)} – ${formatParticipantClock(end)}`);
+    }
+    return times;
+  }, [schedule]);
+
   const loading = !swrDirectory.data && !swrDirectory.error;
 
   return (
@@ -92,12 +119,12 @@ export default function ParticipantFindMatchesPage() {
       <Stack gap="md">
         <ParticipantPageTitle
           title="Find matches"
-          subtitle="Search by name or player code to see division and group."
+          subtitle="Search by name/club/player code to find your matches."
         />
         <ParticipantSearchInput
           value={query}
           onChange={setQuery}
-          placeholder="Name or code (e.g. A12)"
+          placeholder="Name, club, or code (e.g. A12)"
         />
 
         {loading && <ParticipantLoading />}
@@ -112,6 +139,7 @@ export default function ParticipantFindMatchesPage() {
               <MatchResultCard
                 key={`${entry.player_id}-${entry.division_id ?? 'none'}-${entry.bracket_id ?? 'none'}`}
                 entry={entry}
+                groupTime={entry.bracket_id == null ? undefined : groupTimes.get(entry.bracket_id)}
               />
             ))}
           </SimpleGrid>

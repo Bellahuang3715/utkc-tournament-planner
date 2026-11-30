@@ -46,10 +46,11 @@
 }
 
 .viewLabel {
-  font-size: 0.7rem;
+  font-size: 0.65rem;
   line-height: 1.1;
   color: var(--mantine-color-dimmed);
-  letter-spacing: 0.02em;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
 }
 
 .main {
