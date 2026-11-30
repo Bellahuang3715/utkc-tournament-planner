@@ -1556,17 +1556,17 @@
   dependencies:
     tslib "^2.8.0"
 
-"@tabler/icons-react@^3.52.0":
-  version "3.52.0"
-  resolved "https://registry.yarnpkg.com/@tabler/icons-react/-/icons-react-3.52.0.tgz#5ee5945cc0a47d79e8852dd4584991d9b22b7362"
-  integrity sha512-tN22mz4KLVpR+psqu9bAsT4b1IdhKcPGA1fDhyQerIv+8azyowdWzf8e0hWxQSsIxDTfkipGfiL0/uHNmpbvgw==
+"@tabler/icons-react@^3.53.0":
+  version "3.53.0"
+  resolved "https://registry.yarnpkg.com/@tabler/icons-react/-/icons-react-3.53.0.tgz#60fdddc71ca555b86caa6a6dd642b46fc03f26a0"
+  integrity sha512-uaj3Pne8ULNIOhYYHCX1kK6q1AVzxB2qCoyRnb67Q36YTA+1ctSmrrzZS/VptG/OQWOsXYz4prA7lQMTG2llcw==
   dependencies:
-    "@tabler/icons" "3.52.0"
+    "@tabler/icons" "3.53.0"
 
-"@tabler/icons@3.52.0":
-  version "3.52.0"
-  resolved "https://registry.yarnpkg.com/@tabler/icons/-/icons-3.52.0.tgz#3e8656c1c96f6f035e1258d69d44919a458bda29"
-  integrity sha512-dldKlJNfO/gZnGLcIY0X2EFFKIMGwL/rEvTqglvBgAPFiwj9pZOCN5V3Sf0Gyjq6foX4VQmLdOmsS4w5FdWKAw==
+"@tabler/icons@3.53.0":
+  version "3.53.0"
+  resolved "https://registry.yarnpkg.com/@tabler/icons/-/icons-3.53.0.tgz#4b7f1a2b25cda1197f514c080dbe2cf91bf31722"
+  integrity sha512-7V77PESErZob7+Ie4ibDs9tjRoMmZyjr3RpxRK3KLJejwggzxrkhVunbQ7xGYewjwdUyPc6dHpMvvft0prkkzQ==
 
 "@tanstack/match-sorter-utils@8.19.4":
   version "8.19.4"
@@ -1636,10 +1636,10 @@
   resolved "https://registry.npmjs.org/@types/json-schema/-/json-schema-7.0.15.tgz"
   integrity sha512-5+fP8P8MFNC+AyZCDxrB2pkZFPGzqQWUzpSeuuVLvm8VMcorNYavBqoFcxK8bQz4Qsbn4oUEEem4wDLfcysGHA==
 
-"@types/node@>=12.12.47", "@types/node@>=13.7.0", "@types/node@^26.6.6":
-  version "26.6.6"
-  resolved "https://registry.yarnpkg.com/@types/node/-/node-26.6.6.tgz#9ed7b5817e728ed9216ef7c5b7d373fe3b777104"
-  integrity sha512-MzQj+8Kx3XI40OmUAE6Qoh58ZMNstNNMwn2nfd3qWsfe7nDNSqJNzes4njhz6AHwrSHOffSLwXU6yb474Q4aog==
+"@types/node@>=12.12.47", "@types/node@>=13.7.0", "@types/node@^26.6.11":
+  version "26.6.11"
+  resolved "https://registry.yarnpkg.com/@types/node/-/node-26.6.11.tgz#17799a1ddc1edfc99222a906a0952b3c9be8794a"
+  integrity sha512-uUyQ2XLEz+EXh34lmS3GhKrkqn/8FU7KUiKRpk347At2bmnMVWss45yz8b4FG/tUtmV1tV/+TVkITItPROyeeQ==
   dependencies:
     undici-types "~8.9.0"
 
@@ -2689,10 +2689,10 @@ i18next-resources-to-backend@^1.2.3:
   dependencies:
     "@babel/runtime" "^7.23.2"
 
-i18next@^27.2.4:
-  version "27.2.4"
-  resolved "https://registry.yarnpkg.com/i18next/-/i18next-27.2.4.tgz#65e153e18ced490114acd89d184d1e2543826888"
-  integrity sha512-Twhl6dx3IznvyQEv7rrYH2xBMAmOIjNuj/lPicevTa0d/fxg4Km315MlAI07SOWQcw2pypA4qf39RoMJgJ8WEQ==
+i18next@^27.2.9:
+  version "27.2.9"
+  resolved "https://registry.yarnpkg.com/i18next/-/i18next-27.2.9.tgz#2a0bef580497c8b97786c4bbd0f9a5aecc920643"
+  integrity sha512-GOWWofCGYPSPEzUKJnRLJSoHrSUDa/NzYWqAOJJDZUaM7faLPd9VABlbHDZ+jv8uadu/fq1wsHFfZP6+0tFPkg==
 
 idb@7.1.1:
   version "7.1.1"
@@ -2827,10 +2827,10 @@ json-parse-even-better-errors@^2.3.0:
   resolved "https://registry.npmjs.org/json-parse-even-better-errors/-/json-parse-even-better-errors-2.3.1.tgz"
   integrity sha512-xyFwyhro/JEof6Ghe2iz2NcXoj2sloNsWr/XsERDK/oiPCfaNhl5ONfp+jQdAZRQQ0IJWNzH9zIZF7li91kh2w==
 
-jszip@^3.10.1:
-  version "3.10.1"
-  resolved "https://registry.npmjs.org/jszip/-/jszip-3.10.1.tgz"
-  integrity sha512-xXDvecyTpGLrqFrvkrUSoxxfJI5AH7U8zxxtVclpsUtMCq4JQ290LY8AW5c7Ggnr/Y/oK+bQMbqK2qmtk3pN4g==
+jszip@^3.10.1, jszip@^3.10.2:
+  version "3.10.2"
+  resolved "https://registry.yarnpkg.com/jszip/-/jszip-3.10.2.tgz#9fee8cfaaffb601f6c8796ecc522e4f81cbe88bf"
+  integrity sha512-3l+rb15IOWtUhU0H5MFqES/T6Kh7abYwjosBey/vD6hDt8zoEffkSC5Ws5SGtgVw3gBx2NEbhTeSW1+kWkpyTQ==
   dependencies:
     lie "~3.3.0"
     pako "~1.0.2"
@@ -3115,10 +3115,10 @@ nanoid@^3.3.16, nanoid@^3.3.20:
   resolved "https://registry.yarnpkg.com/nanoid/-/nanoid-3.3.20.tgz#dfd4444d85aa10111ef66ba85ed72e08ba0855d8"
   integrity sha512-uKdg2G3GNCKQn9byYOpxbGqrT2fGO5KRt5J/8b3pok8rT6qxGWF6hxMyJiEYtAf+FVyYuD9hRaDqX5uPFYJ4ZQ==
 
-next-i18next@^16.5.1:
-  version "16.5.1"
-  resolved "https://registry.yarnpkg.com/next-i18next/-/next-i18next-16.5.1.tgz#d7482b18bfbb870787e88d719cff9c5ee50c176f"
-  integrity sha512-+DEIDZPo1oxv0ms1XYGElrjh2JOoqGa/BtotR5CXHxsbJ8tX59ZhUOAKWJsB+5HFG6j6etTpIhC0w9bHF+gN+w==
+next-i18next@^16.5.2:
+  version "16.5.2"
+  resolved "https://registry.yarnpkg.com/next-i18next/-/next-i18next-16.5.2.tgz#ffe392ca3dbaa7ddcfef140da343f35db5ce51a6"
+  integrity sha512-EP1XHfcuP7UUZvPmhVgQmeLzZlOk5F/j989YYHPlhHZNCCTrsvwWTNV2BstHGhUAz3LJ9KKtQblF8pZGQweGLg==
   dependencies:
     "@types/hoist-non-react-statics" "^3.3.7"
     hoist-non-react-statics "^3.3.2"
