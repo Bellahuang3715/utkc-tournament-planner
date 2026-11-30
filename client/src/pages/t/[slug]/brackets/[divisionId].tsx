@@ -94,6 +94,7 @@ export default function ParticipantDivisionBracketsPage() {
 
             {brackets.length > 0 && (
               <Tabs
+                className={uiClasses.stickyGroupTabs}
                 value={activeId != null ? String(activeId) : null}
                 onChange={(value) => setActiveId(value != null ? Number(value) : null)}
               >

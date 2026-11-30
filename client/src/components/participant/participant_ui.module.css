@@ -31,6 +31,33 @@
   outline-offset: 2px;
 }
 
+.resultsSummary {
+  cursor: pointer;
+  list-style: none;
+
+  &::-webkit-details-marker {
+    display: none;
+  }
+
+  & svg {
+    flex-shrink: 0;
+  }
+}
+
+.linkCard[open] > .resultsSummary svg {
+  transform: rotate(180deg);
+}
+
+.resultsPlacements {
+  margin: 0.5rem 0 0;
+  padding: 0.5rem 0 0 1.5rem;
+  border-top: 1px solid var(--mantine-color-default-border);
+
+  & li + li {
+    margin-top: 0.375rem;
+  }
+}
+
 .sectionCardLabel {
   font-size: 0.8125rem;
   font-weight: 700;
@@ -72,14 +99,76 @@
 }
 
 .resultCard {
-  border-radius: 8px;
-  padding: 8px 10px;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  padding: 0.625rem 0.75rem;
   border: 1px solid var(--mantine-color-default-border);
+  border-radius: var(--mantine-radius-md);
+  background: var(--mantine-color-body);
+  overflow-wrap: anywhere;
+}
 
-  @media (min-width: $mantine-breakpoint-sm) {
-    border-radius: 10px;
-    padding: 10px 12px;
+.resultHeader,
+.resultDetails {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-auto-columns: fit-content(40%);
+  grid-auto-flow: column;
+  align-items: start;
+  gap: 0.5rem;
+}
+
+.resultName {
+  margin: 0;
+  font-size: 0.8125rem;
+  font-weight: 700;
+  line-height: 1.3;
+}
+
+.resultClub {
+  margin: 0.125rem 0 0;
+  font-size: 0.6875rem;
+  color: var(--mantine-color-dimmed);
+}
+
+.playerCode {
+  border-radius: var(--mantine-radius-md);
+  padding: 0.125rem 0.375rem;
+  background: var(--mantine-color-blue-light);
+  color: var(--mantine-color-blue-light-color);
+  font-size: 0.625rem;
+  font-weight: 700;
+  line-height: 1.35;
+}
+
+.resultDetails {
+  margin: auto 0 0;
+  padding-top: 0.5rem;
+  border-top: 1px solid var(--mantine-color-default-border);
+  font-size: 0.6875rem;
+  line-height: 1.4;
+
+  & dt,
+  & dd {
+    display: inline;
   }
+
+  & dt {
+    margin-inline-end: 0.375rem;
+    color: var(--mantine-color-dimmed);
+  }
+
+  & dd {
+    margin: 0;
+    font-weight: 600;
+  }
+}
+
+.resultGroup {
+  color: var(--mantine-color-dimmed);
+  font-weight: 400;
 }
 
 .noticeTitle {
@@ -101,6 +190,7 @@
 }
 
 .accordionLabel {
+  min-width: 0;
   padding: 0;
 }
 
@@ -109,35 +199,77 @@
 }
 
 .accordionContent {
-  padding: 0.35rem 0 0.15rem;
+  padding: 0;
 }
 
 .accordionItem {
   border-radius: 8px;
 }
 
+.clubHeader {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.5rem;
+  padding-inline-end: 0.5rem;
+}
+
 .clubName {
   font-size: 0.8125rem;
   font-weight: 650;
   line-height: 1.25;
+  overflow-wrap: anywhere;
 }
 
 .clubMeta {
-  font-size: 0.65rem;
+  font-size: 0.6875rem;
   line-height: 1.3;
   color: var(--mantine-color-dimmed);
 }
 
-.playerName {
+.playerTable {
+  width: 100%;
+  border-top: 1px solid var(--mantine-color-default-border);
+  border-collapse: collapse;
+  table-layout: fixed;
   font-size: 0.75rem;
-  font-weight: 600;
-  line-height: 1.25;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+
+  & th,
+  & td {
+    padding: 0.375rem 0;
+    text-align: start;
+    vertical-align: top;
+  }
+
+  & tr > :not(:last-child) {
+    padding-inline-end: 0.5rem;
+  }
+
+  & th {
+    font-weight: 600;
+  }
+
+  & thead th {
+    color: var(--mantine-color-dimmed);
+    font-size: 0.6875rem;
+  }
+
+  & thead th:first-child {
+    width: 50%;
+  }
+
+  & .playerCode {
+    display: inline-block;
+  }
 }
 
-.playerMeta {
-  font-size: 0.65rem;
-  line-height: 1.3;
-  color: var(--mantine-color-dimmed);
+.stickyGroupTabs {
+  position: sticky;
+  top: var(--app-shell-header-offset, 0rem);
+  z-index: 1;
+  background: var(--mantine-color-body);
 }
 
 /* Bracket library uses fixed pt geometry — scale the whole table down for phones. */

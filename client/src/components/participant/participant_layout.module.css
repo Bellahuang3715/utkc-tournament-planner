@@ -12,6 +12,9 @@
 }
 
 .brand {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
   flex-shrink: 0;
   text-decoration: none;
   color: inherit;
@@ -19,10 +22,11 @@
 
 .brandTitle {
   margin: 0;
+  font-family: "Syne", "Sora", sans-serif;
   font-size: 1.15rem;
   line-height: 1;
-  font-weight: 800;
-  letter-spacing: -0.02em;
+  font-weight: 700;
+  letter-spacing: -0.04em;
 }
 
 .tournamentMeta {
@@ -148,9 +152,6 @@
   line-height: 1.1;
   letter-spacing: -0.01em;
   text-align: center;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 
 .railLink {

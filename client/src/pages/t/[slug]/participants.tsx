@@ -1,4 +1,4 @@
-import { Accordion, Badge, Group, Stack, Text } from '@mantine/core';
+import { Accordion, Stack, Text } from '@mantine/core';
 import { serverSideTranslations } from 'next-i18next/pages/serverSideTranslations';
 import { useMemo, useState } from 'react';
 
@@ -23,22 +23,55 @@ type ClubGroup = {
   players: Player[];
 };
 
-function playerRank(p: Player): string {
+function playerRank(p: Player): string | null {
   const rank = p.data?.rank;
-  return typeof rank === 'string' && rank.trim() ? rank.trim() : '—';
+  return typeof rank === 'string' ? rank.trim() || null : null;
+}
+
+function rankOrder(rank: string | null) {
+  if (!rank) return { tier: 3, order: 0 };
+
+  const match = /^(?:(\d+)(?:st|nd|rd|th)?[\s-]*)?(dan|d|kyu|kyū|k)$/i.exec(rank);
+  if (!match) return { tier: 2, order: 0 };
+
+  const [, level, kind] = match;
+  const isDan = /^d/i.test(kind);
+  const order = level ? Number(level) * (isDan ? -1 : 1) : Infinity;
+  return { tier: isDan ? 0 : 1, order };
+}
+
+function comparePlayers(a: Player, b: Player): number {
+  const rankA = playerRank(a);
+  const rankB = playerRank(b);
+  const aOrder = rankOrder(rankA);
+  const bOrder = rankOrder(rankB);
+  const tierDifference = aOrder.tier - bOrder.tier;
+  if (tierDifference) return tierDifference;
+
+  if (aOrder.order !== bOrder.order) return aOrder.order - bOrder.order;
+  if (aOrder.tier === 2 && rankA && rankB) {
+    const labelDifference = rankA.localeCompare(rankB, undefined, {
+      numeric: true,
+      sensitivity: 'base',
+    });
+    if (labelDifference) return labelDifference;
+  }
+  return a.name.localeCompare(b.name);
 }
 
 export default function ParticipantPlayersPage() {
   const { slug, preview } = useParticipantTournamentSlug();
   const [query, setQuery] = useState('');
+  const [openClubs, setOpenClubs] = useState<string[]>([]);
+  const [closedSearchClubs, setClosedSearchClubs] = useState<string[]>([]);
   const swrPlayers = getPublicPlayers(slug || null, preview);
 
   const players: Player[] = responseIsValid(swrPlayers)
     ? swrPlayers.data.data.players ?? []
     : [];
 
+  const q = query.trim().toLowerCase();
   const clubs = useMemo(() => {
-    const q = query.trim().toLowerCase();
     const byClub = new Map<number, ClubGroup>();
 
     for (const p of players) {
@@ -64,12 +97,16 @@ export default function ParticipantPlayersPage() {
     return [...byClub.values()]
       .map((club) => ({
         ...club,
-        players: [...club.players].sort((a, b) => a.name.localeCompare(b.name)),
+        players: [...club.players].sort(comparePlayers),
       }))
       .sort((a, b) => a.name.localeCompare(b.name));
-  }, [players, query]);
+  }, [players, q]);
 
   const filteredCount = clubs.reduce((n, c) => n + c.players.length, 0);
+  const matchingClubIds = clubs.map((club) => String(club.clubId));
+  const expandedClubs = q
+    ? matchingClubIds.filter((id) => !closedSearchClubs.includes(id))
+    : openClubs;
 
   return (
     <ParticipantTournamentLayout>
@@ -80,9 +117,18 @@ export default function ParticipantPlayersPage() {
         />
         <ParticipantSearchInput
           value={query}
-          onChange={setQuery}
+          onChange={(value) => {
+            setQuery(value);
+            if (value.trim().toLowerCase() !== q) setClosedSearchClubs([]);
+          }}
           placeholder="Search name, code, rank, or club"
         />
+
+        {q && swrPlayers.data && players.length > 0 && (
+          <Text className={uiClasses.clubMeta} role="status">
+            Showing {filteredCount} of {players.length} players
+          </Text>
+        )}
 
         {!swrPlayers.data && !swrPlayers.error && <ParticipantLoading />}
 
@@ -106,59 +152,53 @@ export default function ParticipantPlayersPage() {
             variant="separated"
             radius="sm"
             multiple
+            value={expandedClubs}
+            onChange={(ids) => {
+              if (q) {
+                setClosedSearchClubs(matchingClubIds.filter((id) => !ids.includes(id)));
+              } else {
+                setOpenClubs(ids);
+              }
+            }}
           >
             {clubs.map((club) => (
               <Accordion.Item key={club.clubId} value={String(club.clubId)}>
                 <Accordion.Control>
-                  <Group gap="xs" wrap="nowrap" justify="space-between" pr={4}>
-                    <div style={{ minWidth: 0 }}>
-                      <Text className={uiClasses.clubName} truncate>
-                        {club.name}
-                        {club.abbreviation ? ` (${club.abbreviation})` : ''}
-                      </Text>
-                      <Text className={uiClasses.clubMeta}>
-                        {club.players.length}{' '}
-                        {club.players.length === 1 ? 'player' : 'players'}
-                      </Text>
-                    </div>
-                  </Group>
+                  <span className={uiClasses.clubHeader}>
+                    <span className={uiClasses.clubName}>
+                      {club.name}
+                      {club.abbreviation ? ` (${club.abbreviation})` : ''}
+                    </span>
+                    <span className={uiClasses.clubMeta}>
+                      {club.players.length} {club.players.length === 1 ? 'player' : 'players'}
+                    </span>
+                  </span>
                 </Accordion.Control>
                 <Accordion.Panel>
-                  <Stack gap={6}>
-                    {club.players.map((p) => (
-                      <Group
-                        key={p.id}
-                        justify="space-between"
-                        wrap="nowrap"
-                        gap="xs"
-                        align="flex-start"
-                      >
-                        <div style={{ minWidth: 0 }}>
-                          <Text className={uiClasses.playerName} truncate>
-                            {p.name}
-                          </Text>
-                          <Text className={uiClasses.playerMeta}>
-                            Rank: {playerRank(p)}
-                          </Text>
-                        </div>
-                        {p.code ? (
-                          <Badge variant="light" size="xs">
-                            {p.code}
-                          </Badge>
-                        ) : null}
-                      </Group>
-                    ))}
-                  </Stack>
+                  <table className={uiClasses.playerTable} aria-label={`${club.name} roster`}>
+                    <thead>
+                      <tr>
+                        <th scope="col">Name</th>
+                        <th scope="col">Rank</th>
+                        <th scope="col">Player code</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {club.players.map((p) => (
+                        <tr key={p.id}>
+                          <th scope="row">{p.name}</th>
+                          <td>{playerRank(p) ?? '—'}</td>
+                          <td>
+                            {p.code ? <span className={uiClasses.playerCode}>{p.code}</span> : '—'}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
                 </Accordion.Panel>
               </Accordion.Item>
             ))}
           </Accordion>
-        )}
-
-        {swrPlayers.data && players.length > 0 && (
-          <Text size="xs" c="dimmed" ta="center">
-            Showing {filteredCount} of {players.length}
-          </Text>
         )}
       </Stack>
     </ParticipantTournamentLayout>

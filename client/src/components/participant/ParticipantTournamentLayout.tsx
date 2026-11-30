@@ -3,36 +3,35 @@ import {
   Anchor,
   AppShell,
   Container,
+  Image,
   Stack,
   Text,
   Tooltip,
   UnstyledButton,
 } from '@mantine/core';
-import { Icon, IconCalendar, IconHome, IconList } from '@tabler/icons-react';
+import { Icon, IconCalendar, IconHome, IconList, IconSearch } from '@tabler/icons-react';
 import Link from 'next/link';
 import { useRouter } from 'next/router';
 import { ReactNode, useMemo } from 'react';
 
 import { TournamentPublic } from '../../interfaces/tournament';
 import { getPublicTournamentByEndpoint } from '../../services/adapter';
+import { LOGO_SRC } from '../marketing/fixtures';
 import { responseIsValid } from '../utils/util';
 import classes from './participant_layout.module.css';
 
 type NavItem = {
   href: string;
   label: string;
-  shortLabel: string;
   icon: Icon;
+  mobileOnly?: boolean;
 };
 
-/**
- * Participant shell — bottom tabs for Home / Schedule / Brackets.
- * Other sections are reached from Home.
- */
 const NAV: NavItem[] = [
-  { href: '', label: 'Home', shortLabel: 'Home', icon: IconHome },
-  { href: '/schedule', label: 'Schedule', shortLabel: 'Schedule', icon: IconCalendar },
-  { href: '/brackets', label: 'Brackets', shortLabel: 'Brackets', icon: IconList },
+  { href: '', label: 'Home', icon: IconHome },
+  { href: '/matches', label: 'Find my matches', icon: IconSearch, mobileOnly: true },
+  { href: '/schedule', label: 'Schedule', icon: IconCalendar },
+  { href: '/brackets', label: 'Brackets', icon: IconList },
 ];
 
 function previewQuery(preview: string | string[] | undefined): string {
@@ -104,12 +103,13 @@ export default function ParticipantTournamentLayout({
             component={Link}
             href={`${base}${previewQs}`}
             className={classes.brand}
-            aria-label="Tournament home"
+            aria-label="KenManage tournament home"
           >
-            <Text className={classes.brandTitle}>Bracket</Text>
+            <Image src={LOGO_SRC} alt="" h={28} w={42} fit="contain" />
+            <Text className={classes.brandTitle}>KenManage</Text>
           </UnstyledButton>
           <div className={classes.tournamentMeta}>
-            <Text className={classes.viewLabel}>Participant</Text>
+            <Text className={classes.viewLabel}>Participant View</Text>
             <Text className={classes.tournamentName} title={tournamentName}>
               {tournamentName}
             </Text>
@@ -120,7 +120,7 @@ export default function ParticipantTournamentLayout({
       <AppShell.Navbar p="md" className={classes.sideNav} visibleFrom="sm">
         <AppShell.Section grow>
           <Stack gap={4} align="center">
-            {links.map((item) => {
+            {links.filter((item) => !item.mobileOnly).map((item) => {
               const NavIcon = item.icon;
               return (
                 <Tooltip
@@ -184,7 +184,7 @@ export default function ParticipantTournamentLayout({
               aria-current={item.active ? 'page' : undefined}
             >
               <NavIcon className={classes.tabIcon} stroke={item.active ? 2 : 1.6} />
-              <span className={classes.tabLabel}>{item.shortLabel}</span>
+              <span className={classes.tabLabel}>{item.label}</span>
             </UnstyledButton>
           );
         })}

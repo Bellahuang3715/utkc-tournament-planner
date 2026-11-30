@@ -1,4 +1,4 @@
-import { Stack, Text } from '@mantine/core';
+import { SimpleGrid, Stack } from '@mantine/core';
 import { serverSideTranslations } from 'next-i18next/pages/serverSideTranslations';
 import { useMemo, useState } from 'react';
 
@@ -28,12 +28,39 @@ type MatchDirectoryEntry = {
   court_id: number | null;
 };
 
-function formatDivisionGroup(entry: MatchDirectoryEntry): string {
-  if (!entry.division_name) return '—';
-  const group =
-    entry.bracket_title?.trim() ||
-    (entry.bracket_index != null ? `Group ${entry.bracket_index}` : null);
-  return group ? `${entry.division_name} - ${group}` : entry.division_name;
+function MatchResultCard({ entry }: { entry: MatchDirectoryEntry }) {
+  const group = entry.division_name
+    ? entry.bracket_title?.trim() ||
+      (entry.bracket_index != null ? `Group ${entry.bracket_index}` : null)
+    : null;
+
+  return (
+    <article className={uiClasses.resultCard}>
+      <div className={uiClasses.resultHeader}>
+        <div>
+          <h2 className={uiClasses.resultName}>{entry.name}</h2>
+          {entry.club && <p className={uiClasses.resultClub}>{entry.club}</p>}
+        </div>
+        {entry.code && <span className={uiClasses.playerCode}>{entry.code}</span>}
+      </div>
+
+      <dl className={uiClasses.resultDetails}>
+        <div>
+          <dt>Division</dt>
+          <dd>
+            {entry.division_name || 'Unassigned'}
+            {group && <span className={uiClasses.resultGroup}>{` · ${group}`}</span>}
+          </dd>
+        </div>
+        {entry.court_id != null && (
+          <div>
+            <dt>Court</dt>
+            <dd>{entry.court_id}</dd>
+          </div>
+        )}
+      </dl>
+    </article>
+  );
 }
 
 function matchesQuery(entry: MatchDirectoryEntry, q: string): boolean {
@@ -75,57 +102,20 @@ export default function ParticipantFindMatchesPage() {
 
         {loading && <ParticipantLoading />}
 
-        {!loading && q.length === 0 && (
-          <ParticipantEmpty>
-            Start typing to find yourself in the participant list.
-          </ParticipantEmpty>
-        )}
-
         {!loading && q.length > 0 && hits.length === 0 && (
           <ParticipantEmpty>No players match “{query.trim()}”.</ParticipantEmpty>
         )}
 
-        <Stack gap="xs">
-          {hits.map((entry) => (
-            <div
-              key={`${entry.player_id}-${entry.division_id ?? 'none'}-${entry.bracket_id ?? 'none'}`}
-              className={uiClasses.resultCard}
-            >
-              <Stack gap={4}>
-                <Text size="xs">
-                  <Text span c="dimmed">
-                    Name:{' '}
-                  </Text>
-                  {entry.name}
-                </Text>
-                <Text size="xs">
-                  <Text span c="dimmed">
-                    ID:{' '}
-                  </Text>
-                  {entry.code || '—'}
-                </Text>
-                <Text size="xs">
-                  <Text span c="dimmed">
-                    Club:{' '}
-                  </Text>
-                  {entry.club || '—'}
-                </Text>
-                <Text size="xs">
-                  <Text span c="dimmed">
-                    Division:{' '}
-                  </Text>
-                  {formatDivisionGroup(entry)}
-                </Text>
-                <Text size="xs">
-                  <Text span c="dimmed">
-                    Court:{' '}
-                  </Text>
-                  {entry.court_id != null ? entry.court_id : '—'}
-                </Text>
-              </Stack>
-            </div>
-          ))}
-        </Stack>
+        {hits.length > 0 && (
+          <SimpleGrid cols={{ base: 1, md: 2 }} spacing="sm">
+            {hits.map((entry) => (
+              <MatchResultCard
+                key={`${entry.player_id}-${entry.division_id ?? 'none'}-${entry.bracket_id ?? 'none'}`}
+                entry={entry}
+              />
+            ))}
+          </SimpleGrid>
+        )}
       </Stack>
     </ParticipantTournamentLayout>
   );
