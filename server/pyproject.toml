@@ -30,12 +30,7 @@ no_implicit_reexport = true
 show_error_codes = true
 
 [[tool.mypy.overrides]]
-module = ["aioresponses.*"]
-disallow_any_explicit = false
-disallow_any_generics = false
-
-[[tool.mypy.overrides]]
-module = ["fastapi_sso.*", "firebase_admin.*", "asyncpg.*"]
+module = ["firebase_admin.*", "asyncpg.*"]
 ignore_missing_imports = true
 
 [tool.pylint."MESSAGES CONTROL"]
