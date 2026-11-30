@@ -4,6 +4,7 @@ import type { ScheduleBlock } from "../interfaces/schedule_timetable";
 import {
   applyPlacementDurations,
   autoAssignDivisionBlocks,
+  formatScheduleBlockLabel,
   hasCourtCollision,
   placementDurationsOverlap,
 } from "./schedule_timetable";
@@ -11,6 +12,13 @@ import {
 function at(hour: number, minute = 0) {
   return new Date(2026, 10, 27, hour, minute).toISOString();
 }
+
+it("shortens saved numbered division groups and preserves other block labels", () => {
+  expect(formatScheduleBlockLabel("Division A - Group 1", "division")).toBe("Division A-1");
+  expect(formatScheduleBlockLabel("Division A – Group 12", "division")).toBe("Division A-12");
+  expect(formatScheduleBlockLabel("Division A – Finals", "division")).toBe("Division A – Finals");
+  expect(formatScheduleBlockLabel("Warmup – Group 1", "custom")).toBe("Warmup – Group 1");
+});
 
 describe("court collisions", () => {
   const warmup = { id: "warmup", courtId: 1, startTime: at(9), durationMins: 30 };
@@ -73,7 +81,13 @@ describe("auto-assigning division groups", () => {
       fixedPlacements: [{ courtId: 1, startTime: at(9), durationMins: 10 }],
     });
     expect(assigned).toMatchObject([
-      { bracketId: first.bracketId, courtId: 1, startTime: at(9, 10), durationMins: 20 },
+      {
+        bracketId: first.bracketId,
+        courtId: 1,
+        startTime: at(9, 10),
+        durationMins: 20,
+        label: "Individuals-1",
+      },
     ]);
     expect(unplaced).toEqual([second]);
   });

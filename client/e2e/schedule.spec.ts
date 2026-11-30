@@ -82,7 +82,7 @@ test("organizer saves a court assignment that a public visitor can see", async (
   try {
     await afterPublish.goto(publicSchedulePath);
     await expect(afterPublish.getByText("Court 1", { exact: true })).toBeVisible();
-    await expect(afterPublish.getByText("Playwright Individuals – Group 1", { exact: true })).toBeVisible();
+    await expect(afterPublish.getByText("Playwright Individuals-1", { exact: true })).toBeVisible();
   } finally {
     await afterPublish.close();
   }

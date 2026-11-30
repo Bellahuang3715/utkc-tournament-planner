@@ -27,7 +27,7 @@ import {
 import { useTranslation } from "next-i18next/pages";
 import { SWRResponse } from "swr";
 
-import { removeIconAction, saveAction } from "../buttons/action_styles";
+import { removeIconAction, addAction } from "../buttons/action_styles";
 import { Player } from "../../interfaces/player";
 import {
   getClubs,
@@ -821,7 +821,7 @@ export default function TeamModal({
             </Stack>
           ))}
           <Button
-            {...saveAction}
+            {...addAction}
             leftSection={<IconPlus size={16} />}
             onClick={addDraft}
             disabled={catList.length === 0}
@@ -835,7 +835,7 @@ export default function TeamModal({
       )}
       <ModalFooter
         onCancel={() => setOpened(false)}
-        primaryAction="save"
+        primaryAction="add"
         primaryLabel={t("create_teams", "Create teams")}
         primaryLoading={multiSubmitting}
         primaryDisabled={!multiClubId || drafts.length === 0}

@@ -6,6 +6,7 @@ import {
   Group,
   Modal,
   NumberInput,
+  SimpleGrid,
   Stack,
   Text,
   TextInput,
@@ -21,6 +22,7 @@ import { SWRResponse } from 'swr';
 import { v4 as uuidv4 } from 'uuid';
 
 import {
+  addAction,
   cancelAction,
   removeIconAction,
   saveAction,
@@ -54,10 +56,16 @@ import {
   SNAP_GRID_MINS,
   autoAssignDivisionBlocks,
   eliminationMatchCount,
+  formatScheduleBlockLabel,
   getTimetableConfigKey,
   snapDurationMins,
 } from '../../../utils/schedule_timetable';
 import TournamentLayout from '../_tournament_layout';
+
+const customBlockInputStyles = {
+  label: { fontSize: 'var(--mantine-font-size-xs)' },
+  input: { fontSize: 'var(--mantine-font-size-xs)' },
+};
 
 const DEFAULT_CONFIG: TimetableConfig = {
   startTime: '09:00',
@@ -136,9 +144,13 @@ function TimetableConfigForm({
   );
 
   return (
-    <Card withBorder p="sm" mb="md">
-      <Group gap="lg" wrap="wrap">
+    <Card component="section" withBorder padding="sm" radius="md">
+      <Text component="h3" size="sm" fw={600} mb="xs">
+        Timetable hours
+      </Text>
+      <SimpleGrid cols={2} spacing="xs">
         <NumberInput
+          size="xs"
           label="Start (hour)"
           min={0}
           max={23}
@@ -147,9 +159,9 @@ function TimetableConfigForm({
             const h = String(Number(v) ?? 0).padStart(2, '0');
             update({ startTime: `${h}:${config.startTime.split(':')[1]}` });
           }}
-          w={80}
         />
         <NumberInput
+          size="xs"
           label="Start (min)"
           min={0}
           max={59}
@@ -159,9 +171,9 @@ function TimetableConfigForm({
             const m = String(Number(v) ?? 0).padStart(2, '0');
             update({ startTime: `${config.startTime.split(':')[0]}:${m}` });
           }}
-          w={80}
         />
         <NumberInput
+          size="xs"
           label="End (hour)"
           min={0}
           max={23}
@@ -170,9 +182,9 @@ function TimetableConfigForm({
             const h = String(Number(v) ?? 0).padStart(2, '0');
             update({ endTime: `${h}:${config.endTime.split(':')[1]}` });
           }}
-          w={80}
         />
         <NumberInput
+          size="xs"
           label="End (min)"
           min={0}
           max={59}
@@ -182,9 +194,8 @@ function TimetableConfigForm({
             const m = String(Number(v) ?? 0).padStart(2, '0');
             update({ endTime: `${config.endTime.split(':')[0]}:${m}` });
           }}
-          w={80}
         />
-      </Group>
+      </SimpleGrid>
     </Card>
   );
 }
@@ -198,6 +209,7 @@ function ScheduleBlockCard({
 }) {
   const color = stringToColour(String(block.divisionId));
   const durationMins = snapDurationMins(block.estimatedMins, SNAP_GRID_MINS);
+  const label = formatScheduleBlockLabel(`${block.divisionName} – ${block.bracketName}`, block.kind);
   return (
     <Card
       withBorder
@@ -214,7 +226,7 @@ function ScheduleBlockCard({
         onDragStart({
           source: 'palette',
           kind: 'division',
-          label: `${block.divisionName} – ${block.bracketName}`,
+          label,
           durationMins,
           divisionId: block.divisionId,
           bracketId: block.bracketId,
@@ -225,7 +237,7 @@ function ScheduleBlockCard({
       }}
     >
       <Text size="sm" fw={600}>
-        {block.divisionName} – {block.bracketName}
+        {label}
       </Text>
       <Text size="xs" c="dimmed">
         {durationMins} mins ({eliminationMatchCount(block.numPlayers)} matches)
@@ -259,7 +271,7 @@ export default function SchedulePage() {
   const [placements, setPlacements] = useState<SchedulePlacement[]>([]);
   const [blocks, setBlocks] = useState<ScheduleBlock[]>([]);
   const [customBlocks, setCustomBlocks] = useState<ScheduleCustomBlock[]>([]);
-  const [customLabel, setCustomLabel] = useState('Break / Buffer');
+  const [customLabel, setCustomLabel] = useState('Lunch');
   const [customDuration, setCustomDuration] = useState<number>(30);
   const [configLoaded, setConfigLoaded] = useState(false);
   const [scheduleLoaded, setScheduleLoaded] = useState(false);
@@ -472,15 +484,9 @@ export default function SchedulePage() {
           title={t('schedule_title', 'Schedule')}
           description={t(
             'schedule_page_subtitle',
-            'Set the day and match length, then place each block on a court.',
+            'Set the day and match length, then drag each block to place it onto a court.',
           )}
         />
-        <TimetableConfigForm
-          tournamentId={tournamentData.id}
-          config={config}
-          setConfig={setConfig}
-        />
-
         <Modal
           opened={courtToRename != null}
           onClose={() => {
@@ -607,9 +613,9 @@ export default function SchedulePage() {
                   onMoveCourt={moveCourt}
                 />
                 <Text size="xs" c="dimmed" mt="xs">
-                  Drag blocks from the sidebar onto a court. Click a block to set its start, end,
+                  Drag blocks from the sidebar onto a court. Click a block to set its start/end
                   and color (division color applies to every block in that division). Use ← → in
-                  the header to reorder courts. Drag edges to resize. Overlaps are blocked.
+                  the header to reorder courts. Drag edges to resize. Overlapped timeblocks are not allowed.
                 </Text>
               </>
             )}
@@ -627,26 +633,27 @@ export default function SchedulePage() {
               overflow: 'auto',
             }}
           >
-            <Text size="sm" fw={600} mb="xs">
-              Division – Group
-            </Text>
-            <Text size="xs" c="dimmed" mb="sm">
-              Drag onto a court column
-            </Text>
             <Stack gap="xs">
-              <Card withBorder padding="sm" radius="md">
-                <Text size="sm" fw={600} mb={6}>
+              <TimetableConfigForm
+                tournamentId={tournamentData.id}
+                config={config}
+                setConfig={setConfig}
+              />
+              <Card component="section" withBorder padding="sm" radius="md">
+                <Text component="h3" size="sm" fw={600} mb="xs">
                   Custom blocks
                 </Text>
                 <Group gap="xs" align="end" wrap="nowrap">
                   <TextInput
                     label="Label"
+                    styles={customBlockInputStyles}
                     value={customLabel}
                     onChange={(e) => setCustomLabel(e.currentTarget.value)}
                     style={{ flex: 1 }}
                   />
                   <NumberInput
                     label="Mins"
+                    styles={customBlockInputStyles}
                     min={5}
                     step={5}
                     value={customDuration}
@@ -655,7 +662,7 @@ export default function SchedulePage() {
                   />
                 </Group>
                 <Button
-                  {...saveAction}
+                  {...addAction}
                   mt="sm"
                   size="xs"
                   fullWidth

@@ -13,7 +13,7 @@ import {
 import { IconPlus, IconTrash } from "@tabler/icons-react";
 import { useTranslation } from "next-i18next/pages";
 
-import { removeIconAction, saveAction } from "../buttons/action_styles";
+import { removeIconAction, addAction } from "../buttons/action_styles";
 import { getTeamCategories, requestSucceeded } from "../../services/adapter";
 import type { TeamCategoryInterface } from "../../interfaces/team_category";
 import {
@@ -164,7 +164,7 @@ export default function CategoryConfigModal({
             </Group>
           ))}
           <Button
-            {...saveAction}
+            {...addAction}
             leftSection={<IconPlus size={16} />}
             onClick={handleAdd}
           >

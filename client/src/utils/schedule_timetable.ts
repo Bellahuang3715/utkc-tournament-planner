@@ -1,5 +1,6 @@
 import type {
   ScheduleBlock,
+  SchedulePlacement,
   TimetableConfig,
   TimeSlot,
 } from '../interfaces/schedule_timetable';
@@ -12,6 +13,10 @@ export const SNAP_GRID_MINS = 10;
 
 /** Vertical scale for the custom court timetable. */
 export const PX_PER_MIN = 1.6;
+
+export function formatScheduleBlockLabel(label: string, kind: SchedulePlacement['kind']): string {
+  return kind === 'division' ? label.replace(/\s+[-–—]\s+Group\s+(\d+)\s*$/i, '-$1') : label;
+}
 
 export function getTimetableStorageKey(tournamentId: number): string {
   return `${STORAGE_KEY_PREFIX}${tournamentId}`;
@@ -437,7 +442,7 @@ export function autoAssignDivisionBlocks(args: {
       bracketId: block.bracketId,
       divisionName: block.divisionName,
       bracketName: block.bracketName,
-      label: `${block.divisionName} – ${block.bracketName}`,
+      label: formatScheduleBlockLabel(`${block.divisionName} – ${block.bracketName}`, block.kind),
     });
   }
 

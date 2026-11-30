@@ -30,7 +30,7 @@ import { mkConfig, generateCsv, download } from "export-to-csv";
 import {
   editIconAction,
   removeIconAction,
-  saveAction,
+  addAction,
 } from "../buttons/action_styles";
 import PlayerCreateModal, {
   PlayerEditModal,
@@ -263,7 +263,7 @@ export default function PlayersTable({
       return (
         <RosterActions>
           <Button
-            {...saveAction}
+            {...addAction}
             leftSection={<IconPlus size={16} />}
             onClick={handleAddPlayer}
           >
@@ -363,7 +363,7 @@ export default function PlayersTable({
         <Stack gap="md">
           <RosterActions>
             <Button
-              {...saveAction}
+              {...addAction}
               leftSection={<IconPlus size={16} />}
               onClick={handleAddPlayer}
             >

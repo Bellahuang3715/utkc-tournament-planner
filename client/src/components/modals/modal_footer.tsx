@@ -2,7 +2,9 @@ import { Button, Group } from "@mantine/core";
 import { useTranslation } from "next-i18next/pages";
 import React from "react";
 
-import { cancelAction, saveAction } from "../buttons/action_styles";
+import { addAction, cancelAction, saveAction } from "../buttons/action_styles";
+
+const primaryActionStyles = { add: addAction, save: saveAction };
 
 /** Shared footer for organizer modals: optional left slot, Cancel + primary on the right. */
 export default function ModalFooter({
@@ -26,12 +28,12 @@ export default function ModalFooter({
   primaryLoading?: boolean;
   primaryDisabled?: boolean;
   primaryColor?: string;
-  primaryAction?: "save";
+  primaryAction?: "add" | "save";
   leftSection?: React.ReactNode;
   hideCancel?: boolean;
 }) {
   const { t } = useTranslation();
-  const primaryStyle = primaryAction === "save" ? saveAction : undefined;
+  const primaryStyle = primaryAction ? primaryActionStyles[primaryAction] : undefined;
 
   return (
     <Group

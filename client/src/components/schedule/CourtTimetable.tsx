@@ -16,6 +16,7 @@ import {
   clampBlockToWindow,
   dayWindowEnd,
   dayWindowStart,
+  formatScheduleBlockLabel,
   formatTimeLabelForAxis,
   hasCourtCollision,
   halfHourMarksBetween,
@@ -395,7 +396,7 @@ export default function CourtTimetable({
           courtId: drop.courtId,
           start: drop.start,
           durationMins: p.durationMins,
-          label: p.label,
+          label: formatScheduleBlockLabel(p.label, p.kind),
           color: colorForPlacement(p),
           valid: drop.valid,
         });
@@ -421,7 +422,7 @@ export default function CourtTimetable({
           courtId: p.courtId,
           start: origin,
           durationMins: nextDur,
-          label: p.label,
+          label: formatScheduleBlockLabel(p.label, p.kind),
           color: colorForPlacement(p),
           valid,
         });
@@ -446,7 +447,7 @@ export default function CourtTimetable({
           courtId: activeDrag.courtId,
           start,
           durationMins,
-          label: 'Break / Buffer',
+          label: 'Lunch',
           color: COLOR_HEX.gray,
           valid,
         });
@@ -489,7 +490,7 @@ export default function CourtTimetable({
               courtId: finalPreview.courtId,
               startTime: finalPreview.start.toISOString(),
               kind: 'custom',
-              label: 'Break / Buffer',
+              label: 'Lunch',
               durationMins: finalPreview.durationMins,
             },
           ]);
@@ -699,7 +700,7 @@ export default function CourtTimetable({
       <Box
         ref={scrollRef}
         style={{
-          maxHeight: compact ? 640 : 560,
+          maxHeight: compact ? 640 : 'max(18rem, calc(100dvh - 17rem))',
           overflow: 'auto',
         }}
       >
@@ -879,7 +880,6 @@ export default function CourtTimetable({
                         minHeight: 0,
                         display: 'flex',
                         flexDirection: 'column',
-                        justifyContent: 'space-between',
                       }}
                     >
                       <Box style={{ display: 'flex', justifyContent: 'space-between', gap: 4 }}>
@@ -889,7 +889,7 @@ export default function CourtTimetable({
                           lineClamp={2}
                           style={{ lineHeight: 1.15, fontSize: compact ? 10 : undefined }}
                         >
-                          {p.label}
+                          {formatScheduleBlockLabel(p.label, p.kind)}
                         </Text>
                         {!readOnly && (
                         <button
@@ -935,7 +935,6 @@ export default function CourtTimetable({
                       style={{
                         height: 10,
                         cursor: 'ns-resize',
-                        background: 'rgba(0,0,0,0.18)',
                         flexShrink: 0,
                       }}
                     />
@@ -1002,7 +1001,7 @@ export default function CourtTimetable({
       <Modal
         opened={editing != null}
         onClose={() => setEditing(null)}
-        title={editing?.label ?? 'Edit block'}
+        title={editing ? formatScheduleBlockLabel(editing.label, editing.kind) : 'Edit block'}
       >
         <Stack gap="sm">
           <Group grow align="flex-start">

@@ -1,3 +1,4 @@
+export const addAction = { color: "blue", variant: "filled" } as const;
 export const saveAction = { color: "green", variant: "filled" } as const;
 export const cancelAction = { variant: "default" } as const;
 export const removeAction = { color: "red", variant: "light" } as const;

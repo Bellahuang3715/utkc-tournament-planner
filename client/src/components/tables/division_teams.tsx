@@ -9,7 +9,7 @@ import {
 } from "mantine-react-table-open";
 import { useTranslation } from "next-i18next/pages";
 
-import { saveAction } from "../buttons/action_styles";
+import { addAction } from "../buttons/action_styles";
 import { getDivisionTeams, getTeams, getDivisionLock } from "../../services/adapter";
 import AddNewTeamModal from "../modals/add_new_team_modal";
 import RequestErrorAlert from "../utils/error_alert";
@@ -354,7 +354,7 @@ export default function DivisionTeamsTable({
       return (
         <RosterActions>
           <Button
-            {...saveAction}
+            {...addAction}
             size="xs"
             onClick={() => setAddNewTeamModalOpen(true)}
             disabled={locked}
@@ -362,7 +362,7 @@ export default function DivisionTeamsTable({
             {t("add_new_team", "Add new team")}
           </Button>
           <Button
-            {...saveAction}
+            {...addAction}
             size="xs"
             onClick={handleAddTeams}
             disabled={locked}
@@ -401,7 +401,7 @@ export default function DivisionTeamsTable({
         )}
         <RosterActions mb="sm" justify="flex-start">
           <Button
-            {...saveAction}
+            {...addAction}
             size="sm"
             onClick={() => setAddNewTeamModalOpen(true)}
             disabled={locked}
@@ -409,7 +409,7 @@ export default function DivisionTeamsTable({
             {t("add_new_team", "Add new team")}
           </Button>
           <Button
-            {...saveAction}
+            {...addAction}
             size="sm"
             onClick={handleAddTeams}
             disabled={locked}

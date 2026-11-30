@@ -1,4 +1,5 @@
 import {
+  Button,
   Image,
   Modal,
   Stack,
@@ -16,7 +17,7 @@ import { SWRResponse } from "swr";
 import { Tournament } from "../../interfaces/tournament";
 import { getBaseApiUrl } from "../../services/adapter";
 import { createTournament } from "../../services/tournament";
-import SaveButton from "../buttons/save";
+import { addAction } from "../buttons/action_styles";
 import { toIsoFromPicker } from "../utils/datetime";
 import ModalFooter from "./modal_footer";
 
@@ -154,11 +155,15 @@ export default function TournamentModal({
           swrTournamentsResponse={swrTournamentsResponse}
         />
       </Modal>
-      <SaveButton
+      <Button
+        {...addAction}
+        size="sm"
         onClick={() => setOpened(true)}
         leftSection={<GoPlus size={16} />}
         title={operation_text}
-      />
+      >
+        {operation_text}
+      </Button>
     </>
   );
 }

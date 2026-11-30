@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { removeIconAction, saveAction } from "../buttons/action_styles";
+import { removeIconAction, addAction } from "../buttons/action_styles";
 import {
   Alert,
   Modal,
@@ -210,7 +210,7 @@ export default function PlayerFieldsConfigModal({
           }}
           style={{ flex: 1 }}
         />
-        <Button {...saveAction} onClick={addField}>
+        <Button {...addAction} onClick={addField}>
           {t("add_field_button", "Add field")}
         </Button>
       </Flex>
@@ -321,7 +321,7 @@ export default function PlayerFieldsConfigModal({
                   style={{ flex: 1 }}
                 />
                 <Button
-                  {...saveAction}
+                  {...addAction}
                   size="xs"
                   ml="xs"
                   onClick={() =>

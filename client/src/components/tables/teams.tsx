@@ -31,7 +31,7 @@ import { mkConfig, generateCsv, download } from "export-to-csv";
 import {
   editIconAction,
   removeIconAction,
-  saveAction,
+  addAction,
 } from "../buttons/action_styles";
 import { TeamInterface } from "../../interfaces/team";
 import { TournamentMinimal } from "../../interfaces/tournament";
@@ -273,7 +273,7 @@ export default function TeamsTable({
       return (
         <RosterActions>
           <Button
-            {...saveAction}
+            {...addAction}
             leftSection={<IconPlus size={16} />}
             onClick={openCreate}
           >
@@ -339,7 +339,7 @@ export default function TeamsTable({
       {teams.length === 0 ? (
         <Stack gap="md">
           <RosterActions>
-            <Button {...saveAction} leftSection={<IconPlus size={16} />} onClick={openCreate}>
+            <Button {...addAction} leftSection={<IconPlus size={16} />} onClick={openCreate}>
               {t("add_team_button", "Add team")}
             </Button>
             <Button

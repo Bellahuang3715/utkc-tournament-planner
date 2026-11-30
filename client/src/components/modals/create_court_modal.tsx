@@ -5,7 +5,7 @@ import { useTranslation } from 'next-i18next/pages';
 import { useState } from 'react';
 import { SWRResponse } from 'swr';
 
-import { saveAction } from "../buttons/action_styles";
+import { addAction } from "../buttons/action_styles";
 import { createCourt } from '../../services/court';
 import ModalFooter from './modal_footer';
 
@@ -63,7 +63,7 @@ export default function CourtModal({
         </form>
       </Modal>
       <Button
-        {...saveAction}
+        {...addAction}
         size={buttonSize}
         style={{ marginRight: 10 }}
         onClick={() => setOpened(true)}

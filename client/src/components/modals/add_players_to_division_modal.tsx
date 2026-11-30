@@ -171,7 +171,7 @@ export default function AddPlayersToDivisionModal({
             />
             <ModalFooter
               onCancel={onClose}
-              primaryAction="save"
+              primaryAction="add"
               primaryLabel={t("add_selected", "Add selected")}
               primaryDisabled={!canAddExisting}
               primaryLoading={adding}

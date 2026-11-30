@@ -27,7 +27,7 @@ import {
 import { useTranslation } from "next-i18next/pages";
 import type ExcelJS from "exceljs";
 
-import { removeIconAction, saveAction } from "../buttons/action_styles";
+import { removeIconAction, addAction } from "../buttons/action_styles";
 import { getClubs, getPlayerFields } from "../../services/adapter";
 import ClubModal from "./club_modal";
 import { Club } from "../../interfaces/club";
@@ -626,7 +626,7 @@ export default function PlayersImportModal({
             />
           )}
 
-          <Button {...saveAction} onClick={handleAdd} disabled={!canAdd}>
+          <Button {...addAction} onClick={handleAdd} disabled={!canAdd}>
             {t("add_club", "Add")}
           </Button>
         </Group>
@@ -820,7 +820,6 @@ export default function PlayersImportModal({
         {/* 5) Final Import */}
         <ModalFooter
           hideCancel
-          primaryAction="save"
           primaryLabel={t("import_all", "Import All Clubs")}
           primaryDisabled={uploads.length === 0}
           onPrimary={async () => {

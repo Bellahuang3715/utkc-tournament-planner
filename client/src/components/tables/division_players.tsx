@@ -8,7 +8,7 @@ import {
 } from "mantine-react-table-open";
 import { useTranslation } from "next-i18next/pages";
 
-import { saveAction } from "../buttons/action_styles";
+import { addAction } from "../buttons/action_styles";
 import {
   getPlayerFields,
   getDivisionPlayers,
@@ -341,7 +341,7 @@ export default function DivisionPlayersTable({
       return (
         <RosterActions>
           <Button
-            {...saveAction}
+            {...addAction}
             type="button"
             onClick={handleAddPlayersClick}
             disabled={locked}

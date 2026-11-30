@@ -212,7 +212,7 @@ export default function AddNewTeamModal({
         {error ? <WarningAlert>{error}</WarningAlert> : null}
         <ModalFooter
           onCancel={handleClose}
-          primaryAction="save"
+          primaryAction="add"
           primaryLabel={t("create_team", "Create team")}
           primaryLoading={submitting}
           onPrimary={() => void handleSubmit()}
