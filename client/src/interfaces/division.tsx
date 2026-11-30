@@ -3,6 +3,7 @@ export type DivisionType = 'INDIVIDUALS' | 'TEAMS';
 export interface Division {
   id: number;
   name: string;
+  description?: string | null;
   prefix?: string | null;
   tournament_id: number;
   duration_mins: number;
@@ -41,6 +42,7 @@ export interface DivisionFormValues {
 
 export interface DivisionCreateValues extends DivisionFormValues {
   tournament_id: number;
+  description?: string | null;
 }
 
 /** Individuals-division membership row for coded/uncoded roster guards. */

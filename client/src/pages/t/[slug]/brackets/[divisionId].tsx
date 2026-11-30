@@ -83,7 +83,7 @@ export default function ParticipantDivisionBracketsPage() {
           <>
             <ParticipantPageTitle
               title={view.name}
-              subtitle="Groups and seeding for this division."
+              subtitle={view.description ?? 'Groups and seeding for this division.'}
             />
 
             {brackets.length === 0 && (

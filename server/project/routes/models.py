@@ -88,6 +88,7 @@ class DivisionScoreGroupsResponse(DataResponse[DivisionScoreGroups]):
 class PublicDivisionBracketView(BaseModel):
     id: int
     name: str
+    description: str | None = None
     division_type: DivisionType
     brackets: list[BracketWithPlayers] | list[BracketWithTeams]
 

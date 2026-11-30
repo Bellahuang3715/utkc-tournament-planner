@@ -4,6 +4,7 @@ from fastapi import APIRouter, Depends, HTTPException, status
 from project.models.db.division import (
     Division,
     DivisionCreateBody,
+    DivisionDescriptionBody,
     DivisionPlayersAttachBody,
     DivisionPlayersDetachBody,
     DivisionTeamsAttachBody,
@@ -50,6 +51,7 @@ from project.sql.divisions import (
     sql_get_teams_for_division,
     sql_list_individuals_memberships,
     sql_update_division,
+    sql_update_division_description,
 )
 from project.sql.score_overview import sql_get_score_overview
 from project.utils.id_types import DivisionId, TournamentId
@@ -196,6 +198,18 @@ async def update_division(
             status_code=status.HTTP_409_CONFLICT,
             detail=detail,
         ) from exc
+    return DivisionResponse(data=updated)
+
+
+@router.patch("/divisions/{division_id}/description", response_model=DivisionResponse)
+async def update_division_description(
+    division_id: DivisionId,
+    body: DivisionDescriptionBody,
+    _: Division = Depends(require_division_owner),
+) -> DivisionResponse:
+    updated = await sql_update_division_description(division_id, body.description)
+    if updated is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Division not found")
     return DivisionResponse(data=updated)
 
 

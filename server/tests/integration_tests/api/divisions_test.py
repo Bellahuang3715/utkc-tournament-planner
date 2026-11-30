@@ -208,6 +208,50 @@ async def test_create_division_normalizes_prefix_to_uppercase(
         headers=auth_context.headers,
     )
     assert response["data"]["prefix"] == "B"
+    assert response["data"].get("description") is None
+
+
+async def test_division_description_can_be_edited_and_cleared(
+    startup_and_shutdown_uvicorn_server: None, auth_context: AuthContext
+) -> None:
+    tournament = auth_context.tournament
+    fields = {
+        "name": "Division A",
+        "duration_mins": 5,
+        "margin_mins": 1,
+        "division_type": "INDIVIDUALS",
+    }
+    created = await send_auth_request(
+        HTTPMethod.POST,
+        "divisions",
+        auth_context,
+        json={**fields, "tournament_id": tournament.id, "description": "  Mudansha and Shodan  "},
+    )
+    assert created["data"]["description"] == "Mudansha and Shodan"
+    division_id = created["data"]["id"]
+    path = f"divisions/{division_id}"
+
+    timed = await send_auth_request(
+        HTTPMethod.PUT, path, auth_context, json={**fields, "duration_mins": 6}
+    )
+    assert timed["data"]["description"] == "Mudansha and Shodan"
+
+    edited = await send_auth_request(
+        HTTPMethod.PATCH, f"{path}/description", auth_context, json={"description": "Shodan"}
+    )
+    assert edited["data"]["duration_mins"] == 6
+
+    public_path = f"public/tournaments/{tournament.dashboard_endpoint}/divisions"
+    listed = await send_request(HTTPMethod.GET, public_path)
+    division = next(row for row in listed["data"] if row["id"] == division_id)
+    assert division["description"] == "Shodan"
+    bracket = await send_request(HTTPMethod.GET, f"{public_path}/{division_id}/bracket-view")
+    assert bracket["data"]["description"] == "Shodan"
+
+    cleared = await send_auth_request(
+        HTTPMethod.PATCH, f"{path}/description", auth_context, json={"description": "  "}
+    )
+    assert cleared["data"].get("description") is None
 
 
 async def test_attach_same_player_twice_is_idempotent(

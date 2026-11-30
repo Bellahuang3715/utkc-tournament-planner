@@ -246,6 +246,7 @@ divisions = Table(
     metadata,
     Column("id", BigInteger, primary_key=True, index=True),
     Column("name", String, nullable=False, index=True),
+    Column("description", String, nullable=True),
     Column("prefix", String, nullable=True, index=True),  # optional, ex 'E'
     Column(
         "tournament_id",

@@ -479,6 +479,10 @@ export type Division = {
      * Created
      */
     created: string;
+    /**
+     * Description
+     */
+    description: string | null;
     division_type: DivisionType;
     /**
      * Duration Mins
@@ -520,6 +524,10 @@ export type DivisionBracketsCreateBody = {
  * DivisionCreateBody
  */
 export type DivisionCreateBody = {
+    /**
+     * Description
+     */
+    description: string | null;
     division_type: DivisionType;
     /**
      * Duration Mins
@@ -541,6 +549,16 @@ export type DivisionCreateBody = {
      * Tournament Id
      */
     tournament_id: number;
+};
+
+/**
+ * DivisionDescriptionBody
+ */
+export type DivisionDescriptionBody = {
+    /**
+     * Description
+     */
+    description: string | null;
 };
 
 /**
@@ -1274,6 +1292,36 @@ export type PlayerSlotCreate = {
  */
 export type PlayersResponse = {
     data: PaginatedPlayers;
+};
+
+/**
+ * PublicDivisionBracketView
+ */
+export type PublicDivisionBracketView = {
+    /**
+     * Brackets
+     */
+    brackets: Array<BracketWithPlayers> | Array<BracketWithTeams>;
+    /**
+     * Description
+     */
+    description: string | null;
+    division_type: DivisionType;
+    /**
+     * Id
+     */
+    id: number;
+    /**
+     * Name
+     */
+    name: string;
+};
+
+/**
+ * PublicDivisionBracketViewResponse
+ */
+export type PublicDivisionBracketViewResponse = {
+    data: PublicDivisionBracketView;
 };
 
 /**
@@ -2885,6 +2933,36 @@ export type ListDivisionBracketsWithTeamsDivisionsDivisionIdBracketsWithTeamsGet
 
 export type ListDivisionBracketsWithTeamsDivisionsDivisionIdBracketsWithTeamsGetResponse = ListDivisionBracketsWithTeamsDivisionsDivisionIdBracketsWithTeamsGetResponses[keyof ListDivisionBracketsWithTeamsDivisionsDivisionIdBracketsWithTeamsGetResponses];
 
+export type UpdateDivisionDescriptionDivisionsDivisionIdDescriptionPatchData = {
+    body: DivisionDescriptionBody;
+    path: {
+        /**
+         * Division Id
+         */
+        division_id: number;
+    };
+    query?: never;
+    url: '/divisions/{division_id}/description';
+};
+
+export type UpdateDivisionDescriptionDivisionsDivisionIdDescriptionPatchErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type UpdateDivisionDescriptionDivisionsDivisionIdDescriptionPatchError = UpdateDivisionDescriptionDivisionsDivisionIdDescriptionPatchErrors[keyof UpdateDivisionDescriptionDivisionsDivisionIdDescriptionPatchErrors];
+
+export type UpdateDivisionDescriptionDivisionsDivisionIdDescriptionPatchResponses = {
+    /**
+     * Successful Response
+     */
+    200: DivisionResponse;
+};
+
+export type UpdateDivisionDescriptionDivisionsDivisionIdDescriptionPatchResponse = UpdateDivisionDescriptionDivisionsDivisionIdDescriptionPatchResponses[keyof UpdateDivisionDescriptionDivisionsDivisionIdDescriptionPatchResponses];
+
 export type ListDivisionEditLocksDivisionsDivisionIdEditLocksGetData = {
     body?: never;
     path: {
@@ -3406,6 +3484,45 @@ export type PublicDivisionBracketCellsPublicTournamentsEndpointNameDivisionsDivi
 };
 
 export type PublicDivisionBracketCellsPublicTournamentsEndpointNameDivisionsDivisionIdBracketCellsGetResponse = PublicDivisionBracketCellsPublicTournamentsEndpointNameDivisionsDivisionIdBracketCellsGetResponses[keyof PublicDivisionBracketCellsPublicTournamentsEndpointNameDivisionsDivisionIdBracketCellsGetResponses];
+
+export type PublicDivisionBracketViewPublicTournamentsEndpointNameDivisionsDivisionIdBracketViewGetData = {
+    body?: never;
+    path: {
+        /**
+         * Endpoint Name
+         */
+        endpoint_name: string;
+        /**
+         * Division Id
+         */
+        division_id: number;
+    };
+    query?: {
+        /**
+         * Preview
+         */
+        preview?: string | null;
+    };
+    url: '/public/tournaments/{endpoint_name}/divisions/{division_id}/bracket-view';
+};
+
+export type PublicDivisionBracketViewPublicTournamentsEndpointNameDivisionsDivisionIdBracketViewGetErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type PublicDivisionBracketViewPublicTournamentsEndpointNameDivisionsDivisionIdBracketViewGetError = PublicDivisionBracketViewPublicTournamentsEndpointNameDivisionsDivisionIdBracketViewGetErrors[keyof PublicDivisionBracketViewPublicTournamentsEndpointNameDivisionsDivisionIdBracketViewGetErrors];
+
+export type PublicDivisionBracketViewPublicTournamentsEndpointNameDivisionsDivisionIdBracketViewGetResponses = {
+    /**
+     * Successful Response
+     */
+    200: PublicDivisionBracketViewResponse;
+};
+
+export type PublicDivisionBracketViewPublicTournamentsEndpointNameDivisionsDivisionIdBracketViewGetResponse = PublicDivisionBracketViewPublicTournamentsEndpointNameDivisionsDivisionIdBracketViewGetResponses[keyof PublicDivisionBracketViewPublicTournamentsEndpointNameDivisionsDivisionIdBracketViewGetResponses];
 
 export type PublicDivisionBracketsPublicTournamentsEndpointNameDivisionsDivisionIdBracketsGetData = {
     body?: never;

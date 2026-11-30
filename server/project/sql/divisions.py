@@ -94,12 +94,17 @@ async def sql_division_prefix_exists(
 
 async def create_division(body: DivisionCreateBody) -> Division:
     query = """
-        INSERT INTO divisions (name, prefix, tournament_id, duration_mins, margin_mins, division_type, created)
-        VALUES (:name, :prefix, :tournament_id, :duration_mins, :margin_mins, :division_type, NOW())
+        INSERT INTO divisions (
+            name, description, prefix, tournament_id, duration_mins, margin_mins, division_type, created
+        )
+        VALUES (
+            :name, :description, :prefix, :tournament_id, :duration_mins, :margin_mins, :division_type, NOW()
+        )
         RETURNING *
     """
     values = {
         "name": body.name.strip(),
+        "description": (body.description or "").strip() or None,
         "prefix": _normalize_division_prefix(body.prefix),
         "tournament_id": body.tournament_id,
         "duration_mins": body.duration_mins,
@@ -137,6 +142,16 @@ async def sql_update_division(division_id: DivisionId, body: DivisionUpdateBody)
         else body.division_type,
     }
     result = await database.fetch_one(query=query, values=values)
+    return Division.model_validate(dict(result._mapping)) if result is not None else None
+
+
+async def sql_update_division_description(
+    division_id: DivisionId, description: str | None
+) -> Division | None:
+    result = await database.fetch_one(
+        query="UPDATE divisions SET description = :description WHERE id = :division_id RETURNING *",
+        values={"division_id": division_id, "description": (description or "").strip() or None},
+    )
     return Division.model_validate(dict(result._mapping)) if result is not None else None
 
 

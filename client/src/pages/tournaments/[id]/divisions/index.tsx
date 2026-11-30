@@ -8,10 +8,12 @@ import {
   Center,
   Group,
   Loader,
+  Modal,
   SegmentedControl,
   Stack,
   Tabs,
   Text,
+  TextInput,
   Tooltip,
 } from "@mantine/core";
 import { useTranslation } from "next-i18next/pages";
@@ -29,10 +31,12 @@ import { getTournamentIdFromRouter } from "../../../../components/utils/util";
 // import BracketExportModal from "../../../../components/modals/bracket_export_modal";
 import DivisionPlayersTable from "../../../../components/tables/division_players";
 import DivisionTeamsTable from "../../../../components/tables/division_teams";
-import { getDivisions, getClubs, getDivisionLock } from "../../../../services/adapter";
+import ModalFooter from "../../../../components/modals/modal_footer";
+import type { Division } from "../../../../interfaces/division";
+import { getDivisions, getClubs, getDivisionLock, requestSucceeded } from "../../../../services/adapter";
 import RequestErrorAlert from "../../../../components/utils/error_alert";
 import { WarningAlert } from "../../../../components/utils/warning_alert";
-import { deleteDivision } from "../../../../services/division";
+import { deleteDivision, updateDivisionDescription } from "../../../../services/division";
 import {
   BracketPairsSection,
   PosterGroupsSection,
@@ -121,6 +125,9 @@ export default function BracketsPage() {
 
   // control which accordion item is open (so we can know collapsed/expanded)
   const [openItem, setOpenItem] = useState<string | null>(null);
+  const [descriptionDivisionId, setDescriptionDivisionId] = useState<number | null>(null);
+  const [description, setDescription] = useState("");
+  const [savingDescription, setSavingDescription] = useState(false);
 
   const { id: tournamentId, tournamentData } = getTournamentIdFromRouter();
   const tournamentIdValid = Number.isFinite(tournamentId);
@@ -134,15 +141,16 @@ export default function BracketsPage() {
 
   const swrDivisions = getDivisions(tournamentIdValid ? tournamentData.id : null);
   const groups = useMemo(() => {
-    const list = swrDivisions.data?.data ?? [];
+    const list: Array<Division & { totalPlayers?: number }> = swrDivisions.data?.data ?? [];
     return list
       .slice()
-      .sort((a: any, b: any) =>
+      .sort((a, b) =>
         String(a.name ?? "").localeCompare(String(b.name ?? ""), undefined, {
           sensitivity: "base",
         }),
       );
   }, [swrDivisions.data?.data]);
+  const descriptionDivision = groups.find((group) => group.id === descriptionDivisionId);
   const swrClubs = getClubs();
   const clubs = swrClubs.data?.data ?? [];
   const clubAbbrevByName = useMemo(() => {
@@ -156,7 +164,7 @@ export default function BracketsPage() {
     const divisionId = Number(openItem);
     if (!Number.isFinite(divisionId)) return;
 
-    const group = groups.find((g: any) => g.id === divisionId);
+    const group = groups.find((g) => g.id === divisionId);
     if (group?.division_type === "TEAMS") {
       const res = await fetchDivisionBracketsWithTeams(divisionId);
       setBracketsTeams(res.data.data);
@@ -172,7 +180,7 @@ export default function BracketsPage() {
     const divisionId = Number(openItem);
     if (!Number.isFinite(divisionId)) return;
 
-    const group = groups.find((g: any) => g.id === divisionId);
+    const group = groups.find((g) => g.id === divisionId);
     if (group?.division_type === "TEAMS") {
       setBrackets(null);
       fetchDivisionBracketsWithTeams(divisionId).then((res) => {
@@ -224,8 +232,22 @@ export default function BracketsPage() {
     );
   }
 
+  const saveDescription = async () => {
+    if (!descriptionDivision || savingDescription) return;
+    setSavingDescription(true);
+    try {
+      const result = await updateDivisionDescription(descriptionDivision.id, description);
+      if (requestSucceeded(result)) {
+        setDescriptionDivisionId(null);
+        await swrDivisions.mutate();
+      }
+    } finally {
+      setSavingDescription(false);
+    }
+  };
+
   const downloadExcel = async (divisionId: number) => {
-    const group = groups.find((g: any) => g.id === divisionId);
+    const group = groups.find((g) => g.id === divisionId);
     const divisionName = group?.name ?? `Division ${divisionId}`;
     const isTeams = group?.division_type === "TEAMS";
 
@@ -287,7 +309,7 @@ export default function BracketsPage() {
             onChange={setOpenItem}
             chevronPosition="left"
           >
-            {groups.map((group: any) => {
+            {groups.map((group) => {
               const opened = openItem === String(group.id);
               const isTeams = group.division_type === "TEAMS";
               const countLabel =
@@ -303,30 +325,37 @@ export default function BracketsPage() {
                 <Accordion.Item key={group.id} value={String(group.id)}>
                   <Accordion.Control>
                     <Group justify="space-between" wrap="nowrap" w="100%" pr="xs">
-                      <Group gap="sm" wrap="nowrap" style={{ minWidth: 0 }}>
-                        <Text fw={600} truncate>
-                          {group.name}
-                        </Text>
-                        <Badge
-                          variant="light"
-                          color={isTeams ? "blue" : "violet"}
-                          size="sm"
-                        >
-                          {isTeams
-                            ? t("teams_title", "Teams")
-                            : t("individuals", "Individuals")}
-                        </Badge>
-                        {group.prefix ? (
-                          <Badge variant="outline" color="gray" size="sm">
-                            {group.prefix}
-                          </Badge>
-                        ) : null}
-                        {countLabel ? (
-                          <Text size="sm" c="dimmed" visibleFrom="sm">
-                            {countLabel}
+                      <Stack gap={4} style={{ minWidth: 0 }}>
+                        <Group gap="sm" wrap="nowrap" style={{ minWidth: 0 }}>
+                          <Text fw={600} truncate>
+                            {group.name}
                           </Text>
-                        ) : null}
-                      </Group>
+                          <Badge
+                            variant="light"
+                            color={isTeams ? "blue" : "violet"}
+                            size="sm"
+                          >
+                            {isTeams
+                              ? t("teams_title", "Teams")
+                              : t("individuals", "Individuals")}
+                          </Badge>
+                          {group.prefix ? (
+                            <Badge variant="outline" color="gray" size="sm">
+                              {group.prefix}
+                            </Badge>
+                          ) : null}
+                          {countLabel ? (
+                            <Text size="sm" c="dimmed" visibleFrom="sm">
+                              {countLabel}
+                            </Text>
+                          ) : null}
+                        </Group>
+                        {group.description && (
+                          <Text size="sm" c="dimmed" style={{ overflowWrap: "anywhere" }}>
+                            {group.description}
+                          </Text>
+                        )}
+                      </Stack>
 
                       {!opened && (
                         <Group
@@ -371,6 +400,18 @@ export default function BracketsPage() {
                   </Accordion.Control>
 
                   <Accordion.Panel>
+                    <Button
+                      {...editAction}
+                      size="xs"
+                      mb="sm"
+                      leftSection={<IconPencil size={14} />}
+                      onClick={() => {
+                        setDescription(group.description ?? "");
+                        setDescriptionDivisionId(group.id);
+                      }}
+                    >
+                      {t("edit_division_description", "Edit description")}
+                    </Button>
                     <Tabs defaultValue={isTeams ? "teams" : "players"}>
                       <Tabs.List>
                         {isTeams ? (
@@ -477,6 +518,35 @@ export default function BracketsPage() {
 
         {/* BracketExportModal (expanded/collapsed multi-select) — re-enable later */}
       </Stack>
+      <Modal
+        opened={Boolean(descriptionDivision)}
+        onClose={() => {
+          if (!savingDescription) setDescriptionDivisionId(null);
+        }}
+        title={t("edit_division_description", "Edit description")}
+      >
+        <form onSubmit={(event) => {
+          event.preventDefault();
+          void saveDescription();
+        }}>
+          <TextInput
+            label={t("division_description", "Description (optional)")}
+            placeholder={t("division_description_example", "e.g. Mudansha and Shodan")}
+            value={description}
+            onChange={(event) => setDescription(event.currentTarget.value)}
+            disabled={savingDescription}
+            data-autofocus
+          />
+          <ModalFooter
+            onCancel={() => setDescriptionDivisionId(null)}
+            hideCancel={savingDescription}
+            primaryLabel={t("save", "Save")}
+            primaryType="submit"
+            primaryAction="save"
+            primaryLoading={savingDescription}
+          />
+        </form>
+      </Modal>
     </TournamentLayout>
   );
 }

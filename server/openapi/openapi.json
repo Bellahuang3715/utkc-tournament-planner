@@ -754,6 +754,17 @@
             "title": "Created",
             "type": "string"
           },
+          "description": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description"
+          },
           "division_type": {
             "$ref": "#/components/schemas/DivisionType"
           },
@@ -791,6 +802,7 @@
         },
         "required": [
           "name",
+          "description",
           "prefix",
           "tournament_id",
           "duration_mins",
@@ -820,6 +832,17 @@
       },
       "DivisionCreateBody": {
         "properties": {
+          "description": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description"
+          },
           "division_type": {
             "$ref": "#/components/schemas/DivisionType"
           },
@@ -853,6 +876,7 @@
         },
         "required": [
           "name",
+          "description",
           "prefix",
           "tournament_id",
           "duration_mins",
@@ -860,6 +884,26 @@
           "division_type"
         ],
         "title": "DivisionCreateBody",
+        "type": "object"
+      },
+      "DivisionDescriptionBody": {
+        "properties": {
+          "description": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description"
+          }
+        },
+        "required": [
+          "description"
+        ],
+        "title": "DivisionDescriptionBody",
         "type": "object"
       },
       "DivisionLockResponse": {
@@ -2146,6 +2190,70 @@
           "data"
         ],
         "title": "PlayersResponse",
+        "type": "object"
+      },
+      "PublicDivisionBracketView": {
+        "properties": {
+          "brackets": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/BracketWithPlayers"
+                },
+                "type": "array"
+              },
+              {
+                "items": {
+                  "$ref": "#/components/schemas/BracketWithTeams"
+                },
+                "type": "array"
+              }
+            ],
+            "title": "Brackets"
+          },
+          "description": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description"
+          },
+          "division_type": {
+            "$ref": "#/components/schemas/DivisionType"
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "description",
+          "division_type",
+          "brackets"
+        ],
+        "title": "PublicDivisionBracketView",
+        "type": "object"
+      },
+      "PublicDivisionBracketViewResponse": {
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/PublicDivisionBracketView"
+          }
+        },
+        "required": [
+          "data"
+        ],
+        "title": "PublicDivisionBracketViewResponse",
         "type": "object"
       },
       "SaveFieldsInsertable": {
@@ -4857,6 +4965,58 @@
         ]
       }
     },
+    "/divisions/{division_id}/description": {
+      "patch": {
+        "operationId": "update_division_description_divisions__division_id__description_patch",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "division_id",
+            "required": true,
+            "schema": {
+              "title": "Division Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DivisionDescriptionBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DivisionResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Update Division Description",
+        "tags": [
+          "Divisions"
+        ]
+      }
+    },
     "/divisions/{division_id}/edit-locks": {
       "get": {
         "operationId": "list_division_edit_locks_divisions__division_id__edit_locks_get",
@@ -5658,6 +5818,73 @@
           }
         },
         "summary": "Public Division Bracket Cells",
+        "tags": [
+          "Participant dashboard"
+        ]
+      }
+    },
+    "/public/tournaments/{endpoint_name}/divisions/{division_id}/bracket-view": {
+      "get": {
+        "operationId": "public_division_bracket_view_public_tournaments__endpoint_name__divisions__division_id__bracket_view_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "endpoint_name",
+            "required": true,
+            "schema": {
+              "title": "Endpoint Name",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "division_id",
+            "required": true,
+            "schema": {
+              "title": "Division Id",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "preview",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Preview"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicDivisionBracketViewResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Public Division Bracket View",
         "tags": [
           "Participant dashboard"
         ]

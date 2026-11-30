@@ -186,6 +186,7 @@ async def public_division_bracket_view(
         data=PublicDivisionBracketView(
             id=division.id,
             name=division.name,
+            description=division.description,
             division_type=division.division_type,
             brackets=brackets,
         )

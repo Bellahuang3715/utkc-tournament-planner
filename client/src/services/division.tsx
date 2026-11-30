@@ -23,6 +23,16 @@ export async function updateDivision(division_id: number, values: DivisionFormVa
   }
 }
 
+export async function updateDivisionDescription(divisionId: number, description: string) {
+  try {
+    const axios = await createAxios();
+    return await axios.patch(`divisions/${divisionId}/description`, { description });
+  } catch (err: any) {
+    handleRequestError(err);
+    return err;
+  }
+}
+
 export async function deleteDivision(division_id: number) {
   try {
     const axios = await createAxios();

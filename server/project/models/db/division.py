@@ -29,6 +29,7 @@ def _normalize_single_char_prefix(value: str | None) -> str | None:
 # Row shape as stored (includes server-managed timestamps)
 class DivisionInsertable(BaseModelORM):
     name: str
+    description: str | None = None
     prefix: Optional[str] = None
     tournament_id: TournamentId
     duration_mins: int
@@ -66,6 +67,7 @@ class DivisionScoreGroups(BaseModelORM):
 # Request bodies
 class DivisionCreateBody(BaseModelORM):
     name: str
+    description: str | None = None
     prefix: Optional[str] = None
     tournament_id: TournamentId
     duration_mins: int
@@ -89,6 +91,10 @@ class DivisionUpdateBody(BaseModelORM):
     @classmethod
     def validate_prefix(cls, value: str | None) -> str | None:
         return _normalize_single_char_prefix(value)
+
+
+class DivisionDescriptionBody(BaseModelORM):
+    description: str | None
 
 
 class DivisionPlayersAttachBody(BaseModelORM):

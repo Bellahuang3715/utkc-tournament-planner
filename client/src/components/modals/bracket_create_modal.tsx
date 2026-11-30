@@ -306,6 +306,7 @@ export function GenerateBracketsButton<TRow extends RowWithId>({
   const form = useForm({
     initialValues: {
       name: "",
+      description: "",
       prefix: "",
       durationMinutes: 3,
       marginMinutes: 1,
@@ -379,6 +380,7 @@ export function GenerateBracketsButton<TRow extends RowWithId>({
     const createRes = await createDivision({
       tournament_id: tournamentId,
       name,
+      description: values.description,
       prefix: prefix || undefined,
       duration_mins: values.durationMinutes,
       margin_mins: values.marginMinutes,
@@ -622,6 +624,12 @@ export function GenerateBracketsButton<TRow extends RowWithId>({
                 />
 
                 <TextInput
+                  label={t("division_description", "Description (optional)")}
+                  placeholder={t("division_description_example", "e.g. Mudansha and Shodan")}
+                  {...form.getInputProps("description")}
+                />
+
+                <TextInput
                   label={t("prefix", "Prefix")}
                   placeholder="A"
                   maxLength={1}
@@ -853,6 +861,7 @@ export function GenerateBracketsButtonTeams<TRow extends RowWithId>({
   const form = useForm({
     initialValues: {
       name: "",
+      description: "",
       durationMinutes: 3,
       marginMinutes: 1,
       bracketSizesKey: "",
@@ -902,6 +911,7 @@ export function GenerateBracketsButtonTeams<TRow extends RowWithId>({
     const createRes = await createDivision({
       tournament_id: Number(tournamentId),
       name,
+      description: values.description,
       prefix: undefined,
       duration_mins: values.durationMinutes,
       margin_mins: values.marginMinutes,
@@ -1088,6 +1098,12 @@ export function GenerateBracketsButtonTeams<TRow extends RowWithId>({
                     form.setFieldValue("name", e.currentTarget.value);
                     setFormWarning(null);
                   }}
+                />
+
+                <TextInput
+                  label={t("division_description", "Description (optional)")}
+                  placeholder={t("division_description_example", "e.g. Mudansha and Shodan")}
+                  {...form.getInputProps("description")}
                 />
 
                 {formWarning ? <WarningAlert>{formWarning}</WarningAlert> : null}

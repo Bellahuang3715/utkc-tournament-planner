@@ -44,7 +44,7 @@ export default function ParticipantBracketsPage() {
                   key={d.id}
                   href={`/t/${slug}/brackets/${d.id}${previewQs}`}
                   title={d.name}
-                  description="View bracket seeding"
+                  description={d.description ?? 'View bracket seeding'}
                   accent={isTeams ? 'var(--mantine-color-teal-6)' : 'var(--mantine-color-indigo-6)'}
                   badge={
                     <Badge color={isTeams ? 'teal' : 'indigo'} variant="light" size="xs">
