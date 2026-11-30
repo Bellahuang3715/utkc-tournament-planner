@@ -1,7 +1,7 @@
 {
     "_meta": {
         "hash": {
-            "sha256": "cb00cd2cad5147c72856a14b3223470c24eb04ba98bcb2b29265ff121f6642f6"
+            "sha256": "2dcc4b45b2caac2625aee31a66012c8959bdfab49e35a29cc23b5eed65b9197c"
         },
         "pipfile-spec": 6,
         "requires": {
@@ -2340,12 +2340,12 @@
         },
         "sentry-sdk": {
             "hashes": [
-                "sha256:9a10e97de2cbd42ad7e4a6e02a0d5af19de9811eb02445077d41ba14c08e170c",
-                "sha256:c38ac2d4b2435c11da821e173bb9d9088c98f41ae92f559ce0e424170a8e1a29"
+                "sha256:f70e3b7e789e2bfbb8d5614615037ab73303647aa7f782cc442452c6289696d7",
+                "sha256:feb0c131d2e497842e968f13363ef5f065f61d2517be005328766bc00e28e4b8"
             ],
             "index": "pypi",
-            "markers": "python_version >= '3.6'",
-            "version": "==2.75.0"
+            "markers": "python_version >= '3.7'",
+            "version": "==3.0.1"
         },
         "sqlalchemy": {
             "hashes": [
