@@ -6,6 +6,7 @@ from contextlib import AsyncExitStack
 from os import getenv
 from unittest.mock import patch
 
+import jwt
 import uvicorn
 
 from project.app import app
@@ -41,10 +42,17 @@ from tests.integration_tests.sql import (
 )
 
 ORGANIZER_EMAIL = "playwright-organizer@example.org"
+ORGANIZER_TOKEN_KEY = "playwright-schedule-fixture-only-key"
 
 
 def verify_organizer_token(token: str) -> dict[str, str]:
-    if token != f"test:{ORGANIZER_EMAIL}":
+    claims = jwt.decode(
+        token,
+        ORGANIZER_TOKEN_KEY,
+        algorithms=["HS256"],
+        options={"require": ["exp", "iat", "auth_time", "email", "sub"]},
+    )
+    if claims["email"] != ORGANIZER_EMAIL or claims["sub"] != "playwright-organizer":
         raise ValueError("Invalid Playwright organizer token")
     return {"email": ORGANIZER_EMAIL, "name": "Playwright Organizer"}
 
