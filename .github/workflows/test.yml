@@ -23,7 +23,7 @@ jobs:
       - run: yarn install --frozen-lockfile --ignore-engines
       - run: yarn --ignore-engines test:coverage
       - name: Upload coverage to Codecov
-        uses: codecov/codecov-action@v5
+        uses: codecov/codecov-action@v7
         with:
           files: client/coverage/lcov.info
           flags: client
@@ -84,7 +84,7 @@ jobs:
         env:
           ENVIRONMENT: CI
       - name: Upload coverage to Codecov
-        uses: codecov/codecov-action@v5
+        uses: codecov/codecov-action@v7
         with:
           files: server/coverage.xml
           flags: server
