@@ -5,9 +5,10 @@ from starlette import status
 from project.database import database
 from project.logic.subscriptions import check_requirement
 from project.models.db.court import Court, CourtBody, CourtReorderBody, CourtToInsert
+from project.models.db.tournament import Tournament
 from project.models.db.user import UserPublic
 from project.routes.auth import firebase_user_authenticated
-from project.routes.authorization import require_tournament_owner
+from project.routes.authorization import require_tournament_owner, require_tournament_score_access
 from project.routes.models import CourtsResponse, SingleCourtResponse, SuccessResponse
 from project.schema import courts
 from project.sql.courts import (
@@ -21,22 +22,21 @@ from project.utils.db import fetch_one_parsed
 from project.utils.id_types import CourtId, TournamentId
 from project.utils.types import assert_some
 
-router = APIRouter(dependencies=[Depends(require_tournament_owner)])
+router = APIRouter()
 
 
 @router.get("/tournaments/{tournament_id}/courts", response_model=CourtsResponse)
 async def get_courts(
-    tournament_id: TournamentId,
-    _: UserPublic = Depends(firebase_user_authenticated),
+    tournament: Tournament = Depends(require_tournament_score_access),
 ) -> CourtsResponse:
-    return CourtsResponse(data=await get_all_courts_in_tournament(tournament_id))
+    return CourtsResponse(data=await get_all_courts_in_tournament(tournament.id))
 
 
 @router.put("/tournaments/{tournament_id}/courts/reorder", response_model=CourtsResponse)
 async def reorder_courts(
     tournament_id: TournamentId,
     body: CourtReorderBody,
-    _: UserPublic = Depends(firebase_user_authenticated),
+    _: Tournament = Depends(require_tournament_owner),
 ) -> CourtsResponse:
     existing = await get_all_courts_in_tournament(tournament_id)
     existing_ids = {c.id for c in existing}
@@ -55,7 +55,7 @@ async def update_court_by_id(
     tournament_id: TournamentId,
     court_id: CourtId,
     court_body: CourtBody,
-    _: UserPublic = Depends(firebase_user_authenticated),
+    _: Tournament = Depends(require_tournament_owner),
 ) -> SingleCourtResponse:
     await update_court(
         tournament_id=tournament_id,
@@ -79,7 +79,7 @@ async def update_court_by_id(
 async def delete_court(
     tournament_id: TournamentId,
     court_id: CourtId,
-    _: UserPublic = Depends(firebase_user_authenticated),
+    _: Tournament = Depends(require_tournament_owner),
 ) -> SuccessResponse:
     await sql_delete_court(tournament_id, court_id)
     return SuccessResponse()
@@ -90,6 +90,7 @@ async def create_court(
     court_body: CourtBody,
     tournament_id: TournamentId,
     user: UserPublic = Depends(firebase_user_authenticated),
+    _: Tournament = Depends(require_tournament_owner),
 ) -> SingleCourtResponse:
     existing_courts = await get_all_courts_in_tournament(tournament_id)
     check_requirement(existing_courts, user, "max_courts")

@@ -10,13 +10,13 @@ const PrivateRoute: React.FC<{ children: React.ReactNode }> = ({ children }) => 
   const { user, loading } = useAuth();
   const router = useRouter();
 
-  const isScoresPath =
-    router.pathname.includes("/tournaments/[id]/scores") ||
+  const isScorekeeperPath =
+    /\/tournaments\/\[id\]\/(scores|schedule|profile)/.test(router.pathname) ||
     (typeof router.asPath === "string" &&
-      /\/tournaments\/\d+\/scores/.test(router.asPath));
+      /\/tournaments\/\d+\/(scores|schedule|profile)(\/|$)/.test(router.asPath));
 
   const scorekeeperAllowed =
-    isScoresPath && hasScorekeeperTokenForPath(router.asPath);
+    isScorekeeperPath && hasScorekeeperTokenForPath(router.asPath);
 
   const [accountGate, setAccountGate] = useState<"checking" | "ready" | "needs_country">(
     "checking",

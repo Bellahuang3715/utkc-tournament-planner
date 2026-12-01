@@ -24,6 +24,9 @@ function readMap(): AccessMap {
 function writeMap(map: AccessMap) {
   if (typeof window === "undefined") return;
   sessionStorage.setItem(STORAGE_KEY, JSON.stringify(map));
+  if (typeof window.dispatchEvent === "function") {
+    window.dispatchEvent(new Event("scorekeeper-access-updated"));
+  }
 }
 
 export function getOrCreateEditSessionId(): string {

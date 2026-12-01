@@ -34,7 +34,9 @@ import CourtTimetable, {
   PaletteDragPayload,
   colorForDivision,
 } from '../../../components/schedule/CourtTimetable';
+import ScorekeeperScheduleView from '../../../components/scorekeeper/ScorekeeperScheduleView';
 import { getTournamentIdFromRouter, responseIsValid } from '../../../components/utils/util';
+import { useAuth } from '../../../context/AuthContext';
 import { Court } from '../../../interfaces/court';
 import type {
   ScheduleBlock,
@@ -52,6 +54,7 @@ import { deleteCourt, reorderCourts, updateCourt } from '../../../services/court
 import { fetchScheduleBlocks } from '../../../services/division';
 import { stringToColour } from '../../../services/lookups';
 import { saveScheduleTimetable } from '../../../services/schedule_timetable';
+import { getScorekeeperToken } from '../../../utils/scorekeeper_access';
 import {
   SNAP_GRID_MINS,
   autoAssignDivisionBlocks,
@@ -246,7 +249,7 @@ function ScheduleBlockCard({
   );
 }
 
-export default function SchedulePage() {
+function OrganizerSchedulePage() {
   const { t } = useTranslation();
   const router = useRouter();
   const { tournamentData } = getTournamentIdFromRouter();
@@ -769,6 +772,28 @@ export default function SchedulePage() {
       </Stack>
     </TournamentLayout>
   );
+}
+
+export default function SchedulePage() {
+  const { user } = useAuth();
+  const { tournamentData } = getTournamentIdFromRouter();
+  const tournamentResponse = getTournamentById(tournamentData.id);
+  const roleFromApi = responseIsValid(tournamentResponse)
+    ? (tournamentResponse.data.data?.my_role as 'organizer' | 'scorekeeper' | null | undefined)
+    : undefined;
+  const isScorekeeper =
+    roleFromApi === 'scorekeeper' ||
+    (roleFromApi == null && !user && Boolean(getScorekeeperToken(tournamentData.id)));
+
+  if (isScorekeeper) {
+    return (
+      <TournamentLayout tournament_id={tournamentData.id}>
+        <ScorekeeperScheduleView tournamentId={tournamentData.id} />
+      </TournamentLayout>
+    );
+  }
+
+  return <OrganizerSchedulePage />;
 }
 
 export const getServerSideProps = async ({ locale }: { locale: string }) => ({

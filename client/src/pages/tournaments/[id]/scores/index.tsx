@@ -16,12 +16,22 @@ import { useRouter } from "next/router";
 
 import { PageHeader } from "../../../../components/layout/page_header";
 import { EmptyRoster } from "../../../../components/no_content/empty_table_info";
+import { ParticipantPageTitle } from "../../../../components/participant/ParticipantUi";
 import TournamentLayout from "../../_tournament_layout";
 import ScoreStatusBadge from "../../../../components/scores/ScoreStatusBadge";
-import { getTournamentIdFromRouter } from "../../../../components/utils/util";
+import {
+  getTournamentIdFromRouter,
+  responseIsValid,
+} from "../../../../components/utils/util";
 import RequestErrorAlert from "../../../../components/utils/error_alert";
+import { useAuth } from "../../../../context/AuthContext";
 import type { DivisionScoreOverview } from "../../../../openapi/types.gen";
-import { getDivisions, getScoreOverview } from "../../../../services/adapter";
+import {
+  getDivisions,
+  getScoreOverview,
+  getTournamentById,
+} from "../../../../services/adapter";
+import { getScorekeeperToken } from "../../../../utils/scorekeeper_access";
 
 type DivisionOption = {
   id: number;
@@ -34,8 +44,22 @@ type DivisionOption = {
 export default function ScoresPage() {
   const { t } = useTranslation();
   const router = useRouter();
+  const { user } = useAuth();
   const { id: tournamentId, tournamentData } = getTournamentIdFromRouter();
   const tournamentIdValid = Number.isFinite(tournamentId);
+  const tournamentResponse = getTournamentById(tournamentData.id);
+  const roleFromApi = responseIsValid(tournamentResponse)
+    ? (tournamentResponse.data.data?.my_role as
+        | "organizer"
+        | "scorekeeper"
+        | null
+        | undefined)
+    : undefined;
+  const isScorekeeper =
+    roleFromApi === "scorekeeper" ||
+    (roleFromApi == null &&
+      !user &&
+      Boolean(getScorekeeperToken(tournamentData.id)));
 
   const swrDivisions = getDivisions(tournamentIdValid ? tournamentData.id : null);
   const swrOverview = getScoreOverview(tournamentIdValid ? tournamentData.id : null);
@@ -77,14 +101,24 @@ export default function ScoresPage() {
 
   return (
     <TournamentLayout tournament_id={tournamentData.id}>
-      <Stack gap="lg">
-        <PageHeader
-          title={t("scores_title", "Scores")}
-          description={t(
-            "scores_page_subtitle",
-            "Pick a division to open the scoring editor.",
-          )}
-        />
+      <Stack gap={isScorekeeper ? "md" : "lg"}>
+        {isScorekeeper ? (
+          <ParticipantPageTitle
+            title={t("scores_title", "Scores")}
+            subtitle={t(
+              "scores_page_subtitle",
+              "Pick a division to open the scoring editor.",
+            )}
+          />
+        ) : (
+          <PageHeader
+            title={t("scores_title", "Scores")}
+            description={t(
+              "scores_page_subtitle",
+              "Pick a division to open the scoring editor.",
+            )}
+          />
+        )}
 
         {!swrDivisions.data || swrDivisions.isLoading ? (
           <Center style={{ minHeight: 220 }}>
@@ -117,37 +151,44 @@ export default function ScoresPage() {
                     key={d.id}
                     withBorder
                     radius="md"
-                    p="md"
+                    p={isScorekeeper ? "sm" : "md"}
                     style={{ cursor: "pointer" }}
                     onClick={() =>
                       router.push(`/tournaments/${tournamentData.id}/scores/${d.id}`)
                     }
                   >
-                    <Stack gap="sm">
+                    <Stack gap={isScorekeeper ? "xs" : "sm"}>
                       <Group justify="space-between" align="flex-start" wrap="nowrap">
                         <Stack gap={2} style={{ minWidth: 0 }}>
-                          <Text fw={600}>{d.name}</Text>
+                          <Text fw={600} size={isScorekeeper ? "sm" : undefined}>
+                            {d.name}
+                          </Text>
                           {subtitle && (
-                            <Text size="sm" c="dimmed">
+                            <Text size={isScorekeeper ? "xs" : "sm"} c="dimmed">
                               {subtitle}
                             </Text>
                           )}
                         </Stack>
-                        <Stack gap={6} align="flex-end">
-                          <Badge
-                            color={d.division_type === "TEAMS" ? "blue" : "violet"}
-                            variant="light"
-                          >
-                            {d.division_type === "TEAMS"
-                              ? t("teams", "Teams")
-                              : t("individuals", "Individuals")}
-                          </Badge>
-                          {loadingStatus ? (
-                            <Loader size="xs" />
-                          ) : overview ? (
-                            <ScoreStatusBadge status={overview.status} />
-                          ) : null}
-                        </Stack>
+                        {!isScorekeeper && (
+                          <Stack gap={6} align="flex-end">
+                            <Badge
+                              color={d.division_type === "TEAMS" ? "blue" : "violet"}
+                              variant="light"
+                            >
+                              {d.division_type === "TEAMS"
+                                ? t("teams", "Teams")
+                                : t("individuals", "Individuals")}
+                            </Badge>
+                            {loadingStatus ? (
+                              <Loader size="xs" />
+                            ) : overview ? (
+                              <ScoreStatusBadge status={overview.status} />
+                            ) : null}
+                          </Stack>
+                        )}
+                        {isScorekeeper && loadingStatus ? (
+                          <Loader size="xs" />
+                        ) : null}
                       </Group>
 
                       {overview && overview.group_count > 0 && (

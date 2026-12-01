@@ -34,8 +34,8 @@ import { PageHeader } from "../../../../../components/layout/page_header";
 import { EmptyRoster } from "../../../../../components/no_content/empty_table_info";
 import TournamentLayout from "../../../_tournament_layout";
 import RequestErrorAlert from "../../../../../components/utils/error_alert";
-import { getTournamentIdFromRouter } from "../../../../../components/utils/util";
-import { getClubs, getDivisions, requestSucceeded } from "../../../../../services/adapter";
+import { getTournamentIdFromRouter, responseIsValid } from "../../../../../components/utils/util";
+import { getClubs, getDivisions, getTournamentById, requestSucceeded } from "../../../../../services/adapter";
 import ScoreStatusBadge from "../../../../../components/scores/ScoreStatusBadge";
 import {
   buildPlayerIdResolver,
@@ -83,6 +83,7 @@ import { useAuth } from "../../../../../context/AuthContext";
 import {
   getOrCreateEditSessionId,
   getScorekeeperDisplayName,
+  getScorekeeperToken,
 } from "../../../../../utils/scorekeeper_access";
 import { getBaseApiUrl } from "../../../../../services/adapter";
 
@@ -170,6 +171,13 @@ export default function DivisionScoresEditorPage() {
   const { mutate } = useSWRConfig();
   const { id: tournamentId, tournamentData } = getTournamentIdFromRouter();
   const tournamentIdValid = Number.isFinite(tournamentId);
+  const tournamentResponse = getTournamentById(tournamentData.id);
+  const roleFromApi = responseIsValid(tournamentResponse)
+    ? (tournamentResponse.data.data?.my_role as "organizer" | "scorekeeper" | null | undefined)
+    : undefined;
+  const isScorekeeper =
+    roleFromApi === "scorekeeper" ||
+    (roleFromApi == null && !user && Boolean(getScorekeeperToken(tournamentData.id)));
 
   const editorDisplayName = useMemo(() => {
     if (tournamentIdValid) {
@@ -946,8 +954,9 @@ export default function DivisionScoresEditorPage() {
 
   return (
     <TournamentLayout tournament_id={tournamentData.id}>
-      <Stack gap="lg">
+      <Stack gap={isScorekeeper ? "md" : "lg"}>
         <PageHeader
+          compact={isScorekeeper}
           title={t("scores_editor_title", "Score Editor")}
           description={
             <>
@@ -961,25 +970,29 @@ export default function DivisionScoresEditorPage() {
           }
           actions={
           <Group gap="sm" align="center" wrap="wrap">
-            <Badge variant="light" color="blue" size="lg">
-              {selectedDivision.division_type === "TEAMS"
-                ? t("teams", "Teams")
-                : t("individuals", "Individuals")}
-            </Badge>
-            {bracketsLoaded && <ScoreStatusBadge status={divisionStatus} size="lg" />}
-            {bracketsLoaded && divisionLocked && (
+            {!isScorekeeper && (
               <>
-                <Badge variant="filled" color="orange" size="lg">
-                  {t("division_locked", "Locked")}
+                <Badge variant="light" color="blue" size="lg">
+                  {selectedDivision.division_type === "TEAMS"
+                    ? t("teams", "Teams")
+                    : t("individuals", "Individuals")}
                 </Badge>
-                <Button
-                  {...removeAction}
-                  size="sm"
-                  loading={unlocking}
-                  onClick={() => void unlockDivision()}
-                >
-                  {t("unlock_division", "Unlock")}
-                </Button>
+                {bracketsLoaded && <ScoreStatusBadge status={divisionStatus} size="lg" />}
+                {bracketsLoaded && divisionLocked && (
+                  <>
+                    <Badge variant="filled" color="orange" size="lg">
+                      {t("division_locked", "Locked")}
+                    </Badge>
+                    <Button
+                      {...removeAction}
+                      size="sm"
+                      loading={unlocking}
+                      onClick={() => void unlockDivision()}
+                    >
+                      {t("unlock_division", "Unlock")}
+                    </Button>
+                  </>
+                )}
               </>
             )}
             <Popover width={220} position="bottom-end" withArrow shadow="md">
@@ -987,7 +1000,7 @@ export default function DivisionScoresEditorPage() {
                 <ActionIcon
                   variant="default"
                   radius="xl"
-                  size="md"
+                  size={isScorekeeper ? "sm" : "md"}
                   aria-label={t("score_legend_aria", "Score legend")}
                 >
                   <IconQuestionMark size={16} />
@@ -1021,7 +1034,7 @@ export default function DivisionScoresEditorPage() {
           }
         />
 
-        {bracketsLoaded && divisionLocked && (
+        {!isScorekeeper && bracketsLoaded && divisionLocked && (
           <Text size="sm" c="dimmed">
             {t(
               "division_locked_hint",
@@ -1067,25 +1080,29 @@ export default function DivisionScoresEditorPage() {
               <Tabs.Panel key={b.id} value={groupTabValue(b.id)} pt="md">
                 {selectedDivision.division_type === "TEAMS" ? (
                   <Paper withBorder radius="md" p="md">
-                    <Group justify="space-between" mb="sm" wrap="wrap">
-                      <Group gap="xs">
-                        <Badge variant="light">
-                          {isEditingBracket(b.id)
-                            ? t("editing_group", "Editing: Group {{n}}", { n: b.index })
-                            : t("viewing_group", "Viewing: Group {{n}}", { n: b.index })}
-                        </Badge>
-                        <ScoreStatusBadge
-                          status={groupStatusById.get(b.id) ?? "not_started"}
-                        />
+                    <Group justify="space-between" mb="sm" wrap="nowrap" align="flex-start">
+                      <Stack gap={4} style={{ minWidth: 0 }}>
+                        <Group gap="xs" wrap="wrap">
+                          <Badge variant="light">
+                            {isEditingBracket(b.id)
+                              ? t("editing_group", "Editing: Group {{n}}", { n: b.index })
+                              : t("viewing_group", "Viewing: Group {{n}}", { n: b.index })}
+                          </Badge>
+                          {!isScorekeeper && (
+                            <ScoreStatusBadge
+                              status={groupStatusById.get(b.id) ?? "not_started"}
+                            />
+                          )}
+                        </Group>
                         {lockHeldByOther(b.id) && (
-                          <Badge color="orange" variant="light">
+                          <Badge color="orange" variant="light" w="fit-content">
                             {t("editing_by", "Editing: {{name}}", {
                               name: lockHeldByOther(b.id)!.holder_name,
                             })}
                           </Badge>
                         )}
-                      </Group>
-                      <Group gap="xs">
+                      </Stack>
+                      <Group gap="xs" style={{ flexShrink: 0 }}>
                         {isEditingBracket(b.id) ? (
                           <>
                             <Button
@@ -1151,25 +1168,29 @@ export default function DivisionScoresEditorPage() {
                   </Paper>
                 ) : (
                   <Paper withBorder radius="md" p="md">
-                    <Group justify="space-between" mb="sm" wrap="wrap">
-                      <Group gap="xs">
-                        <Badge variant="light">
-                          {isEditingBracket(b.id)
-                            ? t("editing_group", "Editing: Group {{n}}", { n: b.index })
-                            : t("viewing_group", "Viewing: Group {{n}}", { n: b.index })}
-                        </Badge>
-                        <ScoreStatusBadge
-                          status={groupStatusById.get(b.id) ?? "not_started"}
-                        />
+                    <Group justify="space-between" mb="sm" wrap="nowrap" align="flex-start">
+                      <Stack gap={4} style={{ minWidth: 0 }}>
+                        <Group gap="xs" wrap="wrap">
+                          <Badge variant="light">
+                            {isEditingBracket(b.id)
+                              ? t("editing_group", "Editing: Group {{n}}", { n: b.index })
+                              : t("viewing_group", "Viewing: Group {{n}}", { n: b.index })}
+                          </Badge>
+                          {!isScorekeeper && (
+                            <ScoreStatusBadge
+                              status={groupStatusById.get(b.id) ?? "not_started"}
+                            />
+                          )}
+                        </Group>
                         {lockHeldByOther(b.id) && (
-                          <Badge color="orange" variant="light">
+                          <Badge color="orange" variant="light" w="fit-content">
                             {t("editing_by", "Editing: {{name}}", {
                               name: lockHeldByOther(b.id)!.holder_name,
                             })}
                           </Badge>
                         )}
-                      </Group>
-                      <Group gap="xs">
+                      </Stack>
+                      <Group gap="xs" style={{ flexShrink: 0 }}>
                         {isEditingBracket(b.id) ? (
                           <>
                             <Button
@@ -1247,23 +1268,27 @@ export default function DivisionScoresEditorPage() {
               return (
               <Tabs.Panel key={stage.key} value={stage.key} pt="md">
                 <Paper withBorder radius="md" p="md">
-                  <Group justify="space-between" mb="sm" wrap="wrap">
-                    <Group gap="xs">
-                      <Badge variant="light" color="grape">
-                        {finalsEditing
-                          ? `${t("edit", "Edit")}: ${t(stage.labelKey, stage.labelDefault, { n: stage.size })}`
-                          : `${t("view", "View")}: ${t(stage.labelKey, stage.labelDefault, { n: stage.size })}`}
-                      </Badge>
-                      <ScoreStatusBadge status={finalsStatus ?? "not_started"} />
+                  <Group justify="space-between" mb="sm" wrap="nowrap" align="flex-start">
+                    <Stack gap={4} style={{ minWidth: 0 }}>
+                      <Group gap="xs" wrap="wrap">
+                        <Badge variant="light" color="grape">
+                          {finalsEditing
+                            ? `${t("edit", "Edit")}: ${t(stage.labelKey, stage.labelDefault, { n: stage.size })}`
+                            : `${t("view", "View")}: ${t(stage.labelKey, stage.labelDefault, { n: stage.size })}`}
+                        </Badge>
+                        {!isScorekeeper && (
+                          <ScoreStatusBadge status={finalsStatus ?? "not_started"} />
+                        )}
+                      </Group>
                       {finalsOther && (
-                        <Badge color="orange" variant="light">
+                        <Badge color="orange" variant="light" w="fit-content">
                           {t("editing_by", "Editing: {{name}}", {
                             name: finalsOther.holder_name,
                           })}
                         </Badge>
                       )}
-                    </Group>
-                    <Group gap="xs">
+                    </Stack>
+                    <Group gap="xs" style={{ flexShrink: 0 }}>
                       {finalsEditing && finalsBracketId != null ? (
                         <>
                           <Button

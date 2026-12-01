@@ -6,7 +6,9 @@ import { useTranslation } from "next-i18next/pages";
 
 import { PageHeader } from "../../components/layout/page_header";
 import { TournamentLinks } from "../../components/navbar/_main_links";
+import ScorekeeperTournamentLayout from "../../components/scorekeeper/ScorekeeperTournamentLayout";
 import { capitalize, responseIsValid } from "../../components/utils/util";
+import { useAuth } from "../../context/AuthContext";
 import { getTournamentById } from "../../services/adapter";
 import { getScorekeeperToken } from "../../utils/scorekeeper_access";
 
@@ -20,11 +22,16 @@ export default function TournamentLayout({
   tournament_id: number;
 }) {
   const { t } = useTranslation();
+  const { user } = useAuth();
   const router = useRouter();
   const path = router.asPath.replace(/\/+$/, "");
   const base = `/tournaments/${tournament_id}`;
   const isParticipants = path.startsWith(`${base}/participants`);
   const isScores = path.startsWith(`${base}/scores`);
+  const isScorekeeperArea =
+    isScores ||
+    path.startsWith(`${base}/schedule`) ||
+    path.startsWith(`${base}/profile`);
   const theme = useMantineTheme();
 
   const tournamentResponse = getTournamentById(tournament_id);
@@ -37,15 +44,28 @@ export default function TournamentLayout({
     | "scorekeeper"
     | null
     | undefined;
+  // A signed-in organizer can still have a leftover scorekeeper token. Wait for
+  // my_role in that case so the organizer shell does not flash the guest view.
   const role: "organizer" | "scorekeeper" | null =
     roleFromApi ??
-    (getScorekeeperToken(tournament_id) ? "scorekeeper" : null);
+    (!user && getScorekeeperToken(tournament_id) ? "scorekeeper" : null);
 
   useEffect(() => {
-    if (role === "scorekeeper" && !isScores) {
+    if (role === "scorekeeper" && !isScorekeeperArea) {
       void router.replace(`${base}/scores`);
     }
-  }, [role, isScores, base, router]);
+  }, [role, isScorekeeperArea, base, router]);
+
+  if (role === "scorekeeper") {
+    return (
+      <ScorekeeperTournamentLayout
+        tournamentId={tournament_id}
+        tournamentName={tournament?.name ?? "Tournament"}
+      >
+        {isScorekeeperArea ? children : null}
+      </ScorekeeperTournamentLayout>
+    );
+  }
 
   const breadcrumbs = tournament ? (
     <Group gap="sm">
@@ -65,7 +85,7 @@ export default function TournamentLayout({
       }
       breadcrumbs={breadcrumbs}
     >
-      {isParticipants && role !== "scorekeeper" && (
+      {isParticipants && (
         <Stack gap="lg" mb="lg">
           <PageHeader
             title={capitalize(t("participants_title", "Participants"))}
@@ -112,7 +132,7 @@ export default function TournamentLayout({
         </Stack>
       )}
 
-      {role === "scorekeeper" && !isScores ? null : children}
+      {children}
     </Layout>
   );
 }
