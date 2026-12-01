@@ -7,7 +7,7 @@ volumes:
 
 services:
   postgres:
-    image: postgres:15
+    image: postgres:19
     container_name: kenmanage-postgres
     environment:
       POSTGRES_USER: bracket_dev
