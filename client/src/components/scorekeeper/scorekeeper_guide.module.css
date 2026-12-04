@@ -1,5 +1,4 @@
 .guide {
-  --guide-border: light-dark(var(--mantine-color-gray-3), var(--mantine-color-dark-4));
   --guide-accent: light-dark(var(--mantine-color-blue-8), var(--mantine-color-blue-3));
   --guide-tint: light-dark(var(--mantine-color-blue-0), var(--mantine-color-dark-5));
 
@@ -8,6 +7,7 @@
 
 .actions a {
   min-height: 2.75rem;
+  font-size: var(--tournament-detail-size);
 }
 
 .columns,
@@ -23,15 +23,15 @@
 }
 
 .card {
-  padding: clamp(1rem, 3vw, 1.5rem);
-  border: 1px solid var(--guide-border);
-  border-radius: var(--mantine-radius-lg);
-  background: light-dark(var(--mantine-color-white), var(--mantine-color-dark-6));
+  padding: var(--tournament-card-padding);
+  border: 1px solid var(--tournament-card-border);
+  border-radius: var(--tournament-card-radius);
+  background: var(--mantine-color-body);
 }
 
 .sectionTitle {
   margin-bottom: 1rem;
-  font-size: 1.15rem;
+  font-size: var(--tournament-title-size);
   line-height: 1.25;
   letter-spacing: -0.02em;
 }
@@ -52,7 +52,7 @@
 .step + .step {
   margin-top: 1rem;
   padding-top: 1rem;
-  border-top: 1px solid var(--guide-border);
+  border-top: 1px solid var(--tournament-card-border);
 }
 
 .stepNumber {
@@ -63,13 +63,13 @@
   border-radius: 50%;
   background: var(--guide-tint);
   color: var(--guide-accent);
-  font-size: 0.875rem;
+  font-size: var(--tournament-detail-size);
   font-weight: 700;
 }
 
 .detailTitle,
 .detail {
-  font-size: 0.9375rem;
+  font-size: var(--tournament-detail-size);
   line-height: 1.5;
 }
 
@@ -79,7 +79,7 @@
 }
 
 .detail {
-  color: light-dark(var(--mantine-color-gray-7), var(--mantine-color-dark-1));
+  color: var(--tournament-muted);
 }
 
 .detail + .detail {
@@ -91,7 +91,7 @@
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 0.5rem 0.75rem;
   margin: 0;
-  font-size: 0.875rem;
+  font-size: var(--tournament-detail-size);
 }
 
 .mark {
@@ -111,26 +111,17 @@
   min-height: 1.75rem;
   background: var(--guide-tint);
   color: var(--guide-accent);
+  font-size: var(--tournament-detail-size);
   font-weight: 700;
 }
 
 @media (max-width: $mantine-breakpoint-sm) {
   .actions a {
     padding-inline: 0.625rem;
-    font-size: 0.75rem;
   }
 
   .sectionTitle {
     margin-bottom: 0.75rem;
-    font-size: 0.9375rem;
-  }
-
-  .detailTitle,
-  .detail,
-  .stepNumber,
-  .marks,
-  .code {
-    font-size: 0.8125rem;
   }
 }
 

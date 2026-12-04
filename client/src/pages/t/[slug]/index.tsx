@@ -25,7 +25,7 @@ import {
 const PRIMARY = {
   href: '/matches',
   label: 'Find my matches',
-  description: 'Look up your player code to see when and where you play',
+  description: 'Look up when and where you play',
   icon: IconSearch,
 } as const;
 

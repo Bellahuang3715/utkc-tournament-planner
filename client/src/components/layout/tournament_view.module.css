@@ -1,5 +1,24 @@
 .shell {
-  --participant-bottom-nav-height: 4.35rem;
+  --tournament-bottom-nav-height: 4.35rem;
+  --tournament-title-size: 1rem;
+  --tournament-body-size: 0.875rem;
+  --tournament-detail-size: 0.8125rem;
+  --tournament-label-size: 0.75rem;
+  --tournament-card-padding: 0.75rem;
+  --tournament-card-border: var(--mantine-color-default-border);
+  --tournament-card-radius: var(--mantine-radius-md);
+  --tournament-muted: light-dark(var(--mantine-color-gray-7), var(--mantine-color-dark-1));
+  --tournament-status-transform: none;
+  --tournament-status-completed: light-dark(var(--mantine-color-teal-9), var(--mantine-color-green-3));
+  --tournament-status-in-progress: light-dark(#854d0e, var(--mantine-color-yellow-3));
+  --tournament-status-not-started: var(--tournament-muted);
+
+  @media (min-width: $mantine-breakpoint-sm) {
+    --tournament-title-size: 1.25rem;
+    --tournament-body-size: 0.9375rem;
+    --tournament-detail-size: 0.875rem;
+    --tournament-card-padding: 1rem;
+  }
 }
 
 .headerInner {
@@ -23,7 +42,7 @@
 .brandTitle {
   margin: 0;
   font-family: "Syne", "Sora", sans-serif;
-  font-size: 1.15rem;
+  font-size: 1.125rem;
   line-height: 1;
   font-weight: 700;
   letter-spacing: -0.04em;
@@ -37,7 +56,7 @@
 
 .tournamentName {
   margin: 0;
-  font-size: 0.95rem;
+  font-size: var(--tournament-body-size);
   font-weight: 700;
   line-height: 1.2;
   overflow: hidden;
@@ -46,34 +65,30 @@
 }
 
 .viewLabel {
-  font-size: 0.65rem;
+  font-size: var(--tournament-label-size);
   line-height: 1.1;
-  color: var(--mantine-color-dimmed);
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
+  color: var(--tournament-muted);
+  white-space: nowrap;
+}
+
+.displayName {
+  font-size: var(--tournament-label-size);
+  line-height: 1.2;
+  color: var(--tournament-muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .main {
+  font-size: var(--tournament-body-size);
   padding-bottom: calc(
-    var(--participant-bottom-nav-height) + env(safe-area-inset-bottom, 0px) +
+    var(--tournament-bottom-nav-height) + env(safe-area-inset-bottom, 0px) +
       var(--mantine-spacing-sm)
   ) !important;
 
-  @media (max-width: $mantine-breakpoint-sm) {
-    /* Body type stays under top-bar scale (~0.95–1.15rem). */
-    font-size: 0.8125rem;
-  }
-
   @media (min-width: $mantine-breakpoint-sm) {
     padding-bottom: var(--mantine-spacing-md) !important;
-  }
-}
-
-.sideNav {
-  display: none;
-
-  @media (min-width: $mantine-breakpoint-sm) {
-    display: block;
   }
 }
 
@@ -87,7 +102,7 @@
   align-items: stretch;
   justify-content: space-around;
   gap: 0.15rem;
-  min-height: var(--participant-bottom-nav-height);
+  min-height: var(--tournament-bottom-nav-height);
   padding: 0.4rem 0.35rem calc(0.4rem + env(safe-area-inset-bottom, 0px));
   background: light-dark(
     color-mix(in srgb, var(--mantine-color-body) 94%, transparent),
@@ -115,7 +130,7 @@
   gap: 0.22rem;
   padding: 0.3rem 0.2rem;
   border-radius: 12px;
-  color: light-dark(var(--mantine-color-gray-6), var(--mantine-color-dark-1));
+  color: var(--tournament-muted);
   text-decoration: none;
   -webkit-tap-highlight-color: transparent;
   touch-action: manipulation;
@@ -148,11 +163,57 @@
 .tabLabel {
   margin: 0;
   max-width: 100%;
-  font-size: 0.68rem;
+  font-size: var(--tournament-label-size);
   font-weight: 650;
   line-height: 1.1;
   letter-spacing: -0.01em;
   text-align: center;
+}
+
+.cardGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 19rem), 1fr));
+  gap: var(--mantine-spacing-xs);
+  align-items: start;
+}
+
+.statusBadge {
+  text-transform: var(--tournament-status-transform, uppercase);
+
+  &[data-status='completed'] {
+    color: var(--tournament-status-completed, var(--badge-color));
+  }
+
+  &[data-status='in_progress'] {
+    color: var(--tournament-status-in-progress, var(--badge-color));
+  }
+
+  &[data-status='not_started'] {
+    color: var(--tournament-status-not-started, var(--badge-color));
+  }
+}
+
+.groupTabs {
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  padding-block: 2px;
+}
+
+.groupTab {
+  flex-shrink: 0;
+  min-height: 2.75rem;
+  font-size: var(--tournament-detail-size);
+}
+
+.bracketPanel {
+  min-width: 0;
+  padding: var(--tournament-card-padding);
+  border-inline-start: 3px solid var(--bracket-panel-accent, var(--tournament-card-border));
+}
+
+.bracketAction {
+  min-height: 2.75rem;
+  font-size: var(--tournament-detail-size);
 }
 
 .railLink {

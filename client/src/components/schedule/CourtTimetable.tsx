@@ -200,12 +200,12 @@ export default function CourtTimetable({
   onDeleteCourt,
   onMoveCourt,
 }: CourtTimetableProps) {
-  const pxPerMin = compact ? PX_PER_MIN * 0.62 : PX_PER_MIN;
+  const pxPerMin = compact ? PX_PER_MIN * 0.75 : PX_PER_MIN;
   const timeGutter = compact ? 56 : TIME_GUTTER;
   const courtMinWidth = compact ? 104 : COURT_MIN_WIDTH;
   const axisTopPad = compact ? 18 : AXIS_PAD;
   const axisBottomPad = compact ? 10 : AXIS_PAD;
-  const minBlockHeight = compact ? 14 : 18;
+  const minBlockHeight = compact ? 16 : 18;
   const headerTextSize = compact ? 'xs' : 'sm';
   const blockPadX = compact ? 4 : 6;
   const gridMinWidth = timeGutter + courts.length * courtMinWidth;
@@ -768,7 +768,7 @@ export default function CourtTimetable({
                     top: isEnd ? top - 12 : top - 8,
                     right: compact ? 4 : 8,
                     lineHeight: 1,
-                    fontSize: compact ? 10 : undefined,
+                    fontSize: compact ? '0.6875rem' : undefined,
                     whiteSpace: 'nowrap',
                   }}
                 >
@@ -917,7 +917,7 @@ export default function CourtTimetable({
                           size="xs"
                           fw={700}
                           lineClamp={2}
-                          style={{ lineHeight: 1.15, fontSize: compact ? 10 : undefined }}
+                          style={{ lineHeight: 1.15 }}
                         >
                           {formatScheduleBlockLabel(p.label, p.kind)}
                         </Text>
@@ -946,7 +946,7 @@ export default function CourtTimetable({
                         </button>
                         )}
                       </Box>
-                      <Text size="xs" style={{ opacity: 0.9, fontSize: compact ? 9 : undefined }}>
+                      <Text size="xs" style={{ opacity: 0.9, fontSize: compact ? '0.6875rem' : undefined }}>
                         {p.durationMins} mins
                       </Text>
                     </Box>

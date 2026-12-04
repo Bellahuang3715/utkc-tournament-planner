@@ -1,6 +1,8 @@
 import { Badge, Stack } from '@mantine/core';
 import { serverSideTranslations } from 'next-i18next/pages/serverSideTranslations';
 
+import viewClasses from '../../../components/layout/tournament_view.module.css';
+
 import ParticipantTournamentLayout, {
   useParticipantTournamentSlug,
 } from '../../../components/participant/ParticipantTournamentLayout';
@@ -36,7 +38,7 @@ export default function ParticipantBracketsPage() {
         )}
 
         {divisions.length > 0 && (
-          <Stack gap="xs">
+          <div className={viewClasses.cardGrid}>
             {divisions.map((d: any) => {
               const isTeams = d.division_type === 'TEAMS';
               return (
@@ -47,14 +49,14 @@ export default function ParticipantBracketsPage() {
                   description={d.description ?? 'View bracket seeding'}
                   accent={isTeams ? 'var(--mantine-color-teal-6)' : 'var(--mantine-color-indigo-6)'}
                   badge={
-                    <Badge color={isTeams ? 'teal' : 'indigo'} variant="light" size="xs">
+                    <Badge color={isTeams ? 'teal' : 'indigo'} variant="light" size="sm">
                       {isTeams ? 'Teams' : 'Individuals'}
                     </Badge>
                   }
                 />
               );
             })}
-          </Stack>
+          </div>
         )}
       </Stack>
     </ParticipantTournamentLayout>

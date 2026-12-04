@@ -16,7 +16,13 @@ import { useRouter } from "next/router";
 
 import { PageHeader } from "../../../../components/layout/page_header";
 import { EmptyRoster } from "../../../../components/no_content/empty_table_info";
-import { ParticipantPageTitle } from "../../../../components/participant/ParticipantUi";
+import viewClasses from "../../../../components/layout/tournament_view.module.css";
+import {
+  ParticipantEmpty,
+  ParticipantLinkCard,
+  ParticipantPageTitle,
+  participantUiClasses,
+} from "../../../../components/participant/ParticipantUi";
 import TournamentLayout from "../../_tournament_layout";
 import ScoreStatusBadge from "../../../../components/scores/ScoreStatusBadge";
 import {
@@ -30,6 +36,7 @@ import {
   getScoreOverview,
   getTournamentById,
 } from "../../../../services/adapter";
+import { SCORE_STATUS_ACCENT } from "../../../../utils/score_status";
 import { getScorekeeperToken } from "../../../../utils/scorekeeper_access";
 
 type DivisionOption = {
@@ -124,96 +131,123 @@ export default function ScoresPage() {
             <Loader />
           </Center>
         ) : divisionOptions.length === 0 ? (
-          <EmptyRoster
-            icon={<IconScoreboard size={22} stroke={1.5} />}
-            title={t("no_divisions_title", "No divisions yet")}
-            description={t(
-              "no_divisions_description",
-              "Generate brackets from Players or Teams to create your first division.",
-            )}
-          />
+          isScorekeeper ? (
+            <ParticipantEmpty>{t("no_divisions_title", "No divisions yet")}</ParticipantEmpty>
+          ) : (
+            <EmptyRoster
+              icon={<IconScoreboard size={22} stroke={1.5} />}
+              title={t("no_divisions_title", "No divisions yet")}
+              description={t(
+                "no_divisions_description",
+                "Generate brackets from Players or Teams to create your first division.",
+              )}
+            />
+          )
         ) : (
-          <>
-            <SimpleGrid cols={{ base: 1, sm: 2, md: 3 }} spacing="md">
-              {divisionOptions.map((d) => {
-                const subtitle =
-                  typeof d.totalPlayers === "number"
-                    ? `${d.totalPlayers} ${t("players", "players")}`
-                    : !isScorekeeper && d.prefix
-                      ? `Prefix: ${d.prefix}`
-                      : undefined;
-                const overview = overviewByDivision.get(d.id);
-                const loadingStatus = swrOverview.isLoading && !overview;
+          <SimpleGrid
+            cols={{ base: 1, sm: 2, md: 3 }}
+            spacing="md"
+            unstyled={isScorekeeper}
+            className={isScorekeeper ? viewClasses.cardGrid : undefined}
+          >
+            {divisionOptions.map((d) => {
+              const subtitle =
+                typeof d.totalPlayers === "number"
+                  ? `${d.totalPlayers} ${t("players", "players")}`
+                  : !isScorekeeper && d.prefix
+                    ? `Prefix: ${d.prefix}`
+                    : undefined;
+              const overview = overviewByDivision.get(d.id);
+              const loadingStatus = swrOverview.isLoading && !overview;
+              const href = `/tournaments/${tournamentData.id}/scores/${d.id}`;
+              const status = overview?.status;
+              const statusBadge = loadingStatus ? (
+                <Loader size="xs" />
+              ) : status ? (
+                <ScoreStatusBadge status={status} />
+              ) : null;
+              const groupDetails = overview?.groups?.length ? (
+                <Stack gap={4}>
+                  {overview.groups.map((group) => (
+                    <Group key={group.id} justify="space-between" gap="xs">
+                      <Text
+                        className={isScorekeeper ? participantUiClasses.sectionCardDesc : undefined}
+                        size={isScorekeeper ? undefined : "xs"}
+                        c={isScorekeeper ? undefined : "dimmed"}
+                        style={{ overflowWrap: "anywhere" }}
+                      >
+                        {group.title?.trim() ||
+                          t("bracket_group_label", "Group {{n}}", { n: group.index })}
+                      </Text>
+                      <ScoreStatusBadge status={group.status} size={isScorekeeper ? "sm" : "xs"} />
+                    </Group>
+                  ))}
+                </Stack>
+              ) : overview && overview.group_count > 0 ? (
+                <Text size="xs" c="dimmed">
+                  {overview.group_count === 1
+                    ? t("score_group_count_one", "1 group")
+                    : t("score_group_count_other", "{{count}} groups", {
+                        count: overview.group_count,
+                      })}
+                </Text>
+              ) : null;
 
+              if (isScorekeeper) {
                 return (
-                  <Card
+                  <ParticipantLinkCard
                     key={d.id}
-                    withBorder
-                    radius="md"
-                    p={isScorekeeper ? "sm" : "md"}
-                    style={{ cursor: "pointer" }}
-                    onClick={() =>
-                      router.push(`/tournaments/${tournamentData.id}/scores/${d.id}`)
-                    }
+                    href={href}
+                    title={d.name}
+                    description={subtitle}
+                    accent={status ? SCORE_STATUS_ACCENT[status] : undefined}
+                    badge={statusBadge}
                   >
-                    <Stack gap={isScorekeeper ? "xs" : "sm"}>
-                      <Group justify="space-between" align="flex-start" wrap="nowrap">
-                        <Stack gap={2} style={{ minWidth: 0 }}>
-                          <Text fw={600} size={isScorekeeper ? "sm" : undefined}>
-                            {d.name}
-                          </Text>
-                          {subtitle && (
-                            <Text size={isScorekeeper ? "xs" : "sm"} c="dimmed">
-                              {subtitle}
-                            </Text>
-                          )}
-                        </Stack>
-                        <Stack gap={6} align="flex-end">
-                          {!isScorekeeper && (
-                            <Badge
-                              color={d.division_type === "TEAMS" ? "blue" : "violet"}
-                              variant="light"
-                            >
-                              {d.division_type === "TEAMS"
-                                ? t("teams", "Teams")
-                                : t("individuals", "Individuals")}
-                            </Badge>
-                          )}
-                          {loadingStatus ? (
-                            <Loader size="xs" />
-                          ) : overview ? (
-                            <ScoreStatusBadge status={overview.status} />
-                          ) : null}
-                        </Stack>
-                      </Group>
-
-                      {overview?.groups?.length ? (
-                        <Stack gap={4}>
-                          {overview.groups.map((group) => (
-                            <Group key={group.id} justify="space-between" gap="xs">
-                              <Text size="xs" c="dimmed" style={{ overflowWrap: "anywhere" }}>
-                                {group.title?.trim() ||
-                                  t("bracket_group_label", "Group {{n}}", { n: group.index })}
-                              </Text>
-                              <ScoreStatusBadge status={group.status} size="xs" />
-                            </Group>
-                          ))}
-                        </Stack>
-                      ) : overview && overview.group_count > 0 ? (
-                        <Text size="xs" c="dimmed">
-                          {overview.group_count === 1
-                            ? t("score_group_count_one", "1 group")
-                            : t("score_group_count_other", "{{count}} groups", {
-                                count: overview.group_count,
-                              })}
-                        </Text>
-                      ) : null}
-                    </Stack>
-                  </Card>
+                    {groupDetails}
+                  </ParticipantLinkCard>
                 );
-              })}
-            </SimpleGrid>
-          </>
+              }
+
+              return (
+                <Card
+                  key={d.id}
+                  withBorder
+                  radius="md"
+                  p="md"
+                  style={{ cursor: "pointer" }}
+                  onClick={() => router.push(href)}
+                >
+                  <Stack gap="sm">
+                    <Group justify="space-between" align="flex-start" wrap="nowrap">
+                      <Stack gap={2} style={{ minWidth: 0 }}>
+                        <Text fw={600}>
+                          {d.name}
+                        </Text>
+                        {subtitle && (
+                          <Text size="sm" c="dimmed">
+                            {subtitle}
+                          </Text>
+                        )}
+                      </Stack>
+                      <Stack gap={6} align="flex-end">
+                        <Badge
+                          color={d.division_type === "TEAMS" ? "blue" : "violet"}
+                          variant="light"
+                        >
+                          {d.division_type === "TEAMS"
+                            ? t("teams", "Teams")
+                            : t("individuals", "Individuals")}
+                        </Badge>
+                        {statusBadge}
+                      </Stack>
+                    </Group>
+
+                    {groupDetails}
+                  </Stack>
+                </Card>
+              );
+            })}
+          </SimpleGrid>
         )}
       </Stack>
     </TournamentLayout>

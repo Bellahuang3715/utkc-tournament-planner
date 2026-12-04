@@ -1,6 +1,7 @@
 import { Badge, Text } from "@mantine/core";
 import { useTranslation } from "next-i18next/pages";
 
+import viewClasses from "../layout/tournament_view.module.css";
 import {
   SCORE_STATUS_COLOR,
   SCORE_STATUS_LABEL,
@@ -37,7 +38,13 @@ export default function ScoreStatusBadge({
   }
 
   return (
-    <Badge color={SCORE_STATUS_COLOR[status]} variant="light" size={size}>
+    <Badge
+      color={SCORE_STATUS_COLOR[status]}
+      variant="light"
+      size={size}
+      className={viewClasses.statusBadge}
+      data-status={status}
+    >
       {label}
     </Badge>
   );

@@ -31,6 +31,8 @@ import {
 } from "../../../../../components/buttons/action_styles";
 import { showNotification } from "@mantine/notifications";
 import { PageHeader } from "../../../../../components/layout/page_header";
+import viewClasses from "../../../../../components/layout/tournament_view.module.css";
+import { ParticipantBracketFrame, ParticipantEmpty } from "../../../../../components/participant/ParticipantUi";
 import { EmptyRoster } from "../../../../../components/no_content/empty_table_info";
 import TournamentLayout from "../../../_tournament_layout";
 import RequestErrorAlert from "../../../../../components/utils/error_alert";
@@ -74,6 +76,7 @@ import {
   tournamentMkdtScoreInput,
 } from "../../../../../utils/score_notation";
 import {
+  SCORE_STATUS_ACCENT,
   aggregateScoreStatuses,
   computeBracketScoreStatus,
   isDivisionScorekeepingStarted,
@@ -143,6 +146,22 @@ function groupTabValue(bracketId: number) {
 
 function isPlayoffTab(tab: string) {
   return tab.startsWith("playoff-");
+}
+
+function ScoreEditorBracketFrame({
+  scorekeeper,
+  editing,
+  children,
+}: {
+  scorekeeper: boolean;
+  editing: boolean;
+  children: React.ReactNode;
+}) {
+  return scorekeeper ? (
+    <ParticipantBracketFrame editing={editing}>{children}</ParticipantBracketFrame>
+  ) : (
+    <Box style={{ maxWidth: "100%", overflowX: "auto", marginTop: 8 }}>{children}</Box>
+  );
 }
 
 export default function DivisionScoresEditorPage() {
@@ -1344,7 +1363,7 @@ export default function DivisionScoresEditorPage() {
                 <ActionIcon
                   variant="default"
                   radius="xl"
-                  size={isScorekeeper ? "sm" : "md"}
+                  size={isScorekeeper ? 44 : "md"}
                   aria-label={t("score_legend_aria", "Score legend")}
                 >
                   <IconQuestionMark size={16} />
@@ -1392,29 +1411,44 @@ export default function DivisionScoresEditorPage() {
             <Loader />
           </Center>
         ) : groupsForCards.length === 0 && bracketsLoaded ? (
-          <EmptyRoster
-            icon={<IconBrackets size={22} stroke={1.5} />}
-            title={t("no_groups_title", "No groups yet")}
-            description={t(
-              "no_groups_description",
-              "Generate brackets for this division to start scoring.",
-            )}
-          />
+          isScorekeeper ? (
+            <ParticipantEmpty>{t("no_groups_title", "No groups yet")}</ParticipantEmpty>
+          ) : (
+            <EmptyRoster
+              icon={<IconBrackets size={22} stroke={1.5} />}
+              title={t("no_groups_title", "No groups yet")}
+              description={t(
+                "no_groups_description",
+                "Generate brackets for this division to start scoring.",
+              )}
+            />
+          )
         ) : (
           <Tabs
             value={activeTab ?? undefined}
             onChange={(v) => v && setActiveTab(v)}
-            variant="outline"
+            variant={isScorekeeper ? "default" : "outline"}
             radius="md"
           >
-            <Tabs.List style={{ flexWrap: "nowrap", overflowX: "auto" }}>
+            <Tabs.List
+              className={isScorekeeper ? viewClasses.groupTabs : undefined}
+              style={isScorekeeper ? undefined : { flexWrap: "nowrap", overflowX: "auto" }}
+            >
               {groupsForCards.map((b) => (
-                <Tabs.Tab key={b.id} value={groupTabValue(b.id)}>
+                <Tabs.Tab
+                  key={b.id}
+                  value={groupTabValue(b.id)}
+                  className={isScorekeeper ? viewClasses.groupTab : undefined}
+                >
                   {t("bracket_group_label", "Group {{n}}", { n: b.index })}
                 </Tabs.Tab>
               ))}
               {playoffStages.map((stage) => (
-                <Tabs.Tab key={stage.key} value={stage.key}>
+                <Tabs.Tab
+                  key={stage.key}
+                  value={stage.key}
+                  className={isScorekeeper ? viewClasses.groupTab : undefined}
+                >
                   {t(stage.labelKey, stage.labelDefault, { n: stage.size })}
                 </Tabs.Tab>
               ))}
@@ -1423,8 +1457,14 @@ export default function DivisionScoresEditorPage() {
             {groupsForCards.map((b) => (
               <Tabs.Panel key={b.id} value={groupTabValue(b.id)} pt="md">
                 {selectedDivision.division_type === "TEAMS" ? (
-                  <Paper withBorder radius="md" p="md">
-                    <Group justify="space-between" mb="sm" wrap="nowrap" align="flex-start">
+                  <Paper
+                    withBorder
+                    radius="md"
+                    p={isScorekeeper ? undefined : "md"}
+                    className={isScorekeeper ? viewClasses.bracketPanel : undefined}
+                    style={isScorekeeper ? { borderInlineStartColor: SCORE_STATUS_ACCENT[groupStatusById.get(b.id) ?? "not_started"] } : undefined}
+                  >
+                    <Group justify="space-between" mb="sm" wrap={isScorekeeper ? "wrap" : "nowrap"} align="flex-start">
                       <Stack gap={4} style={{ minWidth: 0 }}>
                         <Group gap="xs" wrap="wrap">
                           <Badge variant="light">
@@ -1447,6 +1487,7 @@ export default function DivisionScoresEditorPage() {
                           <>
                             <Button
                               {...cancelAction}
+                              className={isScorekeeper ? viewClasses.bracketAction : undefined}
                               size="xs"
                               disabled={saving}
                               onClick={() => void cancelEditBracket(b.id)}
@@ -1455,6 +1496,7 @@ export default function DivisionScoresEditorPage() {
                             </Button>
                             <Button
                               {...saveAction}
+                              className={isScorekeeper ? viewClasses.bracketAction : undefined}
                               size="xs"
                               loading={saving}
                               onClick={() => void saveEdit()}
@@ -1465,6 +1507,7 @@ export default function DivisionScoresEditorPage() {
                         ) : (
                           <Button
                             {...editAction}
+                            className={isScorekeeper ? viewClasses.bracketAction : undefined}
                             size="xs"
                             disabled={!!lockHeldByOther(b.id)}
                             onClick={() => void enterEditGroup(b.id)}
@@ -1474,7 +1517,7 @@ export default function DivisionScoresEditorPage() {
                         )}
                       </Group>
                     </Group>
-                    <Box style={{ maxWidth: "100%", overflowX: "auto", marginTop: 8 }}>
+                    <ScoreEditorBracketFrame scorekeeper={isScorekeeper} editing={isEditingBracket(b.id)}>
                       {(() => {
                         const opening = toUITeamSlots(b as BracketWithTeams);
                         const teamsFillable = mergeCellsIntoUiTeams(
@@ -1501,11 +1544,17 @@ export default function DivisionScoresEditorPage() {
                           />
                         );
                       })()}
-                    </Box>
+                    </ScoreEditorBracketFrame>
                   </Paper>
                 ) : (
-                  <Paper withBorder radius="md" p="md">
-                    <Group justify="space-between" mb="sm" wrap="nowrap" align="flex-start">
+                  <Paper
+                    withBorder
+                    radius="md"
+                    p={isScorekeeper ? undefined : "md"}
+                    className={isScorekeeper ? viewClasses.bracketPanel : undefined}
+                    style={isScorekeeper ? { borderInlineStartColor: SCORE_STATUS_ACCENT[groupStatusById.get(b.id) ?? "not_started"] } : undefined}
+                  >
+                    <Group justify="space-between" mb="sm" wrap={isScorekeeper ? "wrap" : "nowrap"} align="flex-start">
                       <Stack gap={4} style={{ minWidth: 0 }}>
                         <Group gap="xs" wrap="wrap">
                           <Badge variant="light">
@@ -1528,6 +1577,7 @@ export default function DivisionScoresEditorPage() {
                           <>
                             <Button
                               {...cancelAction}
+                              className={isScorekeeper ? viewClasses.bracketAction : undefined}
                               size="xs"
                               disabled={saving}
                               onClick={() => void cancelEditBracket(b.id)}
@@ -1536,6 +1586,7 @@ export default function DivisionScoresEditorPage() {
                             </Button>
                             <Button
                               {...saveAction}
+                              className={isScorekeeper ? viewClasses.bracketAction : undefined}
                               size="xs"
                               loading={saving}
                               onClick={() => void saveEdit()}
@@ -1546,6 +1597,7 @@ export default function DivisionScoresEditorPage() {
                         ) : (
                           <Button
                             {...editAction}
+                            className={isScorekeeper ? viewClasses.bracketAction : undefined}
                             size="xs"
                             disabled={!!lockHeldByOther(b.id)}
                             onClick={() => void enterEditGroup(b.id)}
@@ -1555,7 +1607,7 @@ export default function DivisionScoresEditorPage() {
                         )}
                       </Group>
                     </Group>
-                    <Box style={{ maxWidth: "100%", overflowX: "auto", marginTop: 8 }}>
+                    <ScoreEditorBracketFrame scorekeeper={isScorekeeper} editing={isEditingBracket(b.id)}>
                       {(() => {
                         const opening = toUIPlayersWithClubAbbrev(
                           b as BracketWithPlayers,
@@ -1585,7 +1637,7 @@ export default function DivisionScoresEditorPage() {
                           />
                         );
                       })()}
-                    </Box>
+                    </ScoreEditorBracketFrame>
                   </Paper>
                 )}
               </Tabs.Panel>
@@ -1597,8 +1649,14 @@ export default function DivisionScoresEditorPage() {
               const finalsMode: BracketUiMode = finalsEditing ? "fillable" : "view";
               return (
               <Tabs.Panel key={stage.key} value={stage.key} pt="md">
-                <Paper withBorder radius="md" p="md">
-                  <Group justify="space-between" mb="sm" wrap="nowrap" align="flex-start">
+                <Paper
+                  withBorder
+                  radius="md"
+                  p={isScorekeeper ? undefined : "md"}
+                  className={isScorekeeper ? viewClasses.bracketPanel : undefined}
+                  style={isScorekeeper ? { borderInlineStartColor: SCORE_STATUS_ACCENT[finalsStatus ?? "not_started"] } : undefined}
+                >
+                  <Group justify="space-between" mb="sm" wrap={isScorekeeper ? "wrap" : "nowrap"} align="flex-start">
                     <Stack gap={4} style={{ minWidth: 0 }}>
                       <Group gap="xs" wrap="wrap">
                         <Badge variant="light" color="grape">
@@ -1621,6 +1679,7 @@ export default function DivisionScoresEditorPage() {
                         <>
                           <Button
                             {...cancelAction}
+                            className={isScorekeeper ? viewClasses.bracketAction : undefined}
                             size="xs"
                             disabled={saving}
                             onClick={() => void cancelEditBracket(finalsBracketId)}
@@ -1629,6 +1688,7 @@ export default function DivisionScoresEditorPage() {
                           </Button>
                           <Button
                             {...saveAction}
+                            className={isScorekeeper ? viewClasses.bracketAction : undefined}
                             size="xs"
                             loading={saving}
                             onClick={() => void saveEdit()}
@@ -1639,6 +1699,7 @@ export default function DivisionScoresEditorPage() {
                       ) : (
                         <Button
                           {...editAction}
+                          className={isScorekeeper ? viewClasses.bracketAction : undefined}
                           size="xs"
                           disabled={!!finalsOther}
                           onClick={() => void enterEditFinals(stage.size)}
@@ -1648,7 +1709,7 @@ export default function DivisionScoresEditorPage() {
                       )}
                     </Group>
                   </Group>
-                  <Box style={{ maxWidth: "100%", overflowX: "auto", marginTop: 8 }}>
+                  <ScoreEditorBracketFrame scorekeeper={isScorekeeper} editing={finalsEditing}>
                     {selectedDivision.division_type === "TEAMS" ? (
                       <Expanded.Teams
                         key={`playoff-teams-${stage.size}-${bracketRevision}-${bracketTheme}-${finalsMode}-${finalsBracketId ?? "new"}`}
@@ -1712,7 +1773,7 @@ export default function DivisionScoresEditorPage() {
                         }}
                       />
                     )}
-                  </Box>
+                  </ScoreEditorBracketFrame>
                 </Paper>
               </Tabs.Panel>
               );

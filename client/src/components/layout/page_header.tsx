@@ -25,16 +25,17 @@ export function PageHeader({
       >
         <Title
           order={2}
-          fz={compact ? { base: "0.95rem", sm: "1.25rem" } : undefined}
+          fz={compact ? "var(--tournament-title-size, 1rem)" : undefined}
           fw={compact ? 750 : undefined}
           lh={compact ? 1.25 : undefined}
+          style={compact ? { overflowWrap: "anywhere" } : undefined}
         >
           {title}
         </Title>
         <Text
-          fz={compact ? { base: "0.7rem", sm: "0.8125rem" } : "sm"}
-          c="dimmed"
-          lh={compact ? 1.35 : undefined}
+          fz={compact ? "var(--tournament-detail-size, 0.8125rem)" : "sm"}
+          c={compact ? "var(--tournament-muted, var(--mantine-color-dimmed))" : "dimmed"}
+          lh={compact ? 1.45 : undefined}
           maw={compact ? "36rem" : 560}
         >
           {description}

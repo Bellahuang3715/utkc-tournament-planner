@@ -1,0 +1,157 @@
+\documentclass[12pt,letterpaper]{article}
+\usepackage[T1]{fontenc}
+\usepackage[top=0.63in,bottom=0.72in,left=0.75in,right=0.75in,footskip=24pt]{geometry}
+\usepackage{lmodern}
+\usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage{enumitem}
+\usepackage{fancyhdr}
+\usepackage{hyperref}
+
+\graphicspath{{./}{docs/}}
+\definecolor{ink}{HTML}{0A1220}
+\definecolor{muted}{HTML}{526274}
+\definecolor{accent}{HTML}{C41E3A}
+\definecolor{wash}{HTML}{F5F7FA}
+\definecolor{rulegray}{HTML}{D9DFE6}
+\hypersetup{colorlinks=true,urlcolor=accent,pdftitle={KenManage Tournament Playtest},pdfauthor={Bella}}
+
+\renewcommand{\familydefault}{\sfdefault}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{6pt}
+\setlist[enumerate]{label=\textcolor{muted}{\bfseries\arabic*.},leftmargin=1.7em,topsep=4pt,itemsep=6pt,parsep=0pt}
+
+\pagestyle{fancy}
+\fancyhf{}
+\renewcommand{\headrulewidth}{0pt}
+\fancyfoot[C]{\color{rulegray}\rule[13pt]{\textwidth}{0.5pt}}
+\fancyfoot[L]{\small\color{muted}KenManage Playtest}
+\fancyfoot[R]{\small\color{muted}\thepage}
+
+% Fill in these addresses before sharing the PDF. Omit the trailing slash
+% from the public website URL so the organizer guide link resolves correctly.
+\newcommand*{\testappurl}{}
+\newcommand*{\websiteurl}{}
+\newcommand*{\feedbackurl}{}
+
+\newcommand{\resourcelink}[3][]{%
+  \ifx#2\empty
+    #3\,\textit{[link to come]}%
+  \else
+    \href{#2#1}{#3}%
+  \fi
+}
+
+\newcommand{\brand}{%
+  \noindent\raisebox{-0.37\height}{\includegraphics[height=0.43in]{kenmanage-logo.png}}%
+  \hspace{8pt}{\fontsize{20}{22}\selectfont\bfseries KenManage}\par
+}
+
+\newcommand{\heading}[1]{%
+  \par\addvspace{10pt}{\large\bfseries #1}\par\nobreak
+}
+
+\newcommand{\scenario}[2]{%
+  \heading{\textcolor{accent}{#1}\hspace{0.6em}#2}%
+}
+
+\newcommand{\panel}[1]{%
+  \par\addvspace{5pt}%
+  \begingroup
+    \setlength{\fboxsep}{10pt}%
+    \noindent\colorbox{wash}{\begin{minipage}{\dimexpr\linewidth-2\fboxsep\relax}#1\end{minipage}}\par
+  \endgroup
+}
+
+\newcommand{\checkresult}[1]{%
+  \panel{\small\textbf{Expected outcome}\par #1}%
+}
+
+\newcommand{\roleintro}[2]{%
+  \begin{minipage}[t]{0.31\linewidth}
+    \raggedright\small\textbf{#1}\par #2
+  \end{minipage}%
+}
+
+\begin{document}
+\raggedright
+\color{ink}
+
+\brand
+\vspace{11pt}
+\pdfbookmark[0]{Set up the tournament}{setup}
+{\fontsize{35}{39}\selectfont\bfseries Tournament playtest\par}
+
+KenManage is a web app for running kendo tournaments, from roster setup to live scoring. I'd love your perspective on how it fits the way you run an event.
+
+\heading{How each role uses KenManage}
+\noindent
+\roleintro{Organizer}{Sign in to manage rosters, build brackets, schedule courts, and publish the event.}\hfill
+\roleintro{Scorekeeper}{Use an access code to enter points, pick winners, and correct scores. No account needed.}\hfill
+\roleintro{Participant}{Use a public link to find your court, group time, bracket, and scores. No account needed.}\par
+
+\panel{%
+  \begin{minipage}[t]{0.74\linewidth}
+    \small
+    \textbf{Playtest links}\par
+    \resourcelink{\testappurl}{Test app}\quad
+    \resourcelink{\feedbackurl}{Google feedback form}\\[2pt]
+    \resourcelink{\websiteurl}{KenManage website}\quad
+    \resourcelink[/usage-guide]{\websiteurl}{Organizer's handbook}
+  \end{minipage}\hfill
+  \begin{minipage}[t]{0.22\linewidth}
+    \small\textbf{Estimated time}\par
+    45--60 minutes
+  \end{minipage}%
+}
+
+\heading{Before you start}
+Visit the KenManage website for more about the app, and use the Organizer's handbook for detailed setup instructions. Keep the feedback form open and record issues or suggestions as you go.
+
+Use one mock tournament for all three roles, such as \emph{TEST -- Alex's Kendo Cup}. Since you'll publish the participant site, use fictional clubs and players. Prepare one Excel file per club with a \texttt{Name} header and three player names below it.
+
+\scenario{1}{Organizer setup}
+\begin{enumerate}
+  \item \textbf{Create the event.} Sign up or sign in, add two clubs under \textbf{Clubs}, and select \textbf{Create Tournament}.
+  \item \textbf{Import the roster.} Go to \textbf{Participants > Players} and import each spreadsheet into its corresponding club.
+  \item \textbf{Build the bracket.} Select all six players and choose \textbf{Generate brackets}. Use one individual division, one group, and player-code prefix \texttt{A}. In \textbf{Divisions}, swap two players and save.
+  \item \textbf{Schedule the group.} In \textbf{Schedule}, add two courts, place the group on one, and save.
+  \item \textbf{Set up access.} In \textbf{Settings}, check \textbf{Publish participant site} and select \textbf{Save}. Copy the \textbf{Direct participant link} and generate a scorekeeper access code. Keep both for the next page.
+\end{enumerate}
+
+\checkresult{All six players appear under the correct clubs. The saved bracket reflects the swap, and the timetable shows the group on the court and at the time you selected.}
+
+\newpage
+\brand
+\vspace{11pt}
+\pdfbookmark[0]{Run the tournament}{tournament-day}
+{\fontsize{28}{32}\selectfont\bfseries Run the tournament\par}
+
+\scenario{2}{Scorekeeping}
+\begin{enumerate}
+  \item In a private browser window or another signed-out browser, open \texttt{/scorekeeping} on the test app. Enter your scorekeeper code and name, then select \textbf{Continue}.
+  \item Open your division and select \textbf{Edit} on the group sheet. For a match with two players, enter a mark such as \texttt{M} (men) or \texttt{K} (kote). Select \textbf{Pick}, choose the winner, then select \textbf{Save}.
+  \item Reopen the sheet, correct a score, and finish the bracket with mock results. Save the sheet, then open \textbf{Scores} in the organizer window to compare the results.
+\end{enumerate}
+
+\checkresult{The score and correction persist when you reopen the sheet. Winners advance through the bracket, and the organizer sees the same results.}
+
+\scenario{3}{Participant site}
+\begin{enumerate}
+  \item Open the direct participant link while signed out, preferably on your phone. Under \textbf{Find my matches}, look up a fictional player by name or code.
+  \item Open \textbf{Schedule}, \textbf{Brackets}, and \textbf{Scores}. Try to find where and when the player should report, where they are in the draw, and how their matches ended.
+\end{enumerate}
+
+\checkresult{The lookup shows the correct division, group, court, and group time. The schedule, bracket, and published scores agree with the organizer and scorekeeper views.}
+
+\heading{Feedback}
+Use the \resourcelink{\feedbackurl}{Google feedback form} to capture bugs, confusing steps, and suggestions as you test. If you get blocked, record what you were trying to do and where you stopped.
+
+\textbf{For a bug report}, include the tournament name, your role and page, the steps you took, and what you expected versus what happened. A screenshot and your device and browser details help me reproduce it.
+
+\textbf{Before you submit}, tell me what you'd change first and what you'd still handle on paper or in a spreadsheet at a real tournament.
+
+Thanks for taking the time to try KenManage.\par
+\textbf{Bella}
+
+\end{document}

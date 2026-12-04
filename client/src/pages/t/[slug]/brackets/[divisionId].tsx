@@ -9,6 +9,8 @@ import {
 } from 'tournament-brackets-ui';
 import 'tournament-brackets-ui/style.css';
 
+import viewClasses from '../../../../components/layout/tournament_view.module.css';
+
 import ParticipantTournamentLayout, {
   useParticipantTournamentSlug,
 } from '../../../../components/participant/ParticipantTournamentLayout';
@@ -98,9 +100,9 @@ export default function ParticipantDivisionBracketsPage() {
                 value={activeId != null ? String(activeId) : null}
                 onChange={(value) => setActiveId(value != null ? Number(value) : null)}
               >
-                <Tabs.List>
+                <Tabs.List className={viewClasses.groupTabs}>
                   {brackets.map((b: { id: number; title?: string | null; index: number }) => (
-                    <Tabs.Tab key={b.id} value={String(b.id)}>
+                    <Tabs.Tab key={b.id} value={String(b.id)} className={viewClasses.groupTab}>
                       {groupLabel(b)}
                     </Tabs.Tab>
                   ))}
@@ -139,8 +141,8 @@ function BracketGroup({
     <Paper
       withBorder
       radius="md"
-      p={{ base: 'sm', sm: 'md' }}
-      style={{ borderLeft: `3px solid ${accent}` }}
+      className={viewClasses.bracketPanel}
+      style={{ borderInlineStartColor: accent }}
     >
       <Text className={uiClasses.sectionCardLabel} mb="sm">
         {heading}

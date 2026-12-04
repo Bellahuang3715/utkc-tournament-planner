@@ -1,6 +1,8 @@
 import { Stack } from '@mantine/core';
 import { serverSideTranslations } from 'next-i18next/pages/serverSideTranslations';
 
+import viewClasses from '../../../components/layout/tournament_view.module.css';
+
 import ParticipantTournamentLayout, {
   useParticipantTournamentSlug,
 } from '../../../components/participant/ParticipantTournamentLayout';
@@ -41,7 +43,7 @@ export default function ParticipantScoresPage() {
         )}
 
         {divisions && divisions.length > 0 && (
-          <Stack gap="xs">
+          <div className={viewClasses.cardGrid}>
             {divisions.map(({ id, name, group_count: groupCount, status }) => (
               <ParticipantLinkCard
                 key={id}
@@ -49,10 +51,10 @@ export default function ParticipantScoresPage() {
                 title={name}
                 description={`${groupCount} group${groupCount === 1 ? '' : 's'}`}
                 accent={SCORE_STATUS_ACCENT[status]}
-                badge={<ScoreStatusBadge status={status} size="xs" />}
+                badge={<ScoreStatusBadge status={status} size="sm" />}
               />
             ))}
-          </Stack>
+          </div>
         )}
       </Stack>
     </ParticipantTournamentLayout>

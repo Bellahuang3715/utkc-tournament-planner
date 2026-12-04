@@ -9,6 +9,8 @@ import {
 } from 'tournament-brackets-ui';
 import 'tournament-brackets-ui/style.css';
 
+import viewClasses from '../../../../../components/layout/tournament_view.module.css';
+
 import ParticipantTournamentLayout, {
   useParticipantTournamentSlug,
 } from '../../../../../components/participant/ParticipantTournamentLayout';
@@ -138,13 +140,13 @@ export default function ParticipantScoresGroupPage() {
                   <ParticipantPageTitle
                     title={heading}
                     subtitle="Live scores for this group."
-                    actions={<ScoreStatusBadge status={status} size="xs" />}
+                    actions={<ScoreStatusBadge status={status} size="sm" />}
                   />
                   <Paper
                     withBorder
                     radius="md"
-                    p={{ base: 'sm', sm: 'md' }}
-                    style={{ borderLeft: `3px solid ${SCORE_STATUS_ACCENT[status]}` }}
+                    className={viewClasses.bracketPanel}
+                    style={{ borderInlineStartColor: SCORE_STATUS_ACCENT[status] }}
                   >
                     {!sizeOk ? (
                       <Text size="sm" c="dimmed">

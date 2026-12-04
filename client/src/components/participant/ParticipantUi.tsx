@@ -26,7 +26,7 @@ export const PARTICIPANT_BRACKET_TEXT_STYLES = {
 
 export const PARTICIPANT_BRACKET_TEAM_ID_FONT_SIZE = DEFAULT_BOOKLET.playerId.fontSize;
 
-/** Shared mobile-first primitives for the participant site only. */
+/** Shared mobile-first primitives for participant and scorekeeper views. */
 
 export function ParticipantPageTitle({
   title,
@@ -48,6 +48,7 @@ export function ParticipantLinkCard({
   accent,
   badge,
   className,
+  children,
 }: {
   href: string;
   title: ReactNode;
@@ -56,6 +57,7 @@ export function ParticipantLinkCard({
   accent?: string;
   badge?: ReactNode;
   className?: string;
+  children?: ReactNode;
 }) {
   return (
     <UnstyledButton
@@ -72,8 +74,9 @@ export function ParticipantLinkCard({
             {description && <Text className={classes.sectionCardDesc}>{description}</Text>}
           </Box>
         </Group>
-        {badge}
+        {badge && <Box className={classes.cardBadge}>{badge}</Box>}
       </Group>
+      {children && <div className={classes.cardDetails}>{children}</div>}
     </UnstyledButton>
   );
 }
@@ -110,7 +113,7 @@ export function ParticipantLoading() {
 
 export function ParticipantEmpty({ children }: { children: ReactNode }) {
   return (
-    <Text c="dimmed" size="xs" py={4}>
+    <Text className={classes.empty} py={4}>
       {children}
     </Text>
   );
@@ -146,11 +149,17 @@ export { classes as participantUiClasses };
  * Scales the fixed-size tournament-brackets-ui table so it fits mobile better.
  * Keeps horizontal scroll when the bracket is still wider than the viewport.
  */
-export function ParticipantBracketFrame({ children }: { children: ReactNode }) {
+export function ParticipantBracketFrame({
+  children,
+  editing = false,
+}: {
+  children: ReactNode;
+  editing?: boolean;
+}) {
   const innerRef = useRef<HTMLDivElement>(null);
   const [natural, setNatural] = useState({ w: 0, h: 0 });
   const isDesktop = useMediaQuery('(min-width: 48em)');
-  const scale = isDesktop ? 0.82 : 0.65;
+  const scale = editing ? 1 : isDesktop ? 0.9 : 0.8;
 
   useEffect(() => {
     const el = innerRef.current;
