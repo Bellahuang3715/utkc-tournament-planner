@@ -45,7 +45,9 @@ jobs:
       - name: Install pipenv
         run: pip install pipenv
       - name: Install dependencies
-        run: pipenv install --dev
+        run: |
+          pipenv verify
+          pipenv sync --dev
       - name: Ruff format + check
         run: ./check.sh
 
@@ -78,7 +80,9 @@ jobs:
       - name: Install pipenv
         run: pip install pipenv
       - name: Install dependencies
-        run: pipenv install --dev
+        run: |
+          pipenv verify
+          pipenv sync --dev
       - name: Run pytest with coverage
         run: ./ci_pytest.sh -q
         env:
@@ -121,7 +125,8 @@ jobs:
         working-directory: server
         run: |
           pip install pipenv
-          pipenv install --dev
+          pipenv verify
+          pipenv sync --dev
       - uses: actions/setup-node@v7
         with:
           node-version: "22"
