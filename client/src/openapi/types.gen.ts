@@ -562,6 +562,32 @@ export type DivisionDescriptionBody = {
 };
 
 /**
+ * DivisionGroupScore
+ */
+export type DivisionGroupScore = {
+    /**
+     * Id
+     */
+    id: number;
+    /**
+     * Index
+     */
+    index: number;
+    /**
+     * Num Players
+     */
+    num_players: number;
+    /**
+     * Status
+     */
+    status: 'not_started' | 'in_progress' | 'completed';
+    /**
+     * Title
+     */
+    title: string | null;
+};
+
+/**
  * DivisionLockResponse
  */
 export type DivisionLockResponse = {
@@ -1924,6 +1950,34 @@ export type TournamentBody = {
 };
 
 /**
+ * TournamentDivisionScoreOverview
+ */
+export type TournamentDivisionScoreOverview = {
+    /**
+     * Group Count
+     */
+    group_count: number;
+    /**
+     * Groups
+     *
+     * Included for organizers.
+     */
+    groups?: Array<DivisionGroupScore>;
+    /**
+     * Id
+     */
+    id: number;
+    /**
+     * Name
+     */
+    name: string;
+    /**
+     * Status
+     */
+    status: 'not_started' | 'in_progress' | 'completed';
+};
+
+/**
  * TournamentPublic
  *
  * Participant-facing tournament payload (never includes preview/scorekeeper tokens).
@@ -2000,6 +2054,16 @@ export type TournamentScheduleBody = {
  */
 export type TournamentScheduleResponse = {
     data: TournamentScheduleBody;
+};
+
+/**
+ * TournamentScoreOverviewResponse
+ */
+export type TournamentScoreOverviewResponse = {
+    /**
+     * Data
+     */
+    data: Array<TournamentDivisionScoreOverview>;
 };
 
 /**
@@ -4706,6 +4770,36 @@ export type PutScheduleTimetableTournamentsTournamentIdScheduleTimetablePutRespo
 };
 
 export type PutScheduleTimetableTournamentsTournamentIdScheduleTimetablePutResponse = PutScheduleTimetableTournamentsTournamentIdScheduleTimetablePutResponses[keyof PutScheduleTimetableTournamentsTournamentIdScheduleTimetablePutResponses];
+
+export type GetTournamentScoreOverviewTournamentsTournamentIdScoreOverviewGetData = {
+    body?: never;
+    path: {
+        /**
+         * Tournament Id
+         */
+        tournament_id: number;
+    };
+    query?: never;
+    url: '/tournaments/{tournament_id}/score-overview';
+};
+
+export type GetTournamentScoreOverviewTournamentsTournamentIdScoreOverviewGetErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type GetTournamentScoreOverviewTournamentsTournamentIdScoreOverviewGetError = GetTournamentScoreOverviewTournamentsTournamentIdScoreOverviewGetErrors[keyof GetTournamentScoreOverviewTournamentsTournamentIdScoreOverviewGetErrors];
+
+export type GetTournamentScoreOverviewTournamentsTournamentIdScoreOverviewGetResponses = {
+    /**
+     * Successful Response
+     */
+    200: TournamentScoreOverviewResponse;
+};
+
+export type GetTournamentScoreOverviewTournamentsTournamentIdScoreOverviewGetResponse = GetTournamentScoreOverviewTournamentsTournamentIdScoreOverviewGetResponses[keyof GetTournamentScoreOverviewTournamentsTournamentIdScoreOverviewGetResponses];
 
 export type ClearScorekeeperTokenTournamentsTournamentIdScorekeeperTokenDeleteData = {
     body?: never;

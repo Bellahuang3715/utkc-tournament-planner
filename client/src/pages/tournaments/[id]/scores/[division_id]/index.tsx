@@ -52,8 +52,10 @@ import {
   isFinalsBracket,
   mergeCellsIntoUiPlayers,
   mergeCellsIntoUiTeams,
+  putBracketCells,
   putDivisionBracketCells,
   putDivisionTeamBracketCells,
+  putTeamBracketCells,
   releaseBracketEditLock,
   toUIPlayersWithClubAbbrev,
   toUITeamSlots,
@@ -78,6 +80,11 @@ import {
   payloadStartsScorekeeping,
   type ScoreStatus,
 } from "../../../../../utils/score_status";
+import {
+  draftIsDirty,
+  occupancySignature,
+  scoreSignature,
+} from "../../../../../utils/score_autosave";
 import { useSWRConfig } from "swr";
 import { useAuth } from "../../../../../context/AuthContext";
 import {
@@ -86,19 +93,10 @@ import {
   getScorekeeperToken,
 } from "../../../../../utils/scorekeeper_access";
 import { getBaseApiUrl } from "../../../../../services/adapter";
+import { SCORE_LEGEND } from "../../../../../components/scorekeeper/score_legend";
 
 type BracketUiMode = "view" | "fillable";
 type ExpandedSize = (typeof EXPANDED_SIZES_INDIVIDUALS)[number];
-
-const SCORE_LEGEND: Array<{ code: string; labelKey: string; labelDefault: string }> = [
-  { code: "M", labelKey: "score_legend_men", labelDefault: "Men" },
-  { code: "K", labelKey: "score_legend_kote", labelDefault: "Kote" },
-  { code: "D", labelKey: "score_legend_do", labelDefault: "Do" },
-  { code: "T", labelKey: "score_legend_tsuki", labelDefault: "Tsuki" },
-  { code: "H", labelKey: "score_legend_hansoku", labelDefault: "Hansoku" },
-  { code: "I", labelKey: "score_legend_ippon", labelDefault: "Ippon" },
-  { code: "-", labelKey: "score_legend_no_show", labelDefault: "No Show" },
-];
 
 type PlayoffStage = {
   /** Tab value, e.g. `playoff-finals`. */
@@ -136,6 +134,8 @@ function emptyPlayoffPlayers(size: number) {
 function emptyPlayoffTeams(size: number): BracketUITeamSlot[] {
   return Array.from({ length: size }, () => ({ id: "" }));
 }
+
+const AUTOSAVE_DELAY_MS = 400;
 
 function groupTabValue(bracketId: number) {
   return `group-${bracketId}`;
@@ -256,6 +256,290 @@ export default function DivisionScoresEditorPage() {
     setSessionId(getOrCreateEditSessionId());
   }, []);
 
+  const draftByBracketIdRef = React.useRef(draftByBracketId);
+  const draftTeamsByBracketIdRef = React.useRef(draftTeamsByBracketId);
+  const finalsDraftRef = React.useRef(finalsDraft);
+  const finalsTeamsDraftRef = React.useRef(finalsTeamsDraft);
+  const finalsBracketIdRef = React.useRef(finalsBracketId);
+  const cellsByBracketIdRef = React.useRef(cellsByBracketId);
+  const teamCellsByBracketIdRef = React.useRef(teamCellsByBracketId);
+  const bracketsPlayersRef = React.useRef(bracketsPlayers);
+  const bracketsTeamsRef = React.useRef(bracketsTeams);
+  const divisionIdRef = React.useRef(divisionId);
+  const isTeamsRef = React.useRef(selectedDivision?.division_type === "TEAMS");
+  const editingBracketIdsRef = React.useRef(editingBracketIds);
+  draftByBracketIdRef.current = draftByBracketId;
+  draftTeamsByBracketIdRef.current = draftTeamsByBracketId;
+  finalsDraftRef.current = finalsDraft;
+  finalsTeamsDraftRef.current = finalsTeamsDraft;
+  finalsBracketIdRef.current = finalsBracketId;
+  cellsByBracketIdRef.current = cellsByBracketId;
+  teamCellsByBracketIdRef.current = teamCellsByBracketId;
+  bracketsPlayersRef.current = bracketsPlayers;
+  bracketsTeamsRef.current = bracketsTeams;
+  divisionIdRef.current = divisionId;
+  isTeamsRef.current = selectedDivision?.division_type === "TEAMS";
+  editingBracketIdsRef.current = editingBracketIds;
+
+  /** Bracket ids whose first widget callback has set the saved baseline. */
+  const baselinedRef = React.useRef<Set<number>>(new Set());
+  const savedOccupancyRef = React.useRef<Record<number, string>>({});
+  const savedScoreRef = React.useRef<Record<number, string>>({});
+  const autosaveTimersRef = React.useRef<Record<number, number>>({});
+  const saveGenRef = React.useRef<Record<number, number>>({});
+  const autosaveTailRef = React.useRef<Record<number, Promise<void>>>({});
+  const mountedRef = React.useRef(true);
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+      for (const timer of Object.values(autosaveTimersRef.current)) {
+        window.clearTimeout(timer);
+      }
+    };
+  }, []);
+
+  const readSlots = (bracketId: number, isTeams: boolean) => {
+    if (bracketId === finalsBracketIdRef.current) {
+      return isTeams ? finalsTeamsDraftRef.current : finalsDraftRef.current;
+    }
+    return isTeams
+      ? draftTeamsByBracketIdRef.current[bracketId] ?? null
+      : draftByBracketIdRef.current[bracketId] ?? null;
+  };
+
+  const rememberSavedSlots = (
+    bracketId: number,
+    slots: { id?: string | null; score?: string | null }[],
+  ) => {
+    baselinedRef.current.add(bracketId);
+    savedOccupancyRef.current[bracketId] = occupancySignature(slots);
+    savedScoreRef.current[bracketId] = scoreSignature(slots);
+  };
+
+  const bracketHasUnsaved = (bracketId: number) => {
+    if (!baselinedRef.current.has(bracketId)) return false;
+    const slots = readSlots(bracketId, isTeamsRef.current);
+    if (!slots) return false;
+    return draftIsDirty(
+      slots,
+      savedOccupancyRef.current[bracketId] ?? "",
+      savedScoreRef.current[bracketId] ?? "",
+    );
+  };
+
+  const hasUnsavedEdits = () =>
+    editingBracketIdsRef.current.some((id) => bracketHasUnsaved(id));
+  const hasUnsavedRef = React.useRef(hasUnsavedEdits);
+  hasUnsavedRef.current = hasUnsavedEdits;
+
+  const clearAutosaveTimer = (bracketId: number) => {
+    const timer = autosaveTimersRef.current[bracketId];
+    if (timer == null) return;
+    window.clearTimeout(timer);
+    delete autosaveTimersRef.current[bracketId];
+  };
+
+  const invalidateBracketAutosave = (bracketId: number) => {
+    saveGenRef.current[bracketId] = (saveGenRef.current[bracketId] ?? 0) + 1;
+    clearAutosaveTimer(bracketId);
+  };
+
+  const storeSavedCells = (
+    bracketId: number,
+    slots: BracketUIPlayerSlot[] | BracketUITeamSlot[],
+    isTeams: boolean,
+  ) => {
+    if (isTeams) {
+      const resolve = buildTeamIdResolver(bracketsTeamsRef.current ?? []);
+      const teams = slots as BracketUITeamSlot[];
+      const stored: TeamBracketCell[] = uiTeamsToBracketCells(teams, resolve).map(
+        (cell, index) => ({
+          bracket_id: bracketId,
+          slot_idx: cell.slot_idx,
+          team_id: cell.team_id,
+          code: teams[index]?.id ?? null,
+          name: teams[index]?.id ?? null,
+        }),
+      );
+      const next = { ...teamCellsByBracketIdRef.current, [bracketId]: stored };
+      teamCellsByBracketIdRef.current = next;
+      if (mountedRef.current) setTeamCellsByBracketId(next);
+      return;
+    }
+    const resolve = buildPlayerIdResolver(bracketsPlayersRef.current ?? []);
+    const players = slots as BracketUIPlayerSlot[];
+    const stored: BracketCell[] = uiPlayersToBracketCells(players, resolve).map(
+      (cell, index) => ({
+        bracket_id: bracketId,
+        slot_idx: cell.slot_idx,
+        player_id: cell.player_id,
+        score: cell.score,
+        name: players[index]?.name ?? null,
+        club: players[index]?.club ?? null,
+        code: players[index]?.id ?? null,
+      }),
+    );
+    const next = { ...cellsByBracketIdRef.current, [bracketId]: stored };
+    cellsByBracketIdRef.current = next;
+    if (mountedRef.current) setCellsByBracketId(next);
+  };
+
+  const runAutosaveRef = React.useRef<
+    (bracketId: number, gen: number) => Promise<void>
+  >(async () => {});
+
+  runAutosaveRef.current = async (bracketId: number, gen: number) => {
+    if ((saveGenRef.current[bracketId] ?? 0) !== gen) return;
+    if (!editingBracketIdsRef.current.includes(bracketId)) return;
+    const division = divisionIdRef.current;
+    if (division == null) return;
+    const isTeams = isTeamsRef.current;
+    const slots = readSlots(bracketId, isTeams);
+    if (!slots) return;
+    const occ = occupancySignature(slots);
+    if (occ === savedOccupancyRef.current[bracketId]) return;
+
+    const groups = isTeams
+      ? bracketsTeamsRef.current ?? []
+      : bracketsPlayersRef.current ?? [];
+    const bracketsForLock = [
+      ...groups.map((b) => ({ id: b.id, num_players: b.num_players })),
+      ...(finalsBracketIdRef.current != null
+        ? [{ id: finalsBracketIdRef.current, num_players: groups.length }]
+        : []),
+    ];
+    const cellsForLock = isTeams
+      ? teamCellsByBracketIdRef.current
+      : cellsByBracketIdRef.current;
+    const resolvePlayers = buildPlayerIdResolver(bracketsPlayersRef.current ?? []);
+    const resolveTeams = buildTeamIdResolver(bracketsTeamsRef.current ?? []);
+    const cellsForConfirm = isTeams
+      ? uiTeamsToBracketCells(slots as BracketUITeamSlot[], resolveTeams)
+      : uiPlayersToBracketCells(slots as BracketUIPlayerSlot[], resolvePlayers);
+    if (
+      !isDivisionScorekeepingStarted(bracketsForLock, cellsForLock) &&
+      payloadStartsScorekeeping(
+        [{ bracket_id: bracketId, cells: cellsForConfirm }],
+        bracketsForLock,
+      )
+    ) {
+      const ok = window.confirm(
+        t(
+          "division_lock_confirm",
+          "Saving these scores will lock this division. You will no longer be able to add or remove players (or teams) or change seeding until you unlock by clearing all recorded scores. Continue?",
+        ),
+      );
+      if (!ok) return;
+      if ((saveGenRef.current[bracketId] ?? 0) !== gen) return;
+      if (!editingBracketIdsRef.current.includes(bracketId)) return;
+    }
+
+    const slotsToSave = readSlots(bracketId, isTeams);
+    if (!slotsToSave) return;
+    if (occupancySignature(slotsToSave) === savedOccupancyRef.current[bracketId]) {
+      return;
+    }
+    const res = isTeams
+      ? await putTeamBracketCells(
+          bracketId,
+          uiTeamsToBracketCells(slotsToSave as BracketUITeamSlot[], resolveTeams),
+        )
+      : await putBracketCells(
+          bracketId,
+          uiPlayersToBracketCells(slotsToSave as BracketUIPlayerSlot[], resolvePlayers),
+        );
+    if (!mountedRef.current) return;
+    if (!res || !requestSucceeded(res as any)) return;
+    if (divisionIdRef.current !== division) return;
+
+    rememberSavedSlots(bracketId, slotsToSave);
+    storeSavedCells(bracketId, slotsToSave, isTeams);
+    void mutate(`divisions/${division}/lock`);
+
+    if ((saveGenRef.current[bracketId] ?? 0) !== gen) return;
+    if (!editingBracketIdsRef.current.includes(bracketId)) return;
+    const latest = readSlots(bracketId, isTeams);
+    if (
+      latest &&
+      occupancySignature(latest) !== savedOccupancyRef.current[bracketId]
+    ) {
+      scheduleAutosave(bracketId);
+    }
+  };
+
+  const enqueueAutosave = (bracketId: number, gen: number) => {
+    const run = () => runAutosaveRef.current(bracketId, gen);
+    const prev = autosaveTailRef.current[bracketId] ?? Promise.resolve();
+    const next = prev.then(run, run);
+    autosaveTailRef.current[bracketId] = next.then(
+      () => undefined,
+      () => undefined,
+    );
+  };
+
+  const scheduleAutosave = (bracketId: number) => {
+    clearAutosaveTimer(bracketId);
+    const gen = saveGenRef.current[bracketId] ?? 0;
+    autosaveTimersRef.current[bracketId] = window.setTimeout(() => {
+      delete autosaveTimersRef.current[bracketId];
+      enqueueAutosave(bracketId, gen);
+    }, AUTOSAVE_DELAY_MS);
+  };
+
+  const noteSlotChange = (
+    bracketId: number,
+    slots: { id?: string | null; score?: string | null }[],
+  ) => {
+    const occ = occupancySignature(slots);
+    const scores = scoreSignature(slots);
+    if (!baselinedRef.current.has(bracketId)) {
+      baselinedRef.current.add(bracketId);
+      savedOccupancyRef.current[bracketId] = occ;
+      savedScoreRef.current[bracketId] = scores;
+      return;
+    }
+    if (!editingBracketIdsRef.current.includes(bracketId)) return;
+    if (occ === savedOccupancyRef.current[bracketId]) {
+      // Undo landed before the write. Drop the pending save.
+      clearAutosaveTimer(bracketId);
+      return;
+    }
+    if (autosaveTimersRef.current[bracketId] == null) {
+      scheduleAutosave(bracketId);
+    }
+  };
+
+  const handlePlayerSlotsChange = (
+    bracketId: number,
+    players: BracketUIPlayerSlot[],
+  ) => {
+    if (bracketId === finalsBracketIdRef.current) {
+      finalsDraftRef.current = players;
+      setFinalsDraft(players);
+    } else {
+      const next = { ...draftByBracketIdRef.current, [bracketId]: players };
+      draftByBracketIdRef.current = next;
+      setDraftByBracketId(next);
+    }
+    noteSlotChange(bracketId, players);
+  };
+
+  const handleTeamSlotsChange = (
+    bracketId: number,
+    teams: BracketUITeamSlot[],
+  ) => {
+    if (bracketId === finalsBracketIdRef.current) {
+      finalsTeamsDraftRef.current = teams;
+      setFinalsTeamsDraft(teams);
+    } else {
+      const next = { ...draftTeamsByBracketIdRef.current, [bracketId]: teams };
+      draftTeamsByBracketIdRef.current = next;
+      setDraftTeamsByBracketId(next);
+    }
+    noteSlotChange(bracketId, teams);
+  };
+
   const isEditingBracket = (bracketId: number | null | undefined) =>
     bracketId != null && editingBracketIds.includes(bracketId);
 
@@ -368,7 +652,9 @@ export default function DivisionScoresEditorPage() {
   };
 
   const cancelEditBracket = async (bracketId: number) => {
-    if (!confirmDiscardEdits()) return;
+    if (bracketHasUnsaved(bracketId) && !confirmDiscardEdits()) return;
+    invalidateBracketAutosave(bracketId);
+    await (autosaveTailRef.current[bracketId] ?? Promise.resolve());
     await releaseBracketEditLock(bracketId, sessionId);
     releaseLocalEdit(bracketId);
   };
@@ -379,6 +665,20 @@ export default function DivisionScoresEditorPage() {
     }
 
     const isTeams = selectedDivision.division_type === "TEAMS";
+    const idsToSettle = new Set<number>(editingBracketIdsRef.current);
+    if (finalsBracketIdRef.current != null) {
+      idsToSettle.add(finalsBracketIdRef.current);
+    }
+    for (const id of idsToSettle) invalidateBracketAutosave(id);
+    await Promise.all(
+      [...idsToSettle].map((id) => autosaveTailRef.current[id] ?? Promise.resolve()),
+    );
+
+    const draftByBracketId = draftByBracketIdRef.current;
+    const draftTeamsByBracketId = draftTeamsByBracketIdRef.current;
+    const finalsDraft = finalsDraftRef.current;
+    const finalsTeamsDraft = finalsTeamsDraftRef.current;
+    const finalsBracketId = finalsBracketIdRef.current;
     const draftEntries = isTeams
       ? Object.entries(draftTeamsByBracketId)
       : Object.entries(draftByBracketId);
@@ -443,6 +743,7 @@ export default function DivisionScoresEditorPage() {
         for (const cell of cells) {
           (byBracket[cell.bracket_id] ??= []).push(cell);
         }
+        teamCellsByBracketIdRef.current = byBracket;
         setTeamCellsByBracketId(byBracket);
       } else {
         const resolve = buildPlayerIdResolver(bracketsPlayers ?? []);
@@ -486,10 +787,27 @@ export default function DivisionScoresEditorPage() {
         for (const cell of cells) {
           (byBracket[cell.bracket_id] ??= []).push(cell);
         }
+        cellsByBracketIdRef.current = byBracket;
         setCellsByBracketId(byBracket);
       }
 
-      const held = [...editingBracketIds];
+      if (isTeams) {
+        for (const [id, teams] of Object.entries(draftTeamsByBracketId)) {
+          rememberSavedSlots(Number(id), teams as BracketUITeamSlot[]);
+        }
+        if (finalsTeamsDraft && finalsBracketId != null) {
+          rememberSavedSlots(finalsBracketId, finalsTeamsDraft);
+        }
+      } else {
+        for (const [id, players] of Object.entries(draftByBracketId)) {
+          rememberSavedSlots(Number(id), players as BracketUIPlayerSlot[]);
+        }
+        if (finalsDraft && finalsBracketId != null) {
+          rememberSavedSlots(finalsBracketId, finalsDraft);
+        }
+      }
+
+      const held = [...editingBracketIdsRef.current];
       await Promise.all(held.map((id) => releaseBracketEditLock(id, sessionId)));
       setEditingBracketIds([]);
       setDraftByBracketId({});
@@ -524,9 +842,14 @@ export default function DivisionScoresEditorPage() {
     );
     if (!ok) return;
     if (anyEditing) {
-      if (!confirmDiscardEdits()) return;
+      if (hasUnsavedRef.current() && !confirmDiscardEdits()) return;
+      const held = [...editingBracketIdsRef.current];
+      for (const id of held) invalidateBracketAutosave(id);
       await Promise.all(
-        editingBracketIds.map((id) => releaseBracketEditLock(id, sessionId)),
+        held.map(async (id) => {
+          await (autosaveTailRef.current[id] ?? Promise.resolve());
+          await releaseBracketEditLock(id, sessionId);
+        }),
       );
       setEditingBracketIds([]);
     }
@@ -563,9 +886,6 @@ export default function DivisionScoresEditorPage() {
     }
   };
 
-  const editingBracketIdsRef = React.useRef(editingBracketIds);
-  editingBracketIdsRef.current = editingBracketIds;
-
   useEffect(() => {
     if (!anyEditing || !sessionId) return;
 
@@ -587,28 +907,42 @@ export default function DivisionScoresEditorPage() {
     };
 
     const beforeUnload = (e: BeforeUnloadEvent) => {
-      releaseBeacon();
+      if (!hasUnsavedRef.current()) return;
       e.preventDefault();
       e.returnValue = "";
     };
+    const onPageHide = () => {
+      releaseBeacon();
+    };
     const onRouteStart = (url: string) => {
       if (url === router.asPath) return;
-      const ok = window.confirm(leaveMessage);
-      if (!ok) {
-        router.events.emit("routeChangeError");
-        throw "Route change aborted.";
+      if (hasUnsavedRef.current()) {
+        const ok = window.confirm(leaveMessage);
+        if (!ok) {
+          router.events.emit("routeChangeError");
+          throw "Route change aborted.";
+        }
+      }
+      const held = [...editingBracketIdsRef.current];
+      for (const id of held) {
+        if (autosaveTimersRef.current[id] == null) continue;
+        clearAutosaveTimer(id);
+        enqueueAutosave(id, saveGenRef.current[id] ?? 0);
       }
       void Promise.all(
-        editingBracketIdsRef.current.map((id) =>
-          releaseBracketEditLock(id, sessionId),
-        ),
+        held.map(async (id) => {
+          await (autosaveTailRef.current[id] ?? Promise.resolve());
+          await releaseBracketEditLock(id, sessionId);
+        }),
       );
     };
 
     window.addEventListener("beforeunload", beforeUnload);
+    window.addEventListener("pagehide", onPageHide);
     router.events.on("routeChangeStart", onRouteStart);
     return () => {
       window.removeEventListener("beforeunload", beforeUnload);
+      window.removeEventListener("pagehide", onPageHide);
       router.events.off("routeChangeStart", onRouteStart);
     };
   }, [anyEditing, sessionId, router, t]);
@@ -694,7 +1028,7 @@ export default function DivisionScoresEditorPage() {
 
     void refreshLocks();
     const locksTimer = window.setInterval(() => whenVisible(refreshLocks), 5_000);
-    const cellsTimer = window.setInterval(() => whenVisible(refreshCells), 5_000);
+    const cellsTimer = window.setInterval(() => whenVisible(refreshCells), 10_000);
     const onVisible = () => {
       if (document.visibilityState !== "visible") return;
       void refreshLocks();
@@ -710,6 +1044,16 @@ export default function DivisionScoresEditorPage() {
 
   useEffect(() => {
     if (!divisionId || !selectedDivision) return;
+    baselinedRef.current.clear();
+    savedOccupancyRef.current = {};
+    savedScoreRef.current = {};
+    for (const timer of Object.values(autosaveTimersRef.current)) {
+      window.clearTimeout(timer);
+    }
+    autosaveTimersRef.current = {};
+    for (const id of Object.keys(saveGenRef.current)) {
+      saveGenRef.current[Number(id)] = (saveGenRef.current[Number(id)] ?? 0) + 1;
+    }
     setLoadingBrackets(true);
     setBracketsLoaded(false);
     setActiveTab(null);
@@ -961,7 +1305,7 @@ export default function DivisionScoresEditorPage() {
           description={
             <>
               {selectedDivision.name}
-              {selectedDivision.prefix ? ` (${selectedDivision.prefix})` : ""}.{" "}
+              {!isScorekeeper && selectedDivision.prefix ? ` (${selectedDivision.prefix})` : ""}.{" "}
               {t(
                 "scores_editor_view_hint",
                 "Open Edit on a group to enter scores. Groups locked by someone else show their name.",
@@ -971,28 +1315,28 @@ export default function DivisionScoresEditorPage() {
           actions={
           <Group gap="sm" align="center" wrap="wrap">
             {!isScorekeeper && (
+              <Badge variant="light" color="blue" size="lg">
+                {selectedDivision.division_type === "TEAMS"
+                  ? t("teams", "Teams")
+                  : t("individuals", "Individuals")}
+              </Badge>
+            )}
+            {bracketsLoaded && (
+              <ScoreStatusBadge status={divisionStatus} size={isScorekeeper ? "sm" : "lg"} />
+            )}
+            {!isScorekeeper && bracketsLoaded && divisionLocked && (
               <>
-                <Badge variant="light" color="blue" size="lg">
-                  {selectedDivision.division_type === "TEAMS"
-                    ? t("teams", "Teams")
-                    : t("individuals", "Individuals")}
+                <Badge variant="filled" color="orange" size="lg">
+                  {t("division_locked", "Locked")}
                 </Badge>
-                {bracketsLoaded && <ScoreStatusBadge status={divisionStatus} size="lg" />}
-                {bracketsLoaded && divisionLocked && (
-                  <>
-                    <Badge variant="filled" color="orange" size="lg">
-                      {t("division_locked", "Locked")}
-                    </Badge>
-                    <Button
-                      {...removeAction}
-                      size="sm"
-                      loading={unlocking}
-                      onClick={() => void unlockDivision()}
-                    >
-                      {t("unlock_division", "Unlock")}
-                    </Button>
-                  </>
-                )}
+                <Button
+                  {...removeAction}
+                  size="sm"
+                  loading={unlocking}
+                  onClick={() => void unlockDivision()}
+                >
+                  {t("unlock_division", "Unlock")}
+                </Button>
               </>
             )}
             <Popover width={220} position="bottom-end" withArrow shadow="md">
@@ -1088,11 +1432,7 @@ export default function DivisionScoresEditorPage() {
                               ? t("editing_group", "Editing: Group {{n}}", { n: b.index })
                               : t("viewing_group", "Viewing: Group {{n}}", { n: b.index })}
                           </Badge>
-                          {!isScorekeeper && (
-                            <ScoreStatusBadge
-                              status={groupStatusById.get(b.id) ?? "not_started"}
-                            />
-                          )}
+                          <ScoreStatusBadge status={groupStatusById.get(b.id) ?? "not_started"} />
                         </Group>
                         {lockHeldByOther(b.id) && (
                           <Badge color="orange" variant="light" w="fit-content">
@@ -1156,10 +1496,7 @@ export default function DivisionScoresEditorPage() {
                             scoreInputTransform={tournamentMkdtScoreInput}
                             formatScoreDisplay={circledScoreDisplay}
                             onTeamsChange={(teams: BracketUITeamSlot[]) => {
-                              setDraftTeamsByBracketId((prev) => ({
-                                ...prev,
-                                [b.id]: teams,
-                              }));
+                              handleTeamSlotsChange(b.id, teams);
                             }}
                           />
                         );
@@ -1176,11 +1513,7 @@ export default function DivisionScoresEditorPage() {
                               ? t("editing_group", "Editing: Group {{n}}", { n: b.index })
                               : t("viewing_group", "Viewing: Group {{n}}", { n: b.index })}
                           </Badge>
-                          {!isScorekeeper && (
-                            <ScoreStatusBadge
-                              status={groupStatusById.get(b.id) ?? "not_started"}
-                            />
-                          )}
+                          <ScoreStatusBadge status={groupStatusById.get(b.id) ?? "not_started"} />
                         </Group>
                         {lockHeldByOther(b.id) && (
                           <Badge color="orange" variant="light" w="fit-content">
@@ -1247,10 +1580,7 @@ export default function DivisionScoresEditorPage() {
                             scoreInputTransform={tournamentMkdtScoreInput}
                             formatScoreDisplay={circledScoreDisplay}
                             onPlayersChange={(players: BracketUIPlayerSlot[]) => {
-                              setDraftByBracketId((prev) => ({
-                                ...prev,
-                                [b.id]: players,
-                              }));
+                              handlePlayerSlotsChange(b.id, players);
                             }}
                           />
                         );
@@ -1276,9 +1606,7 @@ export default function DivisionScoresEditorPage() {
                             ? `${t("edit", "Edit")}: ${t(stage.labelKey, stage.labelDefault, { n: stage.size })}`
                             : `${t("view", "View")}: ${t(stage.labelKey, stage.labelDefault, { n: stage.size })}`}
                         </Badge>
-                        {!isScorekeeper && (
-                          <ScoreStatusBadge status={finalsStatus ?? "not_started"} />
-                        )}
+                        <ScoreStatusBadge status={finalsStatus ?? "not_started"} />
                       </Group>
                       {finalsOther && (
                         <Badge color="orange" variant="light" w="fit-content">
@@ -1340,7 +1668,12 @@ export default function DivisionScoresEditorPage() {
                         scoreInputTransform={tournamentMkdtScoreInput}
                         formatScoreDisplay={circledScoreDisplay}
                         onTeamsChange={(teams: BracketUITeamSlot[]) => {
-                          setFinalsTeamsDraft(teams);
+                          if (finalsBracketId == null) {
+                            finalsTeamsDraftRef.current = teams;
+                            setFinalsTeamsDraft(teams);
+                            return;
+                          }
+                          handleTeamSlotsChange(finalsBracketId, teams);
                         }}
                       />
                     ) : (
@@ -1370,7 +1703,12 @@ export default function DivisionScoresEditorPage() {
                             : undefined
                         }
                         onPlayersChange={(players: BracketUIPlayerSlot[]) => {
-                          setFinalsDraft(players);
+                          if (finalsBracketId == null) {
+                            finalsDraftRef.current = players;
+                            setFinalsDraft(players);
+                            return;
+                          }
+                          handlePlayerSlotsChange(finalsBracketId, players);
                         }}
                       />
                     )}

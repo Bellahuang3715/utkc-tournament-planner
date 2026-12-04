@@ -62,7 +62,7 @@ async def test_public_score_overview(
         ) as team,
     ):
         group = await database.execute(
-            brackets.insert().values(division_id=singles.id, index=1, num_players=2)
+            brackets.insert().values(division_id=singles.id, index=3, num_players=2)
         )
         finals = await database.execute(
             brackets.insert().values(division_id=singles.id, index=2, num_players=2, title="Finals")
@@ -95,17 +95,42 @@ async def test_public_score_overview(
             .where(player_bracket_cells.c.bracket_id == group)
             .values(score="M")
         )
-        response = await send_request(HTTPMethod.GET, path)
-        assert next(row for row in response["data"] if row["id"] == singles.id)["status"] == (
-            "in_progress"
+        unstarted_group = await database.execute(
+            brackets.insert().values(division_id=singles.id, index=1, num_players=2)
         )
+        completed_group = await database.execute(
+            brackets.insert().values(division_id=singles.id, index=3, num_players=2, title="Pool C")
+        )
+        await database.execute(
+            player_bracket_cells.insert().values(
+                bracket_id=completed_group, slot_idx=2, player_id=player.id, score=""
+            )
+        )
+        response = await send_request(HTTPMethod.GET, path)
+        assert next(row for row in response["data"] if row["id"] == singles.id) == {
+            "id": singles.id,
+            "name": "Singles",
+            "group_count": 3,
+            "status": "in_progress",
+        }
 
         auth_path = f"tournaments/{tournament.id}/score-overview"
         assert (await send_request_with_status(HTTPMethod.GET, auth_path))[0] in (401, 403)
         authed = await send_auth_request(HTTPMethod.GET, auth_path, auth_context)
-        assert [row for row in authed["data"] if row["id"] in division_ids] == [
-            row for row in response["data"] if row["id"] in division_ids
-        ]
+        organizer_rows = [row for row in authed["data"] if row["id"] in division_ids]
+        assert [
+            {key: value for key, value in row.items() if key != "groups"} for row in organizer_rows
+        ] == [row for row in response["data"] if row["id"] in division_ids]
+        empty_overview, singles_overview, team_overview = organizer_rows
+        assert empty_overview["groups"] == []
+
+        rotated = await send_auth_request(
+            HTTPMethod.POST, f"tournaments/{tournament.id}/scorekeeper-token", auth_context
+        )
+        scorekeeper_overview = await send_request(
+            HTTPMethod.GET, auth_path, headers={"X-Scorekeeper-Token": rotated["scorekeeper_token"]}
+        )
+        assert scorekeeper_overview == authed
 
         singles_groups = await send_request(
             HTTPMethod.GET,
@@ -113,20 +138,31 @@ async def test_public_score_overview(
         )
         assert singles_groups["data"]["name"] == "Singles"
         assert singles_groups["data"]["division_type"] == "INDIVIDUALS"
-        assert [row["status"] for row in singles_groups["data"]["groups"]] == ["in_progress"]
+        assert singles_overview["groups"] == singles_groups["data"]["groups"]
+        assert [(row["id"], row["status"]) for row in singles_overview["groups"]] == [
+            (unstarted_group, "not_started"),
+            (group, "in_progress"),
+            (completed_group, "completed"),
+        ]
+        assert singles_overview["groups"][-1]["title"] == "Pool C"
 
         team_groups = await send_request(
             HTTPMethod.GET,
             f"public/tournaments/{tournament.dashboard_endpoint}/divisions/{team_division.id}/score-groups",
         )
         assert [row["status"] for row in team_groups["data"]["groups"]] == ["completed"]
+        assert team_overview["groups"] == team_groups["data"]["groups"]
 
         bracket_view = await send_request(
             HTTPMethod.GET,
             f"public/tournaments/{tournament.dashboard_endpoint}/divisions/{singles.id}/bracket-view",
         )
         assert bracket_view["data"]["division_type"] == "INDIVIDUALS"
-        assert {row.get("title") for row in bracket_view["data"]["brackets"]} == {None, "Finals"}
+        assert {row.get("title") for row in bracket_view["data"]["brackets"]} == {
+            None,
+            "Finals",
+            "Pool C",
+        }
 
 
 async def test_private_score_overview_requires_preview_token(

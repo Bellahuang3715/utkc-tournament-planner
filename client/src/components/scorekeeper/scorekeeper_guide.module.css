@@ -1,0 +1,141 @@
+.guide {
+  --guide-border: light-dark(var(--mantine-color-gray-3), var(--mantine-color-dark-4));
+  --guide-accent: light-dark(var(--mantine-color-blue-8), var(--mantine-color-blue-3));
+  --guide-tint: light-dark(var(--mantine-color-blue-0), var(--mantine-color-dark-5));
+
+  max-width: 66rem;
+}
+
+.actions a {
+  min-height: 2.75rem;
+}
+
+.columns,
+.reference {
+  display: grid;
+  gap: var(--mantine-spacing-md);
+  align-content: start;
+}
+
+.columns {
+  grid-template-columns: minmax(0, 1fr);
+  align-items: start;
+}
+
+.card {
+  padding: clamp(1rem, 3vw, 1.5rem);
+  border: 1px solid var(--guide-border);
+  border-radius: var(--mantine-radius-lg);
+  background: light-dark(var(--mantine-color-white), var(--mantine-color-dark-6));
+}
+
+.sectionTitle {
+  margin-bottom: 1rem;
+  font-size: 1.15rem;
+  line-height: 1.25;
+  letter-spacing: -0.02em;
+}
+
+.steps {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.step {
+  display: grid;
+  grid-template-columns: 2rem minmax(0, 1fr);
+  gap: 0.85rem;
+  align-items: start;
+}
+
+.step + .step {
+  margin-top: 1rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--guide-border);
+}
+
+.stepNumber {
+  display: grid;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  border-radius: 50%;
+  background: var(--guide-tint);
+  color: var(--guide-accent);
+  font-size: 0.875rem;
+  font-weight: 700;
+}
+
+.detailTitle,
+.detail {
+  font-size: 0.9375rem;
+  line-height: 1.5;
+}
+
+.detailTitle {
+  margin-bottom: 0.2rem;
+  font-weight: 650;
+}
+
+.detail {
+  color: light-dark(var(--mantine-color-gray-7), var(--mantine-color-dark-1));
+}
+
+.detail + .detail {
+  margin-top: 0.75rem;
+}
+
+.marks {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.5rem 0.75rem;
+  margin: 0;
+  font-size: 0.875rem;
+}
+
+.mark {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.mark dd {
+  margin: 0;
+}
+
+.code {
+  display: inline-grid;
+  place-items: center;
+  min-width: 1.75rem;
+  min-height: 1.75rem;
+  background: var(--guide-tint);
+  color: var(--guide-accent);
+  font-weight: 700;
+}
+
+@media (max-width: $mantine-breakpoint-sm) {
+  .actions a {
+    padding-inline: 0.625rem;
+    font-size: 0.75rem;
+  }
+
+  .sectionTitle {
+    margin-bottom: 0.75rem;
+    font-size: 0.9375rem;
+  }
+
+  .detailTitle,
+  .detail,
+  .stepNumber,
+  .marks,
+  .code {
+    font-size: 0.8125rem;
+  }
+}
+
+@media (min-width: 56em) {
+  .columns {
+    grid-template-columns: minmax(0, 3fr) minmax(18rem, 2fr);
+  }
+}

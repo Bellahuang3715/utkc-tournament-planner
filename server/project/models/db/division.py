@@ -1,8 +1,8 @@
 from enum import Enum as PyEnum
-from typing import Literal, Optional
+from typing import Any, Literal, Optional
 
 from heliclockter import datetime_utc
-from pydantic import field_validator
+from pydantic import ConfigDict, Field, field_validator
 
 from project.models.db.shared import BaseModelORM
 from project.utils.id_types import DivisionId, TournamentId
@@ -55,6 +55,19 @@ class DivisionGroupScore(BaseModelORM):
     title: Optional[str] = None
     num_players: int
     status: Literal["not_started", "in_progress", "completed"]
+
+
+def _score_overview_schema(schema: dict[str, Any]) -> None:
+    # Override the generator's required-field default for scorekeeper responses.
+    schema["required"] = [field for field in schema["required"] if field != "groups"]
+
+
+class TournamentDivisionScoreOverview(DivisionScoreOverview):
+    model_config = ConfigDict(json_schema_extra=_score_overview_schema)
+
+    groups: list[DivisionGroupScore] = Field(
+        default_factory=list, description="Included for organizers."
+    )
 
 
 class DivisionScoreGroups(BaseModelORM):

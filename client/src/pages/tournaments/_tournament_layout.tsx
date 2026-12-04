@@ -31,7 +31,7 @@ export default function TournamentLayout({
   const isScorekeeperArea =
     isScores ||
     path.startsWith(`${base}/schedule`) ||
-    path.startsWith(`${base}/profile`);
+    path.startsWith(`${base}/guide`);
   const theme = useMantineTheme();
 
   const tournamentResponse = getTournamentById(tournament_id);

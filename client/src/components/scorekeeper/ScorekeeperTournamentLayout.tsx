@@ -7,7 +7,7 @@ import {
   Tooltip,
   UnstyledButton,
 } from '@mantine/core';
-import { Icon, IconCalendar, IconScoreboard, IconUser } from '@tabler/icons-react';
+import { Icon, IconBook, IconCalendar, IconScoreboard } from '@tabler/icons-react';
 import Link from 'next/link';
 import { useRouter } from 'next/router';
 import { ReactNode, useEffect, useMemo, useState } from 'react';
@@ -53,7 +53,7 @@ export default function ScorekeeperTournamentLayout({
     const items: NavItem[] = [
       { href: `${base}/schedule`, label: 'Schedule', icon: IconCalendar },
       { href: scoresHome, label: 'Scorekeeping', icon: IconScoreboard },
-      { href: `${base}/profile`, label: 'My profile', icon: IconUser },
+      { href: `${base}/guide`, label: 'Guide', icon: IconBook },
     ];
     return items.map((item) => {
       const activePath = item.href.replace(/\/+$/, '');

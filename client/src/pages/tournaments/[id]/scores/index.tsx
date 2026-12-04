@@ -25,7 +25,6 @@ import {
 } from "../../../../components/utils/util";
 import RequestErrorAlert from "../../../../components/utils/error_alert";
 import { useAuth } from "../../../../context/AuthContext";
-import type { DivisionScoreOverview } from "../../../../openapi/types.gen";
 import {
   getDivisions,
   getScoreOverview,
@@ -82,7 +81,7 @@ export default function ScoresPage() {
   }, [divisions]);
 
   const overviewByDivision = useMemo(() => {
-    const rows = (swrOverview.data?.data ?? []) as DivisionScoreOverview[];
+    const rows = swrOverview.data?.data ?? [];
     return new Map(rows.map((row) => [row.id, row]));
   }, [swrOverview.data]);
 
@@ -140,7 +139,7 @@ export default function ScoresPage() {
                 const subtitle =
                   typeof d.totalPlayers === "number"
                     ? `${d.totalPlayers} ${t("players", "players")}`
-                    : d.prefix
+                    : !isScorekeeper && d.prefix
                       ? `Prefix: ${d.prefix}`
                       : undefined;
                 const overview = overviewByDivision.get(d.id);
@@ -169,8 +168,8 @@ export default function ScoresPage() {
                             </Text>
                           )}
                         </Stack>
-                        {!isScorekeeper && (
-                          <Stack gap={6} align="flex-end">
+                        <Stack gap={6} align="flex-end">
+                          {!isScorekeeper && (
                             <Badge
                               color={d.division_type === "TEAMS" ? "blue" : "violet"}
                               variant="light"
@@ -179,19 +178,28 @@ export default function ScoresPage() {
                                 ? t("teams", "Teams")
                                 : t("individuals", "Individuals")}
                             </Badge>
-                            {loadingStatus ? (
-                              <Loader size="xs" />
-                            ) : overview ? (
-                              <ScoreStatusBadge status={overview.status} />
-                            ) : null}
-                          </Stack>
-                        )}
-                        {isScorekeeper && loadingStatus ? (
-                          <Loader size="xs" />
-                        ) : null}
+                          )}
+                          {loadingStatus ? (
+                            <Loader size="xs" />
+                          ) : overview ? (
+                            <ScoreStatusBadge status={overview.status} />
+                          ) : null}
+                        </Stack>
                       </Group>
 
-                      {overview && overview.group_count > 0 && (
+                      {overview?.groups?.length ? (
+                        <Stack gap={4}>
+                          {overview.groups.map((group) => (
+                            <Group key={group.id} justify="space-between" gap="xs">
+                              <Text size="xs" c="dimmed" style={{ overflowWrap: "anywhere" }}>
+                                {group.title?.trim() ||
+                                  t("bracket_group_label", "Group {{n}}", { n: group.index })}
+                              </Text>
+                              <ScoreStatusBadge status={group.status} size="xs" />
+                            </Group>
+                          ))}
+                        </Stack>
+                      ) : overview && overview.group_count > 0 ? (
                         <Text size="xs" c="dimmed">
                           {overview.group_count === 1
                             ? t("score_group_count_one", "1 group")
@@ -199,7 +207,7 @@ export default function ScoresPage() {
                                 count: overview.group_count,
                               })}
                         </Text>
-                      )}
+                      ) : null}
                     </Stack>
                   </Card>
                 );

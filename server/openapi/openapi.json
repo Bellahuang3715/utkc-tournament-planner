@@ -906,6 +906,51 @@
         "title": "DivisionDescriptionBody",
         "type": "object"
       },
+      "DivisionGroupScore": {
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "index": {
+            "title": "Index",
+            "type": "integer"
+          },
+          "num_players": {
+            "title": "Num Players",
+            "type": "integer"
+          },
+          "status": {
+            "enum": [
+              "not_started",
+              "in_progress",
+              "completed"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "title": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Title"
+          }
+        },
+        "required": [
+          "id",
+          "index",
+          "title",
+          "num_players",
+          "status"
+        ],
+        "title": "DivisionGroupScore",
+        "type": "object"
+      },
       "DivisionLockResponse": {
         "properties": {
           "data": {
@@ -3300,6 +3345,47 @@
         "title": "TournamentBody",
         "type": "object"
       },
+      "TournamentDivisionScoreOverview": {
+        "properties": {
+          "group_count": {
+            "title": "Group Count",
+            "type": "integer"
+          },
+          "groups": {
+            "description": "Included for organizers.",
+            "items": {
+              "$ref": "#/components/schemas/DivisionGroupScore"
+            },
+            "title": "Groups",
+            "type": "array"
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "not_started",
+              "in_progress",
+              "completed"
+            ],
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "group_count",
+          "status"
+        ],
+        "title": "TournamentDivisionScoreOverview",
+        "type": "object"
+      },
       "TournamentPublic": {
         "description": "Participant-facing tournament payload (never includes preview/scorekeeper tokens).",
         "properties": {
@@ -3441,6 +3527,22 @@
           "data"
         ],
         "title": "TournamentScheduleResponse",
+        "type": "object"
+      },
+      "TournamentScoreOverviewResponse": {
+        "properties": {
+          "data": {
+            "items": {
+              "$ref": "#/components/schemas/TournamentDivisionScoreOverview"
+            },
+            "title": "Data",
+            "type": "array"
+          }
+        },
+        "required": [
+          "data"
+        ],
+        "title": "TournamentScoreOverviewResponse",
         "type": "object"
       },
       "TournamentStatus": {
@@ -7796,6 +7898,48 @@
         "summary": "Put Schedule Timetable",
         "tags": [
           "Schedule Timetable"
+        ]
+      }
+    },
+    "/tournaments/{tournament_id}/score-overview": {
+      "get": {
+        "operationId": "get_tournament_score_overview_tournaments__tournament_id__score_overview_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "tournament_id",
+            "required": true,
+            "schema": {
+              "title": "Tournament Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TournamentScoreOverviewResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Tournament Score Overview",
+        "tags": [
+          "Divisions"
         ]
       }
     },

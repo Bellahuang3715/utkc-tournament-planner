@@ -15,6 +15,7 @@ from project.models.db.division import (
     IndividualsPlayerMembership,
     PlayerMatchAssignment,
     PlayerMatchDirectoryEntry,
+    TournamentDivisionScoreOverview,
 )
 from project.models.db.player import Player, PlayerInDivision
 from project.models.db.schedule_timetable import TournamentScheduleBody
@@ -78,6 +79,10 @@ class DivisionsResponse(DataResponse[list[Division]]):
 
 
 class ScoreOverviewResponse(DataResponse[list[DivisionScoreOverview]]):
+    pass
+
+
+class TournamentScoreOverviewResponse(DataResponse[list[TournamentDivisionScoreOverview]]):
     pass
 
 

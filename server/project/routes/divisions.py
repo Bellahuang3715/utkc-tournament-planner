@@ -29,8 +29,8 @@ from project.routes.models import (
     DivisionsResponse,
     DivisionTeamsResponse,
     IndividualsMembershipsResponse,
-    ScoreOverviewResponse,
     SuccessResponse,
+    TournamentScoreOverviewResponse,
 )
 from project.sql.bracket_cells import (
     sql_division_is_locked,
@@ -116,13 +116,16 @@ async def _ensure_unique_division_identity(
 
 @router.get(
     "/tournaments/{tournament_id}/score-overview",
-    response_model=ScoreOverviewResponse,
+    response_model=TournamentScoreOverviewResponse,
+    response_model_exclude_unset=True,
 )
 async def get_tournament_score_overview(
     tournament_id: TournamentId,
     _: Tournament = Depends(require_tournament_score_access),
-) -> ScoreOverviewResponse:
-    return ScoreOverviewResponse(data=await sql_get_score_overview(tournament_id))
+) -> TournamentScoreOverviewResponse:
+    return TournamentScoreOverviewResponse(
+        data=await sql_get_score_overview(tournament_id, include_groups=True)
+    )
 
 
 @router.get("/tournaments/{tournament_id}/divisions", response_model=DivisionsResponse)

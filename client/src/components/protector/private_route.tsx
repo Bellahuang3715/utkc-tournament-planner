@@ -11,9 +11,9 @@ const PrivateRoute: React.FC<{ children: React.ReactNode }> = ({ children }) => 
   const router = useRouter();
 
   const isScorekeeperPath =
-    /\/tournaments\/\[id\]\/(scores|schedule|profile)/.test(router.pathname) ||
+    /\/tournaments\/\[id\]\/(scores|schedule|guide)/.test(router.pathname) ||
     (typeof router.asPath === "string" &&
-      /\/tournaments\/\d+\/(scores|schedule|profile)(\/|$)/.test(router.asPath));
+      /\/tournaments\/\d+\/(scores|schedule|guide)(\/|$)/.test(router.asPath));
 
   const scorekeeperAllowed =
     isScorekeeperPath && hasScorekeeperTokenForPath(router.asPath);

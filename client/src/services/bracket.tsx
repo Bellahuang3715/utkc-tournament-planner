@@ -380,6 +380,22 @@ export async function putDivisionBracketCells(
   }
 }
 
+export async function putBracketCells(
+  bracket_id: number,
+  cells: {
+    slot_idx: number;
+    player_id: number | null;
+    score: string;
+  }[],
+) {
+  try {
+    const axios = await createAxios();
+    return await axios.put(`brackets/${bracket_id}/cells`, { cells });
+  } catch (err: any) {
+    return handleRequestError(err);
+  }
+}
+
 export async function fetchDivisionTeamBracketCells(division_id: number) {
   const axios = await createAxios();
   return axios.get(`divisions/${division_id}/team-bracket-cells`);
@@ -400,6 +416,21 @@ export async function putDivisionTeamBracketCells(
     return await axios.put(`divisions/${division_id}/team-bracket-cells`, {
       brackets,
     });
+  } catch (err: any) {
+    return handleRequestError(err);
+  }
+}
+
+export async function putTeamBracketCells(
+  bracket_id: number,
+  cells: {
+    slot_idx: number;
+    team_id: number | null;
+  }[],
+) {
+  try {
+    const axios = await createAxios();
+    return await axios.put(`brackets/${bracket_id}/team-cells`, { cells });
   } catch (err: any) {
     return handleRequestError(err);
   }

@@ -3,7 +3,7 @@ import type Axios from 'axios';
 import { AxiosError, AxiosInstance, AxiosResponse } from 'axios';
 import useSWR, { SWRResponse } from 'swr';
 
-import type { ScoreOverviewResponse } from '../openapi/types.gen';
+import type { ScoreOverviewResponse, TournamentScoreOverviewResponse } from '../openapi/types.gen';
 import {
   getEditSessionIdForRequests,
   getScorekeeperTokenForCurrentPath,
@@ -382,12 +382,13 @@ export function getTeamsLive(tournament_id: number | null): SWRResponse {
   });
 }
 
-export function getScoreOverview(tournament_id: number | null): SWRResponse {
-  return useSWR(
+export function getScoreOverview(tournament_id: number | null) {
+  return useSWR<TournamentScoreOverviewResponse, AxiosError>(
     tournament_id != null && Number.isFinite(tournament_id)
       ? `tournaments/${tournament_id}/score-overview`
       : null,
-    fetcher
+    fetcher,
+    { refreshInterval: 10_000 },
   );
 }
 
