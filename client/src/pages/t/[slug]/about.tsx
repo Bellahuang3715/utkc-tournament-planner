@@ -1,53 +1,61 @@
-import { Anchor, Stack, Text } from '@mantine/core';
+import { Anchor, Group, Stack, Text } from '@mantine/core';
 import Link from 'next/link';
 import { serverSideTranslations } from 'next-i18next/pages/serverSideTranslations';
 
 import ParticipantTournamentLayout from '../../../components/participant/ParticipantTournamentLayout';
-import { ParticipantPageTitle } from '../../../components/participant/ParticipantUi';
+import {
+  ParticipantPageTitle,
+  participantUiClasses as classes,
+} from '../../../components/participant/ParticipantUi';
 import { GITHUB_ISSUES_URL } from '../../../components/marketing/fixtures';
 
 export default function ParticipantAboutPage() {
   return (
     <ParticipantTournamentLayout>
-      <Stack gap="md" maw={520}>
+      <Stack gap="md" maw="42rem">
         <ParticipantPageTitle
           title="About KenManage"
           subtitle="The software behind this participant site."
         />
 
-        <Stack gap="sm">
-          <Text size="sm" lh={1.55}>
+        <Stack gap="xs" className={classes.cardSurface}>
+          <Text className={classes.bodyText}>
             KenManage is free software for running kendo tournaments end to end — roster, brackets,
             court schedule, scorekeeping, and the public board you are using now.
           </Text>
-          <Text size="sm" c="dimmed" lh={1.55}>
+          <Text className={classes.sectionCardDesc}>
             It started with the University of Toronto Kendo Club&apos;s annual tournament: a day
             with hundreds of participants, many courts, and little room for spreadsheet mistakes.
             Licensed under AGPL-3.0.
           </Text>
-          <Text size="sm" c="dimmed">
-            <Anchor component={Link} href="/" size="sm">
+          <Group gap="md">
+            <Anchor component={Link} href="/" className={classes.contentLink}>
               Product site
             </Anchor>
-            {' · '}
-            <Anchor component={Link} href="/license" size="sm">
+            <Anchor component={Link} href="/license" className={classes.contentLink}>
               License
             </Anchor>
-          </Text>
+          </Group>
         </Stack>
 
         <Stack
+          component="section"
           gap={6}
           pt="md"
-          style={{ borderTop: '1px solid var(--mantine-color-default-border)' }}
+          style={{ borderTop: '1px solid var(--tournament-card-border)' }}
         >
-          <Text fw={650} size="sm">
+          <Text component="h3" className={classes.sectionCardLabel}>
             Something wrong?
           </Text>
-          <Text size="sm" c="dimmed" lh={1.45}>
+          <Text className={classes.sectionCardDesc}>
             If a page looks broken, a match is missing, or something is unclear, please report it.
           </Text>
-          <Anchor href={GITHUB_ISSUES_URL} target="_blank" rel="noopener noreferrer" size="sm">
+          <Anchor
+            href={GITHUB_ISSUES_URL}
+            target="_blank"
+            rel="noopener noreferrer"
+            className={classes.contentLink}
+          >
             Report a bug on GitHub
           </Anchor>
         </Stack>

@@ -3,6 +3,7 @@ import { IconChevronDown } from '@tabler/icons-react';
 import Link from 'next/link';
 import { serverSideTranslations } from 'next-i18next/pages/serverSideTranslations';
 
+import viewClasses from '../../../components/layout/tournament_view.module.css';
 import ParticipantTournamentLayout, {
   useParticipantTournamentSlug,
 } from '../../../components/participant/ParticipantTournamentLayout';
@@ -29,11 +30,17 @@ function DivisionResultsCard({ division }: { division: ResultsDivision }) {
   const ready = Boolean(placements?.length);
   const heading = (
     <>
-      <Text className={classes.sectionCardLabel} component="span">
+      <Text className={classes.sectionCardLabel} component="span" style={{ flex: 1, minWidth: 0 }}>
         {division.name}
       </Text>
       <Group gap={4} wrap="nowrap">
-        <Badge size="xs" variant="light" color={ready ? 'teal' : 'gray'}>
+        <Badge
+          size="sm"
+          variant="light"
+          color={ready ? 'teal' : 'gray'}
+          className={viewClasses.statusBadge}
+          data-status={ready ? 'completed' : 'not_started'}
+        >
           {ready ? 'Results ready' : 'Results not out yet'}
         </Badge>
         {ready && <IconChevronDown aria-hidden size={14} />}
@@ -44,7 +51,7 @@ function DivisionResultsCard({ division }: { division: ResultsDivision }) {
   if (!placements?.length) {
     return (
       <article className={classes.linkCard}>
-        <Group justify="space-between" gap="xs">
+        <Group justify="space-between" gap="xs" wrap="nowrap" align="flex-start">
           {heading}
         </Group>
       </article>
@@ -53,7 +60,14 @@ function DivisionResultsCard({ division }: { division: ResultsDivision }) {
 
   return (
     <details className={classes.linkCard}>
-      <Group component="summary" className={classes.resultsSummary} justify="space-between" gap="xs">
+      <Group
+        component="summary"
+        className={classes.resultsSummary}
+        justify="space-between"
+        gap="xs"
+        wrap="nowrap"
+        align="flex-start"
+      >
         {heading}
       </Group>
       <ol className={classes.resultsPlacements}>
@@ -79,7 +93,7 @@ export default function ParticipantResultsPage() {
 
   return (
     <ParticipantTournamentLayout>
-      <Stack gap="sm">
+      <Stack gap="md">
         <ParticipantPageTitle
           title="Results"
           subtitle="Final placements for each division."
@@ -96,7 +110,11 @@ export default function ParticipantResultsPage() {
           <ErrorAlert title="Results unavailable" message="Could not load divisions. Please try again." />
         )}
         {divisions?.length === 0 && <ParticipantEmpty>No divisions published yet.</ParticipantEmpty>}
-        {divisions?.map((division) => <DivisionResultsCard key={division.id} division={division} />)}
+        {divisions && divisions.length > 0 && (
+          <div className={viewClasses.cardGrid}>
+            {divisions.map((division) => <DivisionResultsCard key={division.id} division={division} />)}
+          </div>
+        )}
       </Stack>
     </ParticipantTournamentLayout>
   );

@@ -1,7 +1,8 @@
-import { SimpleGrid, Stack } from '@mantine/core';
+import { Stack } from '@mantine/core';
 import { serverSideTranslations } from 'next-i18next/pages/serverSideTranslations';
 import { useMemo, useState } from 'react';
 
+import viewClasses from '../../../components/layout/tournament_view.module.css';
 import ParticipantTournamentLayout, {
   useParticipantTournamentSlug,
 } from '../../../components/participant/ParticipantTournamentLayout';
@@ -27,21 +28,19 @@ type MatchDirectoryEntry = {
   division_name: string | null;
   bracket_id: number | null;
   bracket_index: number | null;
-  bracket_title: string | null;
   court_id: number | null;
 };
 
 function MatchResultCard({ entry, groupTime }: { entry: MatchDirectoryEntry; groupTime?: string }) {
-  const group = entry.division_name
-    ? entry.bracket_title?.trim() ||
-      (entry.bracket_index != null ? `Group ${entry.bracket_index}` : null)
-    : null;
+  const divisionLabel = entry.division_name && entry.bracket_index != null
+    ? `${entry.division_name}-${entry.bracket_index}`
+    : entry.division_name || 'Unassigned';
 
   return (
     <article className={uiClasses.resultCard}>
       <div className={uiClasses.resultHeader}>
         <div>
-          <h2 className={uiClasses.resultName}>{entry.name}</h2>
+          <h3 className={uiClasses.resultName}>{entry.name}</h3>
           {entry.club && <p className={uiClasses.resultClub}>{entry.club}</p>}
         </div>
         {entry.code && <span className={uiClasses.playerCode}>{entry.code}</span>}
@@ -50,21 +49,18 @@ function MatchResultCard({ entry, groupTime }: { entry: MatchDirectoryEntry; gro
       <dl className={uiClasses.resultDetails}>
         <div>
           <dt>Division</dt>
-          <dd>
-            {entry.division_name || 'Unassigned'}
-            {group && <span className={uiClasses.resultGroup}>{` · ${group}`}</span>}
-          </dd>
+          <dd>{divisionLabel}</dd>
         </div>
+        {groupTime && (
+          <div>
+            <dt>Group time</dt>
+            <dd>{groupTime}</dd>
+          </div>
+        )}
         {entry.court_id != null && (
           <div>
             <dt>Court</dt>
             <dd>{entry.court_id}</dd>
-          </div>
-        )}
-        {groupTime && (
-          <div className={uiClasses.resultTime}>
-            <dt>Group time</dt>
-            <dd>{groupTime}</dd>
           </div>
         )}
       </dl>
@@ -119,9 +115,10 @@ export default function ParticipantFindMatchesPage() {
       <Stack gap="md">
         <ParticipantPageTitle
           title="Find matches"
-          subtitle="Search by name/club/player code to find your matches."
+          subtitle="Search to find your matches."
         />
         <ParticipantSearchInput
+          label="Search matches"
           value={query}
           onChange={setQuery}
           placeholder="Name, club, or code (e.g. A12)"
@@ -134,7 +131,7 @@ export default function ParticipantFindMatchesPage() {
         )}
 
         {hits.length > 0 && (
-          <SimpleGrid cols={{ base: 1, md: 2 }} spacing="sm">
+          <div className={viewClasses.cardGrid}>
             {hits.map((entry) => (
               <MatchResultCard
                 key={`${entry.player_id}-${entry.division_id ?? 'none'}-${entry.bracket_id ?? 'none'}`}
@@ -142,7 +139,7 @@ export default function ParticipantFindMatchesPage() {
                 groupTime={entry.bracket_id == null ? undefined : groupTimes.get(entry.bracket_id)}
               />
             ))}
-          </SimpleGrid>
+          </div>
         )}
       </Stack>
     </ParticipantTournamentLayout>

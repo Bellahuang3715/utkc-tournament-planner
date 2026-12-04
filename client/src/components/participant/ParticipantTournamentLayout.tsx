@@ -18,7 +18,7 @@ type NavItem = {
 
 const NAV: NavItem[] = [
   { href: '', label: 'Home', icon: IconHome },
-  { href: '/matches', label: 'Find matches', icon: IconSearch, mobileOnly: true },
+  { href: '/matches', label: 'Find Me', icon: IconSearch, mobileOnly: true },
   { href: '/schedule', label: 'Schedule', icon: IconCalendar },
   { href: '/brackets', label: 'Brackets', icon: IconList },
 ];

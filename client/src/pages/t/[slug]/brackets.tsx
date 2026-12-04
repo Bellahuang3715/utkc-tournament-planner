@@ -11,6 +11,7 @@ import {
   ParticipantLoading,
   ParticipantLinkCard,
   ParticipantPageTitle,
+  participantUiClasses,
 } from '../../../components/participant/ParticipantUi';
 import { responseIsValid } from '../../../components/utils/util';
 import { getPublicDivisions } from '../../../services/adapter';
@@ -26,10 +27,7 @@ export default function ParticipantBracketsPage() {
   return (
     <ParticipantTournamentLayout>
       <Stack gap="md">
-        <ParticipantPageTitle
-          title="Brackets"
-          subtitle="Seeding and groups. Scores stay on the Scores page."
-        />
+        <ParticipantPageTitle title="Brackets" subtitle="Groups and seeding by division." />
 
         {loadingDivisions && <ParticipantLoading />}
 
@@ -49,7 +47,12 @@ export default function ParticipantBracketsPage() {
                   description={d.description ?? 'View bracket seeding'}
                   accent={isTeams ? 'var(--mantine-color-teal-6)' : 'var(--mantine-color-indigo-6)'}
                   badge={
-                    <Badge color={isTeams ? 'teal' : 'indigo'} variant="light" size="sm">
+                    <Badge
+                      color={isTeams ? 'teal' : 'indigo'}
+                      variant="light"
+                      size="sm"
+                      className={participantUiClasses.divisionBadge}
+                    >
                       {isTeams ? 'Teams' : 'Individuals'}
                     </Badge>
                   }

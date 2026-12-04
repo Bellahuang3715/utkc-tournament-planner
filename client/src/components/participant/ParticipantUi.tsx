@@ -82,23 +82,26 @@ export function ParticipantLinkCard({
 }
 
 export function ParticipantSearchInput({
+  label,
   value,
   onChange,
   placeholder,
 }: {
+  label: string;
   value: string;
   onChange: (value: string) => void;
   placeholder: string;
 }) {
   return (
     <TextInput
-      size="xs"
+      aria-label={label}
+      size="sm"
       radius="md"
       placeholder={placeholder}
-      leftSection={<IconSearch size={13} />}
+      leftSection={<IconSearch size={16} />}
       value={value}
       onChange={(e) => onChange(e.currentTarget.value)}
-      classNames={{ input: classes.searchInput }}
+      classNames={{ root: classes.searchField, input: classes.searchInput }}
     />
   );
 }
@@ -132,8 +135,8 @@ export function ParticipantNotice({
       role="status"
       variant="light"
       color="blue"
-      radius="sm"
-      p="xs"
+      radius="md"
+      p="var(--tournament-card-padding)"
       icon={<IconInfoCircle size={16} stroke={1.75} aria-hidden />}
       title={title}
       classNames={{ title: classes.noticeTitle, message: classes.noticeText }}

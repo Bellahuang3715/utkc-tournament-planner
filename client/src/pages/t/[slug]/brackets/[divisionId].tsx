@@ -144,11 +144,11 @@ function BracketGroup({
       className={viewClasses.bracketPanel}
       style={{ borderInlineStartColor: accent }}
     >
-      <Text className={uiClasses.sectionCardLabel} mb="sm">
+      <Text component="h3" className={uiClasses.sectionCardLabel} mb="xs">
         {heading}
       </Text>
       {!sizeOk ? (
-        <Text size="sm" c="dimmed">
+        <Text className={uiClasses.sectionCardDesc}>
           Bracket size {bracket.num_players} is not supported for display.
         </Text>
       ) : (

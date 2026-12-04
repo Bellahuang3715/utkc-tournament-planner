@@ -1,4 +1,4 @@
-import { Anchor, SimpleGrid, Stack, Text } from '@mantine/core';
+import { Anchor, Stack, Text } from '@mantine/core';
 import {
   IconBug,
   IconCalendar,
@@ -13,6 +13,7 @@ import {
 import clsx from 'clsx';
 import { serverSideTranslations } from 'next-i18next/pages/serverSideTranslations';
 
+import viewClasses from '../../../components/layout/tournament_view.module.css';
 import { GITHUB_ISSUES_URL } from '../../../components/marketing/fixtures';
 import ParticipantTournamentLayout, {
   useParticipantTournamentSlug,
@@ -61,7 +62,7 @@ export default function ParticipantTournamentHomePage() {
             }
           />
 
-          <SimpleGrid cols={{ base: 1, xs: 2 }} spacing="xs">
+          <div className={viewClasses.cardGrid}>
             {SHORTCUTS.map((item) => {
               const Icon = item.icon;
               return (
@@ -82,7 +83,7 @@ export default function ParticipantTournamentHomePage() {
                 />
               );
             })}
-          </SimpleGrid>
+          </div>
         </Stack>
 
         <Text className={participantUiClasses.homeReport} component="p">

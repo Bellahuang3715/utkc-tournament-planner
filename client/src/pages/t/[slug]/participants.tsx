@@ -110,12 +110,13 @@ export default function ParticipantPlayersPage() {
 
   return (
     <ParticipantTournamentLayout>
-      <Stack gap="sm">
+      <Stack gap="md">
         <ParticipantPageTitle
           title="Players"
           subtitle="Everyone entered in this tournament, grouped by club."
         />
         <ParticipantSearchInput
+          label="Search players"
           value={query}
           onChange={(value) => {
             setQuery(value);
@@ -150,7 +151,7 @@ export default function ParticipantPlayersPage() {
               item: uiClasses.accordionItem,
             }}
             variant="separated"
-            radius="sm"
+            radius="md"
             multiple
             value={expandedClubs}
             onChange={(ids) => {

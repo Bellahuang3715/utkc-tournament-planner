@@ -1,20 +1,27 @@
 .searchInput {
   min-height: 2.75rem;
-  font-size: 1rem;
+  font-size: var(--tournament-detail-size);
+}
 
-  @media (min-width: $mantine-breakpoint-sm) {
-    font-size: var(--tournament-body-size);
-  }
+.searchField {
+  max-width: 34rem;
 }
 
 .linkCard,
-.resultCard {
+.cardSurface,
+.resultCard,
+.accordionItem {
   min-width: 0;
-  padding: var(--tournament-card-padding);
   border: 1px solid var(--tournament-card-border);
   border-radius: var(--tournament-card-radius);
   background: var(--mantine-color-body);
   overflow-wrap: anywhere;
+}
+
+.linkCard,
+.cardSurface,
+.resultCard {
+  padding: var(--tournament-card-padding);
 }
 
 .linkCard {
@@ -70,13 +77,25 @@ a.linkCard,
 }
 
 .resultsPlacements {
-  margin: 0.5rem 0 0;
-  padding: 0.5rem 0 0 1.5rem;
-  border-top: 1px solid var(--mantine-color-default-border);
+  margin: var(--mantine-spacing-xs) 0 0;
+  padding: var(--mantine-spacing-xs) 0 0 1.5rem;
+  border-top: 1px solid var(--tournament-card-border);
+  font-size: var(--tournament-body-size);
+  line-height: 1.45;
 
   & li + li {
     margin-top: 0.375rem;
   }
+}
+
+.bodyText,
+.contentLink {
+  font-size: var(--tournament-body-size);
+  line-height: 1.5;
+}
+
+.divisionBadge {
+  text-transform: none;
 }
 
 .sectionCardLabel,
@@ -117,16 +136,10 @@ a.linkCard,
 }
 
 .homePage {
-  max-width: 36rem;
-  margin-inline: auto;
+  max-width: 66rem;
 }
 
 .homeShortcut {
-  border-color: color-mix(in srgb, var(--mantine-color-default-border) 75%, transparent);
-  border-radius: var(--mantine-radius-md);
-  background: light-dark(var(--mantine-color-gray-0), var(--mantine-color-dark-6));
-  transition: background-color 120ms ease, border-color 120ms ease;
-
   & .shortcutIcon {
     display: grid;
     place-items: center;
@@ -142,18 +155,10 @@ a.linkCard,
     width: 1.125rem;
     height: 1.125rem;
   }
-
-  @media (hover: hover) {
-    &:hover {
-      border-color: var(--mantine-color-blue-outline);
-      background: var(--mantine-color-default-hover);
-    }
-  }
 }
 
 .homeFeatured {
-  padding: 0.85rem 0.95rem;
-  border-color: color-mix(in srgb, var(--mantine-color-blue-filled) 28%, var(--mantine-color-default-border));
+  border-color: color-mix(in srgb, var(--mantine-color-blue-filled) 28%, var(--tournament-card-border));
   background: light-dark(
     color-mix(in srgb, var(--mantine-color-blue-0) 70%, var(--mantine-color-body)),
     color-mix(in srgb, var(--mantine-color-blue-9) 28%, var(--mantine-color-dark-6))
@@ -172,12 +177,7 @@ a.linkCard,
   }
 
   & .sectionCardLabel {
-    font-size: var(--tournament-title-size);
     font-weight: 700;
-  }
-
-  & .sectionCardDesc {
-    margin-top: 0.1rem;
   }
 
   @media (hover: hover) {
@@ -197,9 +197,11 @@ a.linkCard,
 }
 
 .homeReport {
+  align-self: center;
+  width: min(100%, 36rem);
   margin: 0.25rem 0 0;
   padding-top: 0.75rem;
-  border-top: 1px solid var(--mantine-color-default-border);
+  border-top: 1px solid var(--tournament-card-border);
   text-align: center;
 }
 
@@ -221,19 +223,14 @@ a.linkCard,
 .resultCard {
   display: flex;
   flex-direction: column;
-  gap: 0.5rem;
+  gap: var(--mantine-spacing-xs);
 }
 
-.resultHeader,
-.resultDetails {
+.resultHeader {
   display: grid;
   grid-template-columns: minmax(0, 1fr) fit-content(40%);
   align-items: start;
   gap: 0.5rem;
-}
-
-.resultTime {
-  grid-column: 1 / -1;
 }
 
 .resultName {
@@ -248,26 +245,25 @@ a.linkCard,
   border-radius: var(--mantine-radius-md);
   padding: 0.125rem 0.375rem;
   background: var(--mantine-color-blue-light);
-  color: var(--mantine-color-blue-light-color);
+  color: light-dark(var(--mantine-color-blue-9), var(--mantine-color-blue-3));
   font-size: var(--tournament-label-size);
   font-weight: 700;
   line-height: 1.35;
 }
 
 .resultDetails {
-  margin: auto 0 0;
-  padding-top: 0.5rem;
-  border-top: 1px solid var(--mantine-color-default-border);
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
+  gap: 0.5rem;
+  margin: 0;
+  padding-top: var(--mantine-spacing-xs);
+  border-top: 1px solid var(--tournament-card-border);
   font-size: var(--tournament-detail-size);
   line-height: 1.4;
 
-  & dt,
-  & dd {
-    display: inline;
-  }
-
   & dt {
-    margin-inline-end: 0.375rem;
+    font-size: var(--tournament-label-size);
     color: var(--tournament-muted);
   }
 
@@ -275,11 +271,6 @@ a.linkCard,
     margin: 0;
     font-weight: 600;
   }
-}
-
-.resultGroup {
-  color: var(--tournament-muted);
-  font-weight: 400;
 }
 
 .noticeTitle {
@@ -297,7 +288,8 @@ a.linkCard,
 }
 
 .accordionControl {
-  padding: 0.55rem 0.65rem;
+  min-height: 2.75rem;
+  padding: var(--tournament-card-padding);
 }
 
 .accordionLabel {
@@ -306,15 +298,11 @@ a.linkCard,
 }
 
 .accordionPanel {
-  padding: 0 0.65rem 0.55rem;
+  padding: 0 var(--tournament-card-padding) var(--tournament-card-padding);
 }
 
 .accordionContent {
   padding: 0;
-}
-
-.accordionItem {
-  border-radius: var(--tournament-card-radius);
 }
 
 .clubHeader {
@@ -331,16 +319,16 @@ a.linkCard,
 
 .playerTable {
   width: 100%;
-  border-top: 1px solid var(--mantine-color-default-border);
+  border-top: 1px solid var(--tournament-card-border);
   border-collapse: collapse;
   table-layout: fixed;
-  font-size: var(--tournament-detail-size);
-  line-height: 1.35;
+  font-size: var(--tournament-body-size);
+  line-height: 1.45;
   overflow-wrap: anywhere;
 
   & th,
   & td {
-    padding: 0.375rem 0;
+    padding: 0.5rem 0;
     text-align: start;
     vertical-align: top;
   }
@@ -360,6 +348,10 @@ a.linkCard,
 
   & thead th:first-child {
     width: 50%;
+  }
+
+  & tbody tr {
+    border-top: 1px solid var(--tournament-card-border);
   }
 
   & .playerCode {
