@@ -1,7 +1,7 @@
 {
     "_meta": {
         "hash": {
-            "sha256": "faf9782ad8b2fe48910bf11f771e5bcca0ee240e4dabbf2039846a653ce73e1b"
+            "sha256": "86bc53ebb30bb50d4cf7aeaaa8de07a294a1ad29c144b21e6e3ea67f56ef96a0"
         },
         "pipfile-spec": 6,
         "requires": {
@@ -845,7 +845,7 @@
                 "sha256:f9c18c710877eb0207015c39cc5bb13d923072e3410fa21c0f8dbccd78ca4ef7",
                 "sha256:fe98363c62de07fa9ac1644432df4981eeefede15d14284b75dd365493b0a4dd"
             ],
-            "markers": "python_version >= '3.9' and python_full_version not in '3.9.0, 3.9.1'",
+            "markers": "python_version >= '3.9' and python_full_version != '3.9.0' and python_full_version != '3.9.1'",
             "version": "==51.0.1"
         },
         "databases": {
