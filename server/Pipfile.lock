@@ -1,7 +1,7 @@
 {
     "_meta": {
         "hash": {
-            "sha256": "86bc53ebb30bb50d4cf7aeaaa8de07a294a1ad29c144b21e6e3ea67f56ef96a0"
+            "sha256": "d64a2ad5364e665c75a02566ad4ab176a44f09b521ad38d000bc9be5e2f2dbf3"
         },
         "pipfile-spec": 6,
         "requires": {
@@ -2322,12 +2322,12 @@
         },
         "pydantic-settings": {
             "hashes": [
-                "sha256:26b1492e0a24755626ac5e6d715e9077ab7ad4fb5f19a8b7ed7011d52f36141c",
-                "sha256:7621c0cb5d90d1140d2f0ef557bdf03573aac7035948109adf2574770b77605a"
+                "sha256:4847e7bee4579e8cc3c74beb22e462807270811e6aaadb4d07271a481e9daa75",
+                "sha256:673acf91cd87e608bdebb9fe45796ba643714357299f9484642d5601b145b508"
             ],
             "index": "pypi",
-            "markers": "python_version >= '3.8'",
-            "version": "==2.1.0"
+            "markers": "python_version >= '3.11'",
+            "version": "==2.16.4"
         },
         "pyjwt": {
             "extras": [
