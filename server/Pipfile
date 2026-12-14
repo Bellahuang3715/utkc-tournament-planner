@@ -25,7 +25,7 @@ sentry-sdk = ">=3.1.0"
 sqlalchemy = "<3.0"
 sqlalchemy-stubs = ">=0.4"
 starlette = ">=1.9.0"
-uvicorn = ">=0.54.0"
+uvicorn = ">=0.56.0"
 firebase-admin = "*"
 psycopg = {extras = ["binary"], version = "*"}
 
