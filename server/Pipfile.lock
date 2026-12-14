@@ -1,7 +1,7 @@
 {
     "_meta": {
         "hash": {
-            "sha256": "9f0a4aae17cd8d210625fa79b61b4bc98c865c67bd24f9496b58bf03c102ffa8"
+            "sha256": "40e9817e655888d439684af04b016aac2fb08be3763645ef67afb985125c79a9"
         },
         "pipfile-spec": 6,
         "requires": {
@@ -1858,12 +1858,12 @@
         },
         "opentelemetry-api": {
             "hashes": [
-                "sha256:3b8b2769fffe5118a310c93639da9c02cbbcfde488866c721b0e7bc0d67a4ab5",
-                "sha256:7b9fcabfdfda5167446caa86641f085915fc1eb7ea9cbd23038c861f6a3c02bf"
+                "sha256:070965952c8c5c5fe4784b19c1a413aaa9d4f9e0651bc3cbac4aa8a74888acd9",
+                "sha256:d1250d198381c8e55dc42239e073a9c413cd4149281419971ab766f9e8e2e4b5"
             ],
             "index": "pypi",
             "markers": "python_version >= '3.10'",
-            "version": "==1.45.3"
+            "version": "==1.46.1"
         },
         "pathspec": {
             "hashes": [
