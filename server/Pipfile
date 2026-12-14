@@ -17,7 +17,7 @@ heliclockter = ">=3.0.1"
 # FastAPI 0.165 calls the logger arguments positionally, which OpenTelemetry 1.46 rejects.
 opentelemetry-api = "<1.46"
 pydantic = "<3.0.0"
-pydantic-settings = "2.1.0"
+pydantic-settings = "2.16.4"
 pyjwt = ">=2.15.1"
 python-dotenv = ">=1.2.4"
 python-multipart = ">=0.0.34"
