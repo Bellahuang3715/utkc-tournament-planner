@@ -13,6 +13,7 @@ import {
   ParticipantPageTitle,
   participantUiClasses,
 } from '../../../components/participant/ParticipantUi';
+import { ErrorAlert } from '../../../components/utils/error_alert';
 import { responseIsValid } from '../../../components/utils/util';
 import { getPublicDivisions } from '../../../services/adapter';
 
@@ -31,11 +32,18 @@ export default function ParticipantBracketsPage() {
 
         {loadingDivisions && <ParticipantLoading />}
 
-        {!loadingDivisions && divisions.length === 0 && (
+        {swrDivisions.error && (
+          <ErrorAlert
+            title="Brackets unavailable"
+            message="Could not load brackets. Please try again."
+          />
+        )}
+
+        {!loadingDivisions && !swrDivisions.error && divisions.length === 0 && (
           <ParticipantEmpty>No divisions published yet.</ParticipantEmpty>
         )}
 
-        {divisions.length > 0 && (
+        {!swrDivisions.error && divisions.length > 0 && (
           <div className={viewClasses.cardGrid}>
             {divisions.map((d: any) => {
               const isTeams = d.division_type === 'TEAMS';

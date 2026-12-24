@@ -143,7 +143,7 @@ class DivisionTeamsDetachBody(BaseModelORM):
 
 
 class PlayerMatchAssignment(BaseModelORM):
-    """One division/group placement for a participant (court TBD)."""
+    """One division/group placement for a participant."""
 
     division_id: DivisionId
     division_name: str
@@ -151,6 +151,7 @@ class PlayerMatchAssignment(BaseModelORM):
     bracket_index: int | None = None
     bracket_title: str | None = None
     court_id: int | None = None
+    court_name: str | None = None
 
 
 class PlayerMatchDirectoryEntry(BaseModelORM):
@@ -166,3 +167,17 @@ class PlayerMatchDirectoryEntry(BaseModelORM):
     bracket_index: int | None = None
     bracket_title: str | None = None
     court_id: int | None = None
+    court_name: str | None = None
+
+
+class DivisionPlacement(BaseModelORM):
+    place: int
+    name: str
+    club_name: str | None = None
+
+
+class DivisionResults(BaseModelORM):
+    id: DivisionId
+    name: str
+    division_type: DivisionType
+    placements: list[DivisionPlacement]

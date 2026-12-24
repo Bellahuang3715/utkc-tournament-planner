@@ -31,6 +31,7 @@ from project.routes.models import (
     DivisionTeamsResponse,
     IndividualsMembershipsResponse,
     SuccessResponse,
+    TournamentResultsResponse,
     TournamentScoreOverviewResponse,
 )
 from project.sql.bracket_cells import (
@@ -56,6 +57,8 @@ from project.sql.divisions import (
     sql_update_division,
     sql_update_division_description,
 )
+from project.sql.player_codes import sql_assign_missing_division_player_codes
+from project.sql.results import sql_get_tournament_results
 from project.sql.schedule_timetable import lock_schedule, update_division_blocks
 from project.sql.score_overview import sql_get_score_overview
 from project.utils.id_types import DivisionId, TournamentId
@@ -139,6 +142,14 @@ async def list_divisions_for_tournament(
 ) -> DivisionsResponse:
     items = await get_divisions_for_tournament(tournament_id)
     return DivisionsResponse(data=items)
+
+
+@router.get("/tournaments/{tournament_id}/results", response_model=TournamentResultsResponse)
+async def get_tournament_results(
+    tournament_id: TournamentId,
+    _: Tournament = Depends(require_tournament_score_access),
+) -> TournamentResultsResponse:
+    return TournamentResultsResponse(data=await sql_get_tournament_results(tournament_id))
 
 
 @router.get(
@@ -291,6 +302,13 @@ async def attach_players_to_division(
         await sql_attach_players_to_division(
             division_id, body.player_ids, body.bias_player_ids or []
         )
+        try:
+            await sql_assign_missing_division_player_codes(division_id, body.player_ids)
+        except asyncpg.exceptions.UniqueViolationError as exc:
+            raise HTTPException(
+                status_code=status.HTTP_409_CONFLICT,
+                detail="One or more player codes are already in use in this tournament (codes must be unique per tournament).",
+            ) from exc
     return SuccessResponse()
 
 

@@ -317,7 +317,7 @@ export type ClubCreateBody = {
     /**
      * Contact Email
      */
-    contact_email?: string | null;
+    contact_email: string | null;
     /**
      * Country
      */
@@ -329,7 +329,7 @@ export type ClubCreateBody = {
     /**
      * Representative
      */
-    representative?: string | null;
+    representative: string | null;
 };
 
 /**
@@ -350,7 +350,7 @@ export type ClubUpdateBody = {
     /**
      * Contact Email
      */
-    contact_email?: string | null;
+    contact_email: string | null;
     /**
      * Country
      */
@@ -362,7 +362,7 @@ export type ClubUpdateBody = {
     /**
      * Representative
      */
-    representative?: string | null;
+    representative: string | null;
 };
 
 /**
@@ -559,6 +559,10 @@ export type DivisionDescriptionBody = {
      * Description
      */
     description: string | null;
+    /**
+     * Name
+     */
+    name: string | null;
 };
 
 /**
@@ -602,6 +606,24 @@ export type DivisionLockStatus = {
      * Locked
      */
     locked: boolean;
+};
+
+/**
+ * DivisionPlacement
+ */
+export type DivisionPlacement = {
+    /**
+     * Club Name
+     */
+    club_name: string | null;
+    /**
+     * Name
+     */
+    name: string;
+    /**
+     * Place
+     */
+    place: number;
 };
 
 /**
@@ -669,6 +691,71 @@ export type DivisionPlayersResponse = {
  */
 export type DivisionResponse = {
     data: Division | null;
+};
+
+/**
+ * DivisionResults
+ */
+export type DivisionResults = {
+    division_type: DivisionType;
+    /**
+     * Id
+     */
+    id: number;
+    /**
+     * Name
+     */
+    name: string;
+    /**
+     * Placements
+     */
+    placements: Array<DivisionPlacement>;
+};
+
+/**
+ * DivisionScheduleUpdate
+ */
+export type DivisionScheduleUpdate = {
+    /**
+     * Durations
+     */
+    durations: {
+        [key: string]: number;
+    };
+    /**
+     * Placement Ids
+     */
+    placement_ids: Array<number>;
+    /**
+     * Push Later
+     */
+    push_later: boolean;
+};
+
+/**
+ * DivisionScoreGroups
+ */
+export type DivisionScoreGroups = {
+    division_type: DivisionType;
+    /**
+     * Groups
+     */
+    groups: Array<DivisionGroupScore>;
+    /**
+     * Id
+     */
+    id: number;
+    /**
+     * Name
+     */
+    name: string;
+};
+
+/**
+ * DivisionScoreGroupsResponse
+ */
+export type DivisionScoreGroupsResponse = {
+    data: DivisionScoreGroups;
 };
 
 /**
@@ -772,6 +859,10 @@ export type DivisionType = 'INDIVIDUALS' | 'TEAMS';
  * DivisionUpdateBody
  */
 export type DivisionUpdateBody = {
+    /**
+     * Description
+     */
+    description: string | null;
     division_type: DivisionType;
     /**
      * Duration Mins
@@ -789,6 +880,7 @@ export type DivisionUpdateBody = {
      * Prefix
      */
     prefix: string | null;
+    schedule_update: DivisionScheduleUpdate | null;
 };
 
 /**
@@ -1057,6 +1149,10 @@ export type PlayerBracketCell = {
      */
     club: string | null;
     /**
+     * Club Abbreviation
+     */
+    club_abbreviation: string | null;
+    /**
      * Code
      */
     code: string | null;
@@ -1172,7 +1268,7 @@ export type PlayerInDivision = {
 /**
  * PlayerMatchAssignment
  *
- * One division/group placement for a participant (court TBD).
+ * One division/group placement for a participant.
  */
 export type PlayerMatchAssignment = {
     /**
@@ -1191,6 +1287,10 @@ export type PlayerMatchAssignment = {
      * Court Id
      */
     court_id: number | null;
+    /**
+     * Court Name
+     */
+    court_name: string | null;
     /**
      * Division Id
      */
@@ -1242,6 +1342,10 @@ export type PlayerMatchDirectoryEntry = {
      */
     court_id: number | null;
     /**
+     * Court Name
+     */
+    court_name: string | null;
+    /**
      * Division Id
      */
     division_id: number | null;
@@ -1281,6 +1385,10 @@ export type PlayerSlot = {
      * Club
      */
     club: string | null;
+    /**
+     * Club Abbreviation
+     */
+    club_abbreviation: string | null;
     /**
      * Code
      */
@@ -2033,6 +2141,16 @@ export type TournamentPublicResponse = {
  */
 export type TournamentResponse = {
     data: Tournament;
+};
+
+/**
+ * TournamentResultsResponse
+ */
+export type TournamentResultsResponse = {
+    /**
+     * Data
+     */
+    data: Array<DivisionResults>;
 };
 
 /**
@@ -3357,12 +3475,51 @@ export type AttachTeamsToDivisionDivisionsDivisionIdTeamsPostResponses = {
 
 export type AttachTeamsToDivisionDivisionsDivisionIdTeamsPostResponse = AttachTeamsToDivisionDivisionsDivisionIdTeamsPostResponses[keyof AttachTeamsToDivisionDivisionsDivisionIdTeamsPostResponses];
 
+export type HealthHealthGetData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/health';
+};
+
+export type HealthHealthGetResponses = {
+    /**
+     * Response Health Health Get
+     *
+     * Successful Response
+     */
+    200: {
+        [key: string]: string;
+    };
+};
+
+export type HealthHealthGetResponse = HealthHealthGetResponses[keyof HealthHealthGetResponses];
+
 export type GetMetricsMetricsGetData = {
     body?: never;
+    headers?: {
+        /**
+         * Authorization
+         */
+        authorization?: string | null;
+        /**
+         * X-Metrics-Token
+         */
+        'x-metrics-token'?: string | null;
+    };
     path?: never;
     query?: never;
     url: '/metrics';
 };
+
+export type GetMetricsMetricsGetErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type GetMetricsMetricsGetError = GetMetricsMetricsGetErrors[keyof GetMetricsMetricsGetErrors];
 
 export type GetMetricsMetricsGetResponses = {
     /**
@@ -3744,6 +3901,45 @@ export type PublicDivisionPlayersPublicTournamentsEndpointNameDivisionsDivisionI
 
 export type PublicDivisionPlayersPublicTournamentsEndpointNameDivisionsDivisionIdPlayersGetResponse = PublicDivisionPlayersPublicTournamentsEndpointNameDivisionsDivisionIdPlayersGetResponses[keyof PublicDivisionPlayersPublicTournamentsEndpointNameDivisionsDivisionIdPlayersGetResponses];
 
+export type PublicDivisionScoreGroupsPublicTournamentsEndpointNameDivisionsDivisionIdScoreGroupsGetData = {
+    body?: never;
+    path: {
+        /**
+         * Endpoint Name
+         */
+        endpoint_name: string;
+        /**
+         * Division Id
+         */
+        division_id: number;
+    };
+    query?: {
+        /**
+         * Preview
+         */
+        preview?: string | null;
+    };
+    url: '/public/tournaments/{endpoint_name}/divisions/{division_id}/score-groups';
+};
+
+export type PublicDivisionScoreGroupsPublicTournamentsEndpointNameDivisionsDivisionIdScoreGroupsGetErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type PublicDivisionScoreGroupsPublicTournamentsEndpointNameDivisionsDivisionIdScoreGroupsGetError = PublicDivisionScoreGroupsPublicTournamentsEndpointNameDivisionsDivisionIdScoreGroupsGetErrors[keyof PublicDivisionScoreGroupsPublicTournamentsEndpointNameDivisionsDivisionIdScoreGroupsGetErrors];
+
+export type PublicDivisionScoreGroupsPublicTournamentsEndpointNameDivisionsDivisionIdScoreGroupsGetResponses = {
+    /**
+     * Successful Response
+     */
+    200: DivisionScoreGroupsResponse;
+};
+
+export type PublicDivisionScoreGroupsPublicTournamentsEndpointNameDivisionsDivisionIdScoreGroupsGetResponse = PublicDivisionScoreGroupsPublicTournamentsEndpointNameDivisionsDivisionIdScoreGroupsGetResponses[keyof PublicDivisionScoreGroupsPublicTournamentsEndpointNameDivisionsDivisionIdScoreGroupsGetResponses];
+
 export type PublicDivisionTeamBracketCellsPublicTournamentsEndpointNameDivisionsDivisionIdTeamBracketCellsGetData = {
     body?: never;
     path: {
@@ -3969,6 +4165,41 @@ export type PublicPlayerDivisionsPublicTournamentsEndpointNamePlayersPlayerIdDiv
 };
 
 export type PublicPlayerDivisionsPublicTournamentsEndpointNamePlayersPlayerIdDivisionsGetResponse = PublicPlayerDivisionsPublicTournamentsEndpointNamePlayersPlayerIdDivisionsGetResponses[keyof PublicPlayerDivisionsPublicTournamentsEndpointNamePlayersPlayerIdDivisionsGetResponses];
+
+export type PublicTournamentResultsPublicTournamentsEndpointNameResultsGetData = {
+    body?: never;
+    path: {
+        /**
+         * Endpoint Name
+         */
+        endpoint_name: string;
+    };
+    query?: {
+        /**
+         * Preview
+         */
+        preview?: string | null;
+    };
+    url: '/public/tournaments/{endpoint_name}/results';
+};
+
+export type PublicTournamentResultsPublicTournamentsEndpointNameResultsGetErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type PublicTournamentResultsPublicTournamentsEndpointNameResultsGetError = PublicTournamentResultsPublicTournamentsEndpointNameResultsGetErrors[keyof PublicTournamentResultsPublicTournamentsEndpointNameResultsGetErrors];
+
+export type PublicTournamentResultsPublicTournamentsEndpointNameResultsGetResponses = {
+    /**
+     * Successful Response
+     */
+    200: TournamentResultsResponse;
+};
+
+export type PublicTournamentResultsPublicTournamentsEndpointNameResultsGetResponse = PublicTournamentResultsPublicTournamentsEndpointNameResultsGetResponses[keyof PublicTournamentResultsPublicTournamentsEndpointNameResultsGetResponses];
 
 export type PublicGetScheduleTimetablePublicTournamentsEndpointNameScheduleTimetableGetData = {
     body?: never;
@@ -4710,6 +4941,36 @@ export type UpdatePlayerByIdTournamentsTournamentIdPlayersPlayerIdPutResponses =
 };
 
 export type UpdatePlayerByIdTournamentsTournamentIdPlayersPlayerIdPutResponse = UpdatePlayerByIdTournamentsTournamentIdPlayersPlayerIdPutResponses[keyof UpdatePlayerByIdTournamentsTournamentIdPlayersPlayerIdPutResponses];
+
+export type GetTournamentResultsTournamentsTournamentIdResultsGetData = {
+    body?: never;
+    path: {
+        /**
+         * Tournament Id
+         */
+        tournament_id: number;
+    };
+    query?: never;
+    url: '/tournaments/{tournament_id}/results';
+};
+
+export type GetTournamentResultsTournamentsTournamentIdResultsGetErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type GetTournamentResultsTournamentsTournamentIdResultsGetError = GetTournamentResultsTournamentsTournamentIdResultsGetErrors[keyof GetTournamentResultsTournamentsTournamentIdResultsGetErrors];
+
+export type GetTournamentResultsTournamentsTournamentIdResultsGetResponses = {
+    /**
+     * Successful Response
+     */
+    200: TournamentResultsResponse;
+};
+
+export type GetTournamentResultsTournamentsTournamentIdResultsGetResponse = GetTournamentResultsTournamentsTournamentIdResultsGetResponses[keyof GetTournamentResultsTournamentsTournamentIdResultsGetResponses];
 
 export type GetScheduleTimetableTournamentsTournamentIdScheduleTimetableGetData = {
     body?: never;

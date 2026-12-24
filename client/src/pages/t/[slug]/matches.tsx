@@ -14,6 +14,7 @@ import {
   formatParticipantClock,
 } from '../../../components/participant/ParticipantUi';
 import uiClasses from '../../../components/participant/participant_ui.module.css';
+import { ErrorAlert } from '../../../components/utils/error_alert';
 import { responseIsValid } from '../../../components/utils/util';
 import { getPublicMatchDirectory, getPublicScheduleTimetable } from '../../../services/adapter';
 import { parseScheduleTimetable } from '../../../services/schedule_timetable';
@@ -29,6 +30,7 @@ type MatchDirectoryEntry = {
   bracket_id: number | null;
   bracket_index: number | null;
   court_id: number | null;
+  court_name: string | null;
 };
 
 function MatchResultCard({ entry, groupTime }: { entry: MatchDirectoryEntry; groupTime?: string }) {
@@ -57,10 +59,10 @@ function MatchResultCard({ entry, groupTime }: { entry: MatchDirectoryEntry; gro
             <dd>{groupTime}</dd>
           </div>
         )}
-        {entry.court_id != null && (
+        {(entry.court_name || entry.court_id != null) && (
           <div>
             <dt>Court</dt>
-            <dd>{entry.court_id}</dd>
+            <dd>{entry.court_name || `Court ${entry.court_id}`}</dd>
           </div>
         )}
       </dl>
@@ -126,7 +128,14 @@ export default function ParticipantFindMatchesPage() {
 
         {loading && <ParticipantLoading />}
 
-        {!loading && q.length > 0 && hits.length === 0 && (
+        {swrDirectory.error && (
+          <ErrorAlert
+            title="Matches unavailable"
+            message="Could not load matches. Please try again."
+          />
+        )}
+
+        {!loading && !swrDirectory.error && q.length > 0 && hits.length === 0 && (
           <ParticipantEmpty>No players match “{query.trim()}”.</ParticipantEmpty>
         )}
 

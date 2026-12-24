@@ -103,6 +103,34 @@ async def test_attach_to_noprefix_allowed_across_noprefix_divisions(
         assert response == SUCCESS_RESPONSE
 
 
+async def test_attach_assigns_missing_player_codes(
+    startup_and_shutdown_uvicorn_server: None, auth_context: AuthContext
+) -> None:
+    async with (
+        inserted_division(
+            tournament_id=auth_context.tournament.id,
+            name="Coded Attach",
+            prefix="A",
+        ) as division,
+        inserted_player(_player_body(auth_context, DUMMY_PLAYER1)) as player_a,
+        inserted_player(_player_body(auth_context, DUMMY_PLAYER2)) as player_b,
+    ):
+        response = await send_request(
+            HTTPMethod.POST,
+            f"divisions/{division.id}/players",
+            json={"player_ids": [player_a.id, player_b.id]},
+            headers=auth_context.headers,
+        )
+        assert response == SUCCESS_RESPONSE
+
+        listed = await send_auth_request(
+            HTTPMethod.GET, f"divisions/{division.id}/players", auth_context
+        )
+        codes = {row["id"]: row["code"] for row in listed["players"]}
+        assert codes[player_a.id] == "A01"
+        assert codes[player_b.id] == "A02"
+
+
 async def test_attach_mix_coded_and_uncoded_blocked(
     startup_and_shutdown_uvicorn_server: None, auth_context: AuthContext
 ) -> None:

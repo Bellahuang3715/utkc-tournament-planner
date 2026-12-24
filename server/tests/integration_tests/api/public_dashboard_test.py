@@ -1,8 +1,15 @@
 from project.database import database
 from project.models.db.division import DivisionType
 from project.models.db.team import TeamInsertable
-from project.schema import brackets, player_bracket_cells, players_x_brackets, team_bracket_cells
+from project.schema import (
+    brackets,
+    player_bracket_cells,
+    players_x_brackets,
+    schedule_timeblocks,
+    team_bracket_cells,
+)
 from project.utils.dummy_records import (
+    DUMMY_COURT1,
     DUMMY_MOCK_TIME,
     DUMMY_PLAYER1,
     DUMMY_PLAYER2,
@@ -20,6 +27,7 @@ from tests.integration_tests.api.shared import (
 from tests.integration_tests.models import AuthContext
 from tests.integration_tests.sql import (
     attach_player_to_division,
+    inserted_court,
     inserted_division,
     inserted_player,
     inserted_team,
@@ -415,8 +423,60 @@ async def test_public_match_directory_readable_without_auth(
                 "bracket_index": 1,
                 "bracket_title": None,
                 "court_id": None,
+                "court_name": None,
             }
         ]
+
+
+async def test_public_match_directory_includes_scheduled_court_name(
+    startup_and_shutdown_uvicorn_server: None, auth_context: AuthContext
+) -> None:
+    endpoint = auth_context.tournament.dashboard_endpoint
+    assert endpoint
+
+    async with (
+        inserted_division(
+            tournament_id=auth_context.tournament.id,
+            name="Court Div",
+            prefix=None,
+        ) as division,
+        inserted_player(_player(auth_context, DUMMY_PLAYER1)) as player,
+        inserted_court(
+            DUMMY_COURT1.model_copy(update={"tournament_id": auth_context.tournament.id})
+        ) as court,
+    ):
+        await attach_player_to_division(player.id, division.id)
+        group = await database.execute(
+            brackets.insert().values(division_id=division.id, index=1, num_players=2)
+        )
+        await database.execute(
+            players_x_brackets.insert().values(player_id=player.id, bracket_id=group, bracket_idx=0)
+        )
+        await database.execute(
+            schedule_timeblocks.insert().values(
+                tournament_id=auth_context.tournament.id,
+                court_id=court.id,
+                start_time=DUMMY_MOCK_TIME,
+                duration_mins=30,
+                kind="division",
+                label="Court Div-1",
+                division_id=division.id,
+                bracket_id=group,
+            )
+        )
+
+        response = await send_request(
+            HTTPMethod.GET,
+            f"public/tournaments/{endpoint}/match-directory",
+        )
+        rows = [
+            row
+            for row in response["data"]
+            if row["player_id"] == player.id and row["division_id"] == division.id
+        ]
+        assert len(rows) == 1
+        assert rows[0]["court_id"] == court.id
+        assert rows[0]["court_name"] == court.name
 
 
 async def test_public_schedule_timetable_readable_without_auth(

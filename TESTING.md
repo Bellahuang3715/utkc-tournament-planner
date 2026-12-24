@@ -291,6 +291,10 @@ Automated in Vitest / pytest (see suites under `client/src/**/*.test.ts` and `se
 | Public brackets/cells/match-directory/schedule readable; mutate denied | Yes |
 | Players / courts / tournaments CRUD | Yes (revived Firebase-era suites) |
 | Player codes unique per tournament | Yes |
+| Attaching players to a prefixed division assigns missing codes | Yes (`divisions_test`) |
+| Results derived from scored group / Finals brackets | Yes (`results_test`) |
+| Match directory includes scheduled court name | Yes (`public_dashboard_test`) |
+| `/health` checks database connectivity | Yes (`ping_test`) |
 | Court reorder | Yes |
 | Invalid / missing Firebase token; `/users/me` | Yes (`auth_smoke_test`) |
 | Outsider denied on another owner's tournament | Yes |
@@ -316,5 +320,5 @@ Run against local `create-dev-db` + app:
 2. **Uncoded individuals:** Generate brackets **without** prefix → code/ID slot blank on brackets → same player can be added to another no-prefix individuals division.
 3. **Teams:** Generate team brackets (no player-code prefix) succeeds; positions stay unique when specified.
 4. **Lock:** Enter a score in Scores → division locks → roster/seeding changes blocked → Unlock (clear scores) with confirm, then edits work again.
-5. **Public:** Open `/t/[slug]` brackets, scores, and participants without logging in.
+5. **Public:** Open `/t/[slug]` brackets, scores, participants, Find matches (court + group time), and Results without logging in. Follow [`docs/kenmanage-playtest.tex`](docs/kenmanage-playtest.tex) for the full organizer / scorekeeper / participant script.
 6. **Concurrent scorekeepers:** Second editor on the same group should see “someone else is editing” (HTTP 409). Covered by `edit_locks_test` / `scorekeeping_test`; still worth a quick manual check on the Scores UI.

@@ -52,6 +52,10 @@ async def lifespan(_: FastAPI) -> AsyncIterator[None]:
 
     if environment is Environment.PRODUCTION and not config.is_cors_enabled():
         logger.warning("It's advised to set the `CORS_ORIGINS` environment variable in production")
+    if environment is Environment.PRODUCTION and config.captcha_secret is None:
+        logger.warning("CAPTCHA_SECRET is unset; registration captcha checks will fail closed")
+    if environment is Environment.PRODUCTION and not (config.metrics_token or "").strip():
+        logger.warning("METRICS_TOKEN is unset; /metrics is hidden in production")
 
     yield
 
@@ -111,7 +115,7 @@ Tournaments, Divisions, Brackets, and the rest.
 
 app = FastAPI(
     title="KenManage API",
-    docs_url="/docs",
+    docs_url=None if environment is Environment.PRODUCTION else "/docs",
     redoc_url=None,
     version="1.0.0",
     lifespan=lifespan,
@@ -128,14 +132,13 @@ app = FastAPI(
     },
 )
 
-print("CORS ORIGINS:", config.cors_origins)
-print("CORS ORIGIN REGEX:", config.cors_origin_regex)
+logger.info("CORS origins: %s", config.cors_origins)
+logger.info("CORS origin regex: %s", config.cors_origin_regex)
 
 app.add_middleware(
     CORSMiddleware,
-    # allow_origins=config.cors_origins,
-    allow_origins=["*"],  # for dev only
-    allow_origin_regex=config.cors_origin_regex,
+    allow_origins=config.cors_allow_origins(),
+    allow_origin_regex=config.cors_origin_regex or None,
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
@@ -160,6 +163,7 @@ async def validation_exception_handler(request: Request, exc: HTTPException) -> 
 
 @app.exception_handler(Exception)
 async def generic_exception_handler(request: Request, exc: Exception) -> JSONResponse:
+    logger.exception("Unhandled error on %s %s", request.method, request.url.path)
     return JSONResponse({"detail": "Internal server error"}, status_code=500)
 
 

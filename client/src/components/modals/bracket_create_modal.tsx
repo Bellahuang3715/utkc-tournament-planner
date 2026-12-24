@@ -48,7 +48,6 @@ import {
   MIN_TEAM_BRACKET_SIZE,
   pickTeamBracketSizes,
 } from "../utils/seeding_teams";
-import { updatePlayerCodes } from "../../services/player";
 import {
   getDivisions,
   getIndividualsMemberships,
@@ -147,15 +146,6 @@ type BracketTableInstance<TRow extends RowWithId> = {
 
 interface GenerateBracketsButtonProps<TRow extends RowWithId> {
   table: BracketTableInstance<TRow>;
-}
-
-function makePlayerCodes(prefix: string, n: number): string[] {
-  const width = String(n).length; // 1..n digits
-  const pfx = prefix.trim();
-  return Array.from(
-    { length: n },
-    (_, i) => `${pfx}${String(i + 1).padStart(width, "0")}`,
-  );
 }
 
 /** e.g. [16, 16] → "16, 16"; [8, 8, 8, 8, 11, 11] → "8, 8, 8, 8, 11, 11" */
@@ -405,7 +395,7 @@ export function GenerateBracketsButton<TRow extends RowWithId>({
         selectedPlayerIds,
         biasIds,
       );
-      if (attachRes?.response?.status === 409 || attachRes?.isAxiosError) {
+      if (!attachRes || !requestSucceeded(attachRes)) {
         setFormWarning(
           getErrorDetail(attachRes) ??
             membershipConflictDetail(membershipConflicts),
@@ -414,20 +404,24 @@ export function GenerateBracketsButton<TRow extends RowWithId>({
       }
     }
 
-    // Auto-generate player codes whenever a prefix is provided.
-    if (prefix) {
-      const codes = makePlayerCodes(prefix, selectedPlayerIds.length);
-      await updatePlayerCodes(
-        Number(tournamentId),
-        selectedPlayerIds.map((id, i) => ({
-          player_id: Number(id),
-          code: codes[i],
-        })),
-      );
-    }
-
     const res = await fetchDivisionPlayers(divisionId);
     const apiPlayers = res?.data?.players ?? [];
+    if (prefix) {
+      const missingCodes = apiPlayers.filter(
+        (player: { id: number; code?: string | null }) =>
+          selectedPlayerIds.map(Number).includes(Number(player.id)) &&
+          !(player.code ?? "").trim(),
+      );
+      if (missingCodes.length > 0) {
+        setFormWarning(
+          t(
+            "player_codes_missing",
+            "Players were added, but player codes were not assigned. Please try again.",
+          ),
+        );
+        return;
+      }
+    }
 
     let chosenSizes: number[] | undefined;
     const orderOverride = form.values.bracketSizeOrder?.trim();

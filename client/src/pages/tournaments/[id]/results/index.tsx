@@ -11,40 +11,28 @@ import { serverSideTranslations } from 'next-i18next/pages/serverSideTranslation
 
 import { PageHeader } from '../../../../components/layout/page_header';
 import { EmptyRoster } from '../../../../components/no_content/empty_table_info';
-import { getTournamentIdFromRouter } from '../../../../components/utils/util';
+import RequestErrorAlert from '../../../../components/utils/error_alert';
+import {
+  getTournamentIdFromRouter,
+  responseIsValid,
+} from '../../../../components/utils/util';
+import { getTournamentResults } from '../../../../services/adapter';
 import TournamentLayout from '../../_tournament_layout';
 
 type Place = 1 | 2 | 3;
 
-type IndividualPlacer = {
-  place: Place;
-  playerName: string;
-  /** Full club name (not abbreviation). */
-  clubName: string;
+type Placement = {
+  place: number;
+  name: string;
+  club_name?: string | null;
 };
 
-type TeamPlacer = {
-  place: Place;
-  teamName: string;
-  clubName: string;
+type DivisionResults = {
+  id: number;
+  name: string;
+  division_type: 'INDIVIDUALS' | 'TEAMS';
+  placements: Placement[];
 };
-
-type DivisionResults =
-  | {
-      id: number;
-      name: string;
-      divisionType: 'INDIVIDUALS';
-      placers: IndividualPlacer[];
-    }
-  | {
-      id: number;
-      name: string;
-      divisionType: 'TEAMS';
-      placers: TeamPlacer[];
-    };
-
-/** Real placements will replace this once results are stored. */
-const DIVISION_RESULTS: DivisionResults[] = [];
 
 const PLACE_META: Record<
   Place,
@@ -54,6 +42,10 @@ const PLACE_META: Record<
   2: { label: '2nd', color: 'gray', medalColor: '#8a8a8a' },
   3: { label: '3rd', color: 'orange', medalColor: '#b87333' },
 };
+
+function asPlace(place: number): Place | null {
+  return place === 1 || place === 2 || place === 3 ? place : null;
+}
 
 function PlaceBadge({ place }: { place: Place }) {
   const meta = PLACE_META[place];
@@ -70,36 +62,25 @@ function PlaceBadge({ place }: { place: Place }) {
   );
 }
 
-function IndividualPlacerRow({ placer }: { placer: IndividualPlacer }) {
+function PlacerRow({ placer }: { placer: Placement }) {
+  const place = asPlace(placer.place);
   return (
     <Group justify="space-between" wrap="nowrap" gap="md">
       <Group gap="md" wrap="nowrap" style={{ flex: 1, minWidth: 0 }}>
-        <PlaceBadge place={placer.place} />
+        {place ? <PlaceBadge place={place} /> : (
+          <Badge size="lg" variant="light" color="gray" style={{ minWidth: 72 }}>
+            {placer.place}
+          </Badge>
+        )}
         <Stack gap={2} style={{ minWidth: 0 }}>
           <Text fw={600} truncate>
-            {placer.playerName}
+            {placer.name}
           </Text>
-          <Text size="sm" c="dimmed" truncate>
-            {placer.clubName}
-          </Text>
-        </Stack>
-      </Group>
-    </Group>
-  );
-}
-
-function TeamPlacerRow({ placer }: { placer: TeamPlacer }) {
-  return (
-    <Group justify="space-between" wrap="nowrap" gap="md">
-      <Group gap="md" wrap="nowrap" style={{ flex: 1, minWidth: 0 }}>
-        <PlaceBadge place={placer.place} />
-        <Stack gap={2} style={{ minWidth: 0 }}>
-          <Text fw={600} truncate>
-            {placer.teamName}
-          </Text>
-          <Text size="sm" c="dimmed" truncate>
-            {placer.clubName}
-          </Text>
+          {placer.club_name && (
+            <Text size="sm" c="dimmed" truncate>
+              {placer.club_name}
+            </Text>
+          )}
         </Stack>
       </Group>
     </Group>
@@ -108,40 +89,56 @@ function TeamPlacerRow({ placer }: { placer: TeamPlacer }) {
 
 function DivisionResultsCard({ division }: { division: DivisionResults }) {
   const { t } = useTranslation();
+  const ready = division.placements.length > 0;
 
   return (
     <Paper withBorder radius="md" p="md">
       <Group justify="space-between" mb="md" wrap="wrap" gap="xs">
         <Text fw={600}>{division.name}</Text>
-        <Badge variant="outline" color="blue">
-          {division.divisionType === 'INDIVIDUALS'
-            ? t('players_title', 'Players')
-            : t('teams_title', 'Teams')}
-        </Badge>
+        <Group gap="xs">
+          <Badge variant="outline" color="blue">
+            {division.division_type === 'INDIVIDUALS'
+              ? t('players_title', 'Players')
+              : t('teams_title', 'Teams')}
+          </Badge>
+          <Badge variant="light" color={ready ? 'teal' : 'gray'}>
+            {ready
+              ? t('results_ready', 'Results ready')
+              : t('results_not_out', 'Results not out yet')}
+          </Badge>
+        </Group>
       </Group>
 
-      <Stack gap="sm">
-        {division.divisionType === 'INDIVIDUALS'
-          ? division.placers.map((placer, idx) => (
-              <IndividualPlacerRow
-                key={`${placer.place}-${placer.playerName}-${idx}`}
-                placer={placer}
-              />
-            ))
-          : division.placers.map((placer, idx) => (
-              <TeamPlacerRow
-                key={`${placer.place}-${placer.teamName}-${idx}`}
-                placer={placer}
-              />
-            ))}
-      </Stack>
+      {ready ? (
+        <Stack gap="sm">
+          {division.placements.map((placer, idx) => (
+            <PlacerRow
+              key={`${placer.place}-${placer.name}-${idx}`}
+              placer={placer}
+            />
+          ))}
+        </Stack>
+      ) : (
+        <Text size="sm" c="dimmed">
+          {t(
+            'results_pending_division',
+            'Placements appear here after this division is fully scored.',
+          )}
+        </Text>
+      )}
     </Paper>
   );
 }
 
 export default function ResultsPage() {
   const { t } = useTranslation();
-  const { tournamentData } = getTournamentIdFromRouter();
+  const { id: tournamentId, tournamentData } = getTournamentIdFromRouter();
+  const tournamentIdValid = Number.isFinite(tournamentId);
+  const swrResults = getTournamentResults(tournamentIdValid ? tournamentData.id : null);
+  const divisions: DivisionResults[] | undefined = responseIsValid(swrResults)
+    ? swrResults.data.data
+    : undefined;
+  const anyReady = Boolean(divisions?.some((division) => division.placements.length > 0));
 
   return (
     <TournamentLayout tournament_id={tournamentData.id}>
@@ -154,7 +151,13 @@ export default function ResultsPage() {
           )}
         />
 
-        {DIVISION_RESULTS.length === 0 ? (
+        {swrResults.error && <RequestErrorAlert error={swrResults.error} />}
+
+        {!swrResults.error && (!tournamentIdValid || (!divisions && !swrResults.data)) && (
+          <Text c="dimmed">{t('loading', 'Loading…')}</Text>
+        )}
+
+        {divisions && (divisions.length === 0 || !anyReady) && (
           <EmptyRoster
             icon={<IconTrophy size={22} stroke={1.5} />}
             title={t('no_results_title', 'No results yet')}
@@ -163,9 +166,11 @@ export default function ResultsPage() {
               'Final placements show up here after divisions are scored.',
             )}
           />
-        ) : (
+        )}
+
+        {divisions && divisions.length > 0 && anyReady && (
           <Stack gap="md">
-            {DIVISION_RESULTS.map((division) => (
+            {divisions.map((division) => (
               <DivisionResultsCard key={division.id} division={division} />
             ))}
           </Stack>

@@ -16,17 +16,16 @@ import {
 } from '../../../components/participant/ParticipantUi';
 import { ErrorAlert } from '../../../components/utils/error_alert';
 import { responseIsValid } from '../../../components/utils/util';
-import { getPublicDivisions } from '../../../services/adapter';
+import { getPublicResults } from '../../../services/adapter';
 
 type ResultsDivision = {
   id: number;
   name: string;
-  // The public division list currently omits placements. Only published placements belong here.
-  published_results?: { place: number; name: string; club_name?: string | null }[] | null;
+  placements: { place: number; name: string; club_name?: string | null }[];
 };
 
 function DivisionResultsCard({ division }: { division: ResultsDivision }) {
-  const placements = division.published_results;
+  const placements = division.placements;
   const ready = Boolean(placements?.length);
   const heading = (
     <>
@@ -86,7 +85,7 @@ function DivisionResultsCard({ division }: { division: ResultsDivision }) {
 
 export default function ParticipantResultsPage() {
   const { slug, preview, previewQs } = useParticipantTournamentSlug();
-  const response = getPublicDivisions(slug || null, preview);
+  const response = getPublicResults(slug || null, preview);
   const divisions: ResultsDivision[] | undefined = responseIsValid(response)
     ? response.data.data
     : undefined;
@@ -107,7 +106,7 @@ export default function ParticipantResultsPage() {
         </ParticipantNotice>
         {!divisions && !response.error && <ParticipantLoading />}
         {!divisions && response.error && (
-          <ErrorAlert title="Results unavailable" message="Could not load divisions. Please try again." />
+          <ErrorAlert title="Results unavailable" message="Could not load results. Please try again." />
         )}
         {divisions?.length === 0 && <ParticipantEmpty>No divisions published yet.</ParticipantEmpty>}
         {divisions && divisions.length > 0 && (

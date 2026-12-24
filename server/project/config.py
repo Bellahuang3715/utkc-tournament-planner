@@ -40,9 +40,16 @@ class Config(BaseSettings):
     auto_run_migrations: bool = True
     pg_dsn: PostgresDsn = "postgresql://user:pass@localhost:5432/db"  # type: ignore[assignment]
     sentry_dsn: str | None = None
+    metrics_token: str | None = None
 
     def is_cors_enabled(self) -> bool:
         return self.cors_origins != "*"
+
+    def cors_allow_origins(self) -> list[str]:
+        raw = self.cors_origins.strip()
+        if raw == "*" or raw == "":
+            return ["*"]
+        return [origin.strip() for origin in raw.split(",") if origin.strip()]
 
 
 class CIConfig(Config):

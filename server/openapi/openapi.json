@@ -529,7 +529,9 @@
         "required": [
           "name",
           "abbreviation",
-          "country"
+          "country",
+          "representative",
+          "contact_email"
         ],
         "title": "ClubCreateBody",
         "type": "object"
@@ -594,7 +596,9 @@
         "required": [
           "name",
           "abbreviation",
-          "country"
+          "country",
+          "representative",
+          "contact_email"
         ],
         "title": "ClubUpdateBody",
         "type": "object"
@@ -898,9 +902,21 @@
               }
             ],
             "title": "Description"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
           }
         },
         "required": [
+          "name",
           "description"
         ],
         "title": "DivisionDescriptionBody",
@@ -974,6 +990,36 @@
           "locked"
         ],
         "title": "DivisionLockStatus",
+        "type": "object"
+      },
+      "DivisionPlacement": {
+        "properties": {
+          "club_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Club Name"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "place": {
+            "title": "Place",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "place",
+          "name",
+          "club_name"
+        ],
+        "title": "DivisionPlacement",
         "type": "object"
       },
       "DivisionPlayerBracketCellsItem": {
@@ -1094,6 +1140,109 @@
           "data"
         ],
         "title": "DivisionResponse",
+        "type": "object"
+      },
+      "DivisionResults": {
+        "properties": {
+          "division_type": {
+            "$ref": "#/components/schemas/DivisionType"
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "placements": {
+            "items": {
+              "$ref": "#/components/schemas/DivisionPlacement"
+            },
+            "title": "Placements",
+            "type": "array"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "division_type",
+          "placements"
+        ],
+        "title": "DivisionResults",
+        "type": "object"
+      },
+      "DivisionScheduleUpdate": {
+        "properties": {
+          "durations": {
+            "additionalProperties": {
+              "exclusiveMinimum": 0.0,
+              "type": "integer"
+            },
+            "title": "Durations",
+            "type": "object"
+          },
+          "placement_ids": {
+            "items": {
+              "type": "integer"
+            },
+            "title": "Placement Ids",
+            "type": "array"
+          },
+          "push_later": {
+            "default": false,
+            "title": "Push Later",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "placement_ids",
+          "durations",
+          "push_later"
+        ],
+        "title": "DivisionScheduleUpdate",
+        "type": "object"
+      },
+      "DivisionScoreGroups": {
+        "properties": {
+          "division_type": {
+            "$ref": "#/components/schemas/DivisionType"
+          },
+          "groups": {
+            "items": {
+              "$ref": "#/components/schemas/DivisionGroupScore"
+            },
+            "title": "Groups",
+            "type": "array"
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "division_type",
+          "groups"
+        ],
+        "title": "DivisionScoreGroups",
+        "type": "object"
+      },
+      "DivisionScoreGroupsResponse": {
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/DivisionScoreGroups"
+          }
+        },
+        "required": [
+          "data"
+        ],
+        "title": "DivisionScoreGroupsResponse",
         "type": "object"
       },
       "DivisionScoreOverview": {
@@ -1256,18 +1405,33 @@
       },
       "DivisionUpdateBody": {
         "properties": {
+          "description": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description"
+          },
           "division_type": {
             "$ref": "#/components/schemas/DivisionType"
           },
           "duration_mins": {
+            "minimum": 1.0,
             "title": "Duration Mins",
             "type": "integer"
           },
           "margin_mins": {
+            "minimum": 0.0,
             "title": "Margin Mins",
             "type": "integer"
           },
           "name": {
+            "minLength": 1,
+            "pattern": "\\S",
             "title": "Name",
             "type": "string"
           },
@@ -1281,13 +1445,25 @@
               }
             ],
             "title": "Prefix"
+          },
+          "schedule_update": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DivisionScheduleUpdate"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "required": [
           "name",
+          "description",
           "prefix",
           "duration_mins",
           "margin_mins",
+          "schedule_update",
           "division_type"
         ],
         "title": "DivisionUpdateBody",
@@ -1714,6 +1890,17 @@
             ],
             "title": "Club"
           },
+          "club_abbreviation": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Club Abbreviation"
+          },
           "code": {
             "anyOf": [
               {
@@ -1769,6 +1956,7 @@
           "score",
           "name",
           "club",
+          "club_abbreviation",
           "code"
         ],
         "title": "PlayerBracketCell",
@@ -1928,7 +2116,7 @@
         "type": "object"
       },
       "PlayerMatchAssignment": {
-        "description": "One division/group placement for a participant (court TBD).",
+        "description": "One division/group placement for a participant.",
         "properties": {
           "bracket_id": {
             "anyOf": [
@@ -1974,6 +2162,17 @@
             ],
             "title": "Court Id"
           },
+          "court_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Court Name"
+          },
           "division_id": {
             "title": "Division Id",
             "type": "integer"
@@ -1989,7 +2188,8 @@
           "bracket_id",
           "bracket_index",
           "bracket_title",
-          "court_id"
+          "court_id",
+          "court_name"
         ],
         "title": "PlayerMatchAssignment",
         "type": "object"
@@ -2079,6 +2279,17 @@
             ],
             "title": "Court Id"
           },
+          "court_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Court Name"
+          },
           "division_id": {
             "anyOf": [
               {
@@ -2120,7 +2331,8 @@
           "bracket_id",
           "bracket_index",
           "bracket_title",
-          "court_id"
+          "court_id",
+          "court_name"
         ],
         "title": "PlayerMatchDirectoryEntry",
         "type": "object"
@@ -2157,6 +2369,17 @@
               }
             ],
             "title": "Club"
+          },
+          "club_abbreviation": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Club Abbreviation"
           },
           "code": {
             "anyOf": [
@@ -2201,6 +2424,7 @@
           "bracket_idx",
           "name",
           "club",
+          "club_abbreviation",
           "code",
           "participant_number"
         ],
@@ -3491,6 +3715,22 @@
           "data"
         ],
         "title": "TournamentResponse",
+        "type": "object"
+      },
+      "TournamentResultsResponse": {
+        "properties": {
+          "data": {
+            "items": {
+              "$ref": "#/components/schemas/DivisionResults"
+            },
+            "title": "Data",
+            "type": "array"
+          }
+        },
+        "required": [
+          "data"
+        ],
+        "title": "TournamentResultsResponse",
         "type": "object"
       },
       "TournamentScheduleBody": {
@@ -5621,9 +5861,68 @@
         ]
       }
     },
+    "/health": {
+      "get": {
+        "operationId": "health_health_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": {
+                    "type": "string"
+                  },
+                  "title": "Response Health Health Get",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Readiness check",
+        "tags": [
+          "Internals"
+        ]
+      }
+    },
     "/metrics": {
       "get": {
         "operationId": "get_metrics_metrics_get",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          },
+          {
+            "in": "header",
+            "name": "x-metrics-token",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Metrics-Token"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "content": {
@@ -5634,6 +5933,16 @@
               }
             },
             "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
           }
         },
         "summary": "Get Metrics",
@@ -6260,6 +6569,73 @@
         ]
       }
     },
+    "/public/tournaments/{endpoint_name}/divisions/{division_id}/score-groups": {
+      "get": {
+        "operationId": "public_division_score_groups_public_tournaments__endpoint_name__divisions__division_id__score_groups_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "endpoint_name",
+            "required": true,
+            "schema": {
+              "title": "Endpoint Name",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "division_id",
+            "required": true,
+            "schema": {
+              "title": "Division Id",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "preview",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Preview"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DivisionScoreGroupsResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Public Division Score Groups",
+        "tags": [
+          "Participant dashboard"
+        ]
+      }
+    },
     "/public/tournaments/{endpoint_name}/divisions/{division_id}/team-bracket-cells": {
       "get": {
         "operationId": "public_division_team_bracket_cells_public_tournaments__endpoint_name__divisions__division_id__team_bracket_cells_get",
@@ -6639,6 +7015,64 @@
           }
         },
         "summary": "Public Player Divisions",
+        "tags": [
+          "Participant dashboard"
+        ]
+      }
+    },
+    "/public/tournaments/{endpoint_name}/results": {
+      "get": {
+        "operationId": "public_tournament_results_public_tournaments__endpoint_name__results_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "endpoint_name",
+            "required": true,
+            "schema": {
+              "title": "Endpoint Name",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "preview",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Preview"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TournamentResultsResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Public Tournament Results",
         "tags": [
           "Participant dashboard"
         ]
@@ -7806,6 +8240,48 @@
         "summary": "Update Player By Id",
         "tags": [
           "Players"
+        ]
+      }
+    },
+    "/tournaments/{tournament_id}/results": {
+      "get": {
+        "operationId": "get_tournament_results_tournaments__tournament_id__results_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "tournament_id",
+            "required": true,
+            "schema": {
+              "title": "Tournament Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TournamentResultsResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Tournament Results",
+        "tags": [
+          "Divisions"
         ]
       }
     },

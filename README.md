@@ -119,6 +119,10 @@ The following tools are required:
 
 The application should now be available at http://localhost:3000.
 
+### Production configuration
+
+Copy [`server/prod.env.example`](server/prod.env.example) to `server/prod.env` on the API host. Set a specific `CORS_ORIGINS` value for the frontend origin, a `CAPTCHA_SECRET`, and a `METRICS_TOKEN`. In production the API hides `/docs`, fails captcha checks closed when the secret is missing, rate-limits registration and scorekeeper redeem, and serves `/metrics` only when the metrics token matches. `GET /health` checks database connectivity.
+
 ### Optional: Seed development data
 
 To populate the local application database with dummy data:

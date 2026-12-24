@@ -952,11 +952,10 @@ blockMins = max(10, round(raw / 10) × 10)`}</code>
 
       <Callout tone="warn">
         <p>
-          <strong>Current feature limitations:</strong> The in-app Results
-          section is not yet a complete standings product. Don't rely on it as
-          the sole source for publishing final placements. Team bout-by-bout
-          scoring (Senpo, Jihou, Chuken, and other positions) is also not fully
-          implemented, so account for this when managing team results.
+          <strong>Current feature limitations:</strong> Team bout-by-bout
+          scoring (Senpo, Jihou, Chuken, and other positions) is not fully
+          implemented, so account for this when managing team results. Results
+          show 1st, 2nd, and 3rd from the scored group or Finals bracket.
         </p>
       </Callout>
 

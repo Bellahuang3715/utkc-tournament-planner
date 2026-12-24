@@ -228,6 +228,15 @@ export function getPublicDivisions(
   return useSWR(publicTournamentKey(endpoint, preview, 'divisions'), publicFetcher);
 }
 
+export function getPublicResults(
+  endpoint: string | null | undefined,
+  preview: string | null | undefined
+): SWRResponse {
+  return useSWR(publicTournamentKey(endpoint, preview, 'results'), publicFetcher, {
+    refreshInterval: 15_000,
+  });
+}
+
 export function getPublicScheduleTimetable(
   endpoint: string | null | undefined,
   preview: string | null | undefined
@@ -398,6 +407,16 @@ export function getDivisions(tournament_id: number | null): SWRResponse {
       ? `tournaments/${tournament_id}/divisions`
       : null,
     fetcher
+  );
+}
+
+export function getTournamentResults(tournament_id: number | null): SWRResponse {
+  return useSWR(
+    tournament_id != null && Number.isFinite(tournament_id)
+      ? `tournaments/${tournament_id}/results`
+      : null,
+    fetcher,
+    { refreshInterval: 10_000 },
   );
 }
 

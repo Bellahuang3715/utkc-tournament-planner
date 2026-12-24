@@ -25,6 +25,7 @@ from project.routes.models import (
     PublicDivisionBracketViewResponse,
     ScoreOverviewResponse,
     TeamBracketCellsResponse,
+    TournamentResultsResponse,
     TournamentScheduleResponse,
 )
 from project.sql.bracket_cells import (
@@ -47,6 +48,7 @@ from project.sql.divisions import (
     sql_get_teams_for_division,
 )
 from project.sql.players import get_public_players_in_tournament
+from project.sql.results import sql_get_tournament_results
 from project.sql.schedule_timetable import get_schedule_custom_blocks, get_schedule_placements
 from project.sql.score_overview import sql_get_division_group_scores, sql_get_score_overview
 from project.sql.tournaments import sql_get_tournament_by_endpoint_name
@@ -130,6 +132,17 @@ async def public_list_divisions(
 ) -> DivisionsResponse:
     tournament = await _resolve_public_tournament(endpoint_name, preview)
     return DivisionsResponse(data=await get_divisions_for_tournament(tournament.id))
+
+
+@router.get("/public/tournaments/{endpoint_name}/results", response_model=TournamentResultsResponse)
+async def public_tournament_results(
+    endpoint_name: str,
+    response: Response,
+    preview: str | None = None,
+) -> TournamentResultsResponse:
+    _cache_public_read(response, preview)
+    tournament = await _resolve_public_tournament(endpoint_name, preview)
+    return TournamentResultsResponse(data=await sql_get_tournament_results(tournament.id))
 
 
 @router.get(

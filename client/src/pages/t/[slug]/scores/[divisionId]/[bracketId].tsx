@@ -28,6 +28,7 @@ import {
 } from '../../../../../components/participant/scores_shared';
 import ScoreStatusBadge from '../../../../../components/scores/ScoreStatusBadge';
 import { DEFAULT_BOOKLET } from '../../../../../components/utils/brackets_editor/shared';
+import { ErrorAlert } from '../../../../../components/utils/error_alert';
 import { responseIsValid } from '../../../../../components/utils/util';
 import { BracketWithPlayers, BracketWithTeams } from '../../../../../interfaces/bracket';
 import {
@@ -102,6 +103,9 @@ export default function ParticipantScoresGroupPage() {
     selected != null &&
     ((isTeams && !swrTeamCells.data && !swrTeamCells.error) ||
       (!isTeams && !swrPlayerCells.data && !swrPlayerCells.error));
+  const viewErrorStatus = (swrView.error as { response?: { status?: number } } | undefined)
+    ?.response?.status;
+  const cellsError = isTeams ? swrTeamCells.error : swrPlayerCells.error;
 
   return (
     <ParticipantTournamentLayout>
@@ -112,7 +116,18 @@ export default function ParticipantScoresGroupPage() {
           <ParticipantEmpty>Invalid scores link.</ParticipantEmpty>
         )}
 
-        {!loadingDivisions && divisionId != null && !selected && (
+        {!loadingDivisions && swrView.error && viewErrorStatus !== 404 && (
+          <ErrorAlert
+            title="Scores unavailable"
+            message="Could not load scores. Please try again."
+          />
+        )}
+
+        {!loadingDivisions && divisionId != null && !selected && !swrView.error && (
+          <ParticipantEmpty>Division not found.</ParticipantEmpty>
+        )}
+
+        {!loadingDivisions && swrView.error && viewErrorStatus === 404 && (
           <ParticipantEmpty>Division not found.</ParticipantEmpty>
         )}
 
@@ -120,7 +135,14 @@ export default function ParticipantScoresGroupPage() {
           <>
             {loadingBracket && <ParticipantLoading />}
 
-            {!loadingBracket && !selectedBracket && (
+            {!loadingBracket && cellsError && (
+              <ErrorAlert
+                title="Scores unavailable"
+                message="Could not load scores. Please try again."
+              />
+            )}
+
+            {!loadingBracket && !cellsError && !selectedBracket && (
               <ParticipantEmpty>Group not found.</ParticipantEmpty>
             )}
 

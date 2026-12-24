@@ -18,6 +18,7 @@ import {
   parseRouteId,
 } from '../../../../components/participant/scores_shared';
 import ScoreStatusBadge from '../../../../components/scores/ScoreStatusBadge';
+import { ErrorAlert } from '../../../../components/utils/error_alert';
 import { responseIsValid } from '../../../../components/utils/util';
 import { getPublicDivisionScoreGroups } from '../../../../services/adapter';
 import {
@@ -45,6 +46,8 @@ export default function ParticipantScoresDivisionPage() {
   const isTeams = overview?.division_type === 'TEAMS';
 
   const loading = divisionId != null && !swrGroups.data && !swrGroups.error;
+  const errorStatus = (swrGroups.error as { response?: { status?: number } } | undefined)?.response
+    ?.status;
 
   return (
     <ParticipantTournamentLayout>
@@ -55,7 +58,14 @@ export default function ParticipantScoresDivisionPage() {
           <ParticipantEmpty>Invalid division.</ParticipantEmpty>
         )}
 
-        {!loading && swrGroups.error && (
+        {!loading && swrGroups.error && errorStatus !== 404 && (
+          <ErrorAlert
+            title="Scores unavailable"
+            message="Could not load scores. Please try again."
+          />
+        )}
+
+        {!loading && swrGroups.error && errorStatus === 404 && (
           <ParticipantEmpty>Division not found.</ParticipantEmpty>
         )}
 

@@ -12,6 +12,7 @@ import {
   ParticipantSearchInput,
   participantUiClasses as uiClasses,
 } from '../../../components/participant/ParticipantUi';
+import { ErrorAlert } from '../../../components/utils/error_alert';
 import { responseIsValid } from '../../../components/utils/util';
 import { Player } from '../../../interfaces/player';
 import { getPublicPlayers } from '../../../services/adapter';
@@ -133,7 +134,14 @@ export default function ParticipantPlayersPage() {
 
         {!swrPlayers.data && !swrPlayers.error && <ParticipantLoading />}
 
-        {swrPlayers.data && clubs.length === 0 && (
+        {swrPlayers.error && (
+          <ErrorAlert
+            title="Players unavailable"
+            message="Could not load players. Please try again."
+          />
+        )}
+
+        {!swrPlayers.error && swrPlayers.data && clubs.length === 0 && (
           <ParticipantEmpty>
             {players.length === 0
               ? 'No players published yet.'

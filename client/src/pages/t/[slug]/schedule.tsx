@@ -11,6 +11,7 @@ import {
   ParticipantPageTitle,
 } from '../../../components/participant/ParticipantUi';
 import CourtTimetable from '../../../components/schedule/CourtTimetable';
+import { ErrorAlert } from '../../../components/utils/error_alert';
 import { responseIsValid } from '../../../components/utils/util';
 import { Court } from '../../../interfaces/court';
 import type { SchedulePlacement, TimetableConfig } from '../../../interfaces/schedule_timetable';
@@ -98,6 +99,7 @@ export default function ParticipantSchedulePage() {
     (!swrSchedule.data && !swrSchedule.error) ||
     (!swrCourts.data && !swrCourts.error) ||
     (!swrTournament.data && !swrTournament.error);
+  const fetchError = Boolean(swrSchedule.error || swrCourts.error || swrTournament.error);
 
   const hasSchedule = courts.length > 0 && placements.length > 0;
 
@@ -111,11 +113,18 @@ export default function ParticipantSchedulePage() {
 
         {loading && <ParticipantLoading />}
 
-        {!loading && !hasSchedule && (
+        {!loading && fetchError && (
+          <ErrorAlert
+            title="Schedule unavailable"
+            message="Could not load the schedule. Please try again."
+          />
+        )}
+
+        {!loading && !fetchError && !hasSchedule && (
           <ParticipantEmpty>No schedule has been published yet.</ParticipantEmpty>
         )}
 
-        {!loading && hasSchedule && (
+        {!loading && !fetchError && hasSchedule && (
           <CourtTimetable
             readOnly
             compact

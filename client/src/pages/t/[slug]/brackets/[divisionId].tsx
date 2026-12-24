@@ -25,6 +25,7 @@ import {
 import uiClasses from '../../../../components/participant/participant_ui.module.css';
 import { groupLabel } from '../../../../components/participant/scores_shared';
 import { DEFAULT_BOOKLET } from '../../../../components/utils/brackets_editor/shared';
+import { ErrorAlert } from '../../../../components/utils/error_alert';
 import { responseIsValid } from '../../../../components/utils/util';
 import { BracketWithPlayers, BracketWithTeams } from '../../../../interfaces/bracket';
 import { getPublicDivisionBracketView } from '../../../../services/adapter';
@@ -67,6 +68,8 @@ export default function ParticipantDivisionBracketsPage() {
 
   const active = brackets.find((b: { id: number }) => b.id === activeId) ?? null;
   const loading = divisionId != null && !swrView.data && !swrView.error;
+  const errorStatus = (swrView.error as { response?: { status?: number } } | undefined)?.response
+    ?.status;
 
   return (
     <ParticipantTournamentLayout>
@@ -77,7 +80,14 @@ export default function ParticipantDivisionBracketsPage() {
           <ParticipantEmpty>Invalid division.</ParticipantEmpty>
         )}
 
-        {!loading && swrView.error && (
+        {!loading && swrView.error && errorStatus !== 404 && (
+          <ErrorAlert
+            title="Brackets unavailable"
+            message="Could not load this division. Please try again."
+          />
+        )}
+
+        {!loading && swrView.error && errorStatus === 404 && (
           <ParticipantEmpty>Division not found.</ParticipantEmpty>
         )}
 

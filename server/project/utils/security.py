@@ -1,7 +1,7 @@
 import aiohttp
 import bcrypt
 
-from project.config import config
+from project.config import Environment, config, environment
 
 
 def hash_password(password: str) -> str:
@@ -10,7 +10,8 @@ def hash_password(password: str) -> str:
 
 async def verify_captcha_token(captcha_token: str) -> bool:
     if config.captcha_secret is None:
-        return True
+        # Local/CI can skip captcha. Production must fail closed when unset.
+        return environment is not Environment.PRODUCTION
 
     payload = {"response": captcha_token, "secret": config.captcha_secret}
 

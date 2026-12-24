@@ -7,40 +7,11 @@ import {
 } from "@mantine/core";
 import { IconInfoCircle } from "@tabler/icons-react";
 import { useTranslation } from "next-i18next/pages";
-import { getErrorDetail } from "../../services/adapter";
-import { updatePlayerCodes } from "../../services/player";
-import { addPlayersToDivision } from "../../services/division";
+import { getErrorDetail, requestSucceeded } from "../../services/adapter";
+import { addPlayersToDivision, fetchDivisionPlayers } from "../../services/division";
 import type { Player } from "../../interfaces/player";
 import { WarningAlert } from "../utils/warning_alert";
 import ModalFooter from "./modal_footer";
-
-/** Get the numeric part of a division code (e.g. "E37" -> 37). */
-function codeNumber(code: string | null | undefined): number | null {
-  if (!code || typeof code !== "string") return null;
-  const m = code.match(/(\d+)$/);
-  return m ? parseInt(m[1], 10) : null;
-}
-
-/** Next code(s) for this division: continue from current max (e.g. E37 -> E38, E39, ...). */
-function nextDivisionCodes(
-  divisionPrefix: string | null | undefined,
-  currentDivisionPlayers: { code?: string | null }[],
-  count: number,
-): string[] {
-  const prefix = (divisionPrefix ?? "").trim();
-  if (!prefix) return [];
-  let maxNum = 0;
-  for (const p of currentDivisionPlayers) {
-    const n = codeNumber(p.code);
-    if (n != null && maxNum < n) maxNum = n;
-  }
-  const out: string[] = [];
-  for (let i = 0; i < count; i++) {
-    const num = maxNum + 1 + i;
-    out.push(prefix + String(num).padStart(2, "0"));
-  }
-  return out;
-}
 
 interface AddPlayersToDivisionModalProps {
   opened: boolean;
@@ -58,7 +29,6 @@ interface AddPlayersToDivisionModalProps {
 export default function AddPlayersToDivisionModal({
   opened,
   onClose,
-  tournamentId,
   divisionId,
   divisionPrefix,
   divisionPlayers,
@@ -90,27 +60,11 @@ export default function AddPlayersToDivisionModal({
     setAdding(true);
     setFormWarning(null);
     try {
-      if (hasPrefix) {
-        const codes = nextDivisionCodes(divisionPrefix, divisionPlayers, ids.length);
-        if (codes.length !== ids.length) {
-          setFormWarning(
-            t(
-              "add_players_code_error",
-              "Could not generate codes for this division.",
-            ),
-          );
-          return;
-        }
-        await updatePlayerCodes(
-          tournamentId,
-          ids.map((id, i) => ({ player_id: id, code: codes[i] })),
-        );
-      }
       const nextIds = [...divisionPlayers.map((p) => p.id), ...ids];
       const applied = await onChangeRosterAndBrackets(nextIds);
       if (!applied) return;
       const res = await addPlayersToDivision(divisionId, ids);
-      if (res?.response?.status === 409 || res?.isAxiosError) {
+      if (!res || !requestSucceeded(res)) {
         setFormWarning(
           getErrorDetail(res) ??
             t(
@@ -119,6 +73,24 @@ export default function AddPlayersToDivisionModal({
             ),
         );
         return;
+      }
+      if (hasPrefix) {
+        const listed = await fetchDivisionPlayers(divisionId);
+        const attached = listed?.data?.players ?? [];
+        const missingCodes = ids.filter((id) => {
+          const player = attached.find((row: { id: number; code?: string | null }) => row.id === id);
+          return !(player?.code ?? "").trim();
+        });
+        if (missingCodes.length > 0) {
+          setFormWarning(
+            t(
+              "add_players_code_error",
+              "Players were added, but player codes were not assigned. Please try again.",
+            ),
+          );
+          onSuccess();
+          return;
+        }
       }
       onSuccess();
       onClose();

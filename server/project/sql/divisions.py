@@ -254,7 +254,7 @@ async def sql_get_match_assignments_for_player(
     tournament_id: TournamentId,
     player_id: int,
 ) -> list[PlayerMatchAssignment]:
-    """Division + bracket/group for a player. Court assignment not wired yet."""
+    """Division + bracket/group for a player, including the scheduled court when set."""
     query = """
         SELECT
             d.id AS division_id,
@@ -262,7 +262,8 @@ async def sql_get_match_assignments_for_player(
             b.id AS bracket_id,
             b."index" AS bracket_index,
             b.title AS bracket_title,
-            NULL::bigint AS court_id
+            court.court_id,
+            court.court_name
         FROM divisions d
         JOIN players_x_divisions pxd
           ON pxd.division_id = d.id
@@ -278,6 +279,14 @@ async def sql_get_match_assignments_for_player(
             WHERE pxb.player_id = :player_id
               AND br.title IS DISTINCT FROM 'Finals'
         ) b ON b.division_id = d.id
+        LEFT JOIN LATERAL (
+            SELECT stb.court_id, c.name AS court_name
+            FROM schedule_timeblocks stb
+            LEFT JOIN courts c ON c.id = stb.court_id
+            WHERE stb.bracket_id = b.id
+            ORDER BY stb.start_time, stb.id
+            LIMIT 1
+        ) court ON TRUE
         WHERE d.tournament_id = :tournament_id
         ORDER BY d.name, d.id, b."index" NULLS LAST, b.id NULLS LAST
     """
@@ -291,7 +300,7 @@ async def sql_get_match_assignments_for_player(
 async def sql_get_match_directory_for_tournament(
     tournament_id: TournamentId,
 ) -> list[PlayerMatchDirectoryEntry]:
-    """All players with their division/group (one row per assignment; court TBD)."""
+    """All players with their division/group (one row per assignment)."""
     query = """
         SELECT
             p.id AS player_id,
@@ -303,7 +312,8 @@ async def sql_get_match_directory_for_tournament(
             b.id AS bracket_id,
             b."index" AS bracket_index,
             b.title AS bracket_title,
-            NULL::bigint AS court_id
+            court.court_id,
+            court.court_name
         FROM players p
         JOIN clubs c ON c.id = p.club_id
         LEFT JOIN players_x_divisions pxd ON pxd.player_id = p.id
@@ -325,6 +335,14 @@ async def sql_get_match_directory_for_tournament(
         ) b
           ON b.player_id = p.id
          AND b.division_id = d.id
+        LEFT JOIN LATERAL (
+            SELECT stb.court_id, ct.name AS court_name
+            FROM schedule_timeblocks stb
+            LEFT JOIN courts ct ON ct.id = stb.court_id
+            WHERE stb.bracket_id = b.id
+            ORDER BY stb.start_time, stb.id
+            LIMIT 1
+        ) court ON TRUE
         WHERE p.tournament_id = :tournament_id
         ORDER BY p.name, p.id, d.name NULLS LAST, b."index" NULLS LAST
     """

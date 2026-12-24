@@ -1,6 +1,6 @@
 from uuid import uuid4
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Request
 from heliclockter import datetime_utc
 from starlette import status
 
@@ -30,6 +30,7 @@ from project.sql.users import (
     update_user_password,
 )
 from project.utils.id_types import UserId
+from project.utils.rate_limit import enforce_rate_limit
 from project.utils.security import hash_password, verify_captcha_token
 from project.utils.types import assert_some
 
@@ -81,7 +82,8 @@ async def put_user_password(
 
 
 @router.post("/users/register", response_model=SuccessResponse)
-async def register_user(user_to_register: UserToRegister) -> SuccessResponse:
+async def register_user(request: Request, user_to_register: UserToRegister) -> SuccessResponse:
+    enforce_rate_limit(request, bucket="register", limit=10, window_seconds=60)
     if not config.allow_user_registration:
         raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Account creation is unavailable for now")
 
@@ -139,7 +141,10 @@ async def register_google_user(
 
 
 @router.post("/users/register_demo", response_model=SuccessResponse)
-async def register_demo_user(user_to_register: DemoUserToRegister) -> SuccessResponse:
+async def register_demo_user(
+    request: Request, user_to_register: DemoUserToRegister
+) -> SuccessResponse:
+    enforce_rate_limit(request, bucket="register_demo", limit=10, window_seconds=60)
     if not config.allow_demo_user_registration:
         raise HTTPException(
             status.HTTP_401_UNAUTHORIZED, "Demo account creation is unavailable for now"
