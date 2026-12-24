@@ -1,6 +1,7 @@
 import asyncpg
 from fastapi import APIRouter, Depends, HTTPException, status
 
+from project.database import database
 from project.models.db.division import (
     Division,
     DivisionCreateBody,
@@ -38,7 +39,9 @@ from project.sql.bracket_cells import (
 )
 from project.sql.divisions import (
     create_division,
+    division_has_members,
     get_divisions_for_tournament,
+    lock_division_prefix,
     sql_attach_players_to_division,
     sql_attach_teams_to_division,
     sql_delete_division,
@@ -53,6 +56,7 @@ from project.sql.divisions import (
     sql_update_division,
     sql_update_division_description,
 )
+from project.sql.schedule_timetable import lock_schedule, update_division_blocks
 from project.sql.score_overview import sql_get_score_overview
 from project.utils.id_types import DivisionId, TournamentId
 
@@ -189,7 +193,23 @@ async def update_division(
         exclude_division_id=division_id,
     )
     try:
-        updated = await sql_update_division(division_id, body)
+        async with database.transaction():
+            if body.schedule_update is not None:
+                await lock_schedule(division.tournament_id)
+            current_prefix = await lock_division_prefix(division_id)
+            if "prefix" not in body.model_fields_set:
+                body.prefix = current_prefix
+            if body.prefix != current_prefix and await division_has_members(division_id):
+                raise HTTPException(
+                    409, "The prefix is locked while this division has players or teams."
+                )
+            updated = await sql_update_division(division_id, body)
+            if updated is None:
+                raise HTTPException(404, "Division not found")
+            if body.schedule_update is not None:
+                await update_division_blocks(
+                    division.tournament_id, division_id, body.schedule_update
+                )
     except asyncpg.exceptions.UniqueViolationError as exc:
         constraint = (exc.as_dict() or {}).get("constraint_name") or ""
         detail = (
@@ -208,9 +228,19 @@ async def update_division(
 async def update_division_description(
     division_id: DivisionId,
     body: DivisionDescriptionBody,
-    _: Division = Depends(require_division_owner),
+    division: Division = Depends(require_division_owner),
 ) -> DivisionResponse:
-    updated = await sql_update_division_description(division_id, body.description)
+    name = body.name.strip() if body.name is not None else None
+    if name is not None and name != division.name:
+        if not name:
+            raise HTTPException(status_code=422, detail="Division name is required")
+        await _ensure_unique_division_identity(
+            division.tournament_id, name=name, prefix=None, exclude_division_id=division_id
+        )
+    try:
+        updated = await sql_update_division_description(division_id, body.description, name)
+    except asyncpg.exceptions.UniqueViolationError as exc:
+        raise HTTPException(status_code=409, detail=DUPLICATE_DIVISION_NAME_DETAIL) from exc
     if updated is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Division not found")
     return DivisionResponse(data=updated)
@@ -249,14 +279,18 @@ async def attach_players_to_division(
     body: DivisionPlayersAttachBody,
     _: Division = Depends(require_division_owner),
 ) -> SuccessResponse:
-    await sql_ensure_division_unlocked(division_id)
-    conflicts = await sql_find_individuals_attach_conflicts(division_id, body.player_ids)
-    if conflicts:
-        raise HTTPException(
-            status_code=status.HTTP_409_CONFLICT,
-            detail=_individuals_attach_conflict_detail(conflicts),
+    async with database.transaction():
+        await lock_division_prefix(division_id)
+        await sql_ensure_division_unlocked(division_id)
+        conflicts = await sql_find_individuals_attach_conflicts(division_id, body.player_ids)
+        if conflicts:
+            raise HTTPException(
+                status_code=status.HTTP_409_CONFLICT,
+                detail=_individuals_attach_conflict_detail(conflicts),
+            )
+        await sql_attach_players_to_division(
+            division_id, body.player_ids, body.bias_player_ids or []
         )
-    await sql_attach_players_to_division(division_id, body.player_ids, body.bias_player_ids or [])
     return SuccessResponse()
 
 

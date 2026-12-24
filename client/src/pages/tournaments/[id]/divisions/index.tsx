@@ -8,18 +8,16 @@ import {
   Center,
   Group,
   Loader,
-  Modal,
   SegmentedControl,
   Stack,
   Tabs,
   Text,
-  TextInput,
   Tooltip,
 } from "@mantine/core";
 import { useTranslation } from "next-i18next/pages";
 import { IconBrackets, IconDownload, IconPencil, IconTrash } from "@tabler/icons-react";
 
-import { editAction, removeIconAction } from "../../../../components/buttons/action_styles";
+import { editAction, editIconAction, removeIconAction } from "../../../../components/buttons/action_styles";
 import { PageHeader } from "../../../../components/layout/page_header";
 import { EmptyRoster } from "../../../../components/no_content/empty_table_info";
 import { serverSideTranslations } from "next-i18next/pages/serverSideTranslations";
@@ -31,12 +29,12 @@ import { getTournamentIdFromRouter } from "../../../../components/utils/util";
 // import BracketExportModal from "../../../../components/modals/bracket_export_modal";
 import DivisionPlayersTable from "../../../../components/tables/division_players";
 import DivisionTeamsTable from "../../../../components/tables/division_teams";
-import ModalFooter from "../../../../components/modals/modal_footer";
+import DivisionTimingModal from "../../../../components/modals/division_timing_modal";
 import type { Division } from "../../../../interfaces/division";
-import { getDivisions, getClubs, getDivisionLock, requestSucceeded } from "../../../../services/adapter";
+import { getDivisions, getClubs, getDivisionLock } from "../../../../services/adapter";
 import RequestErrorAlert from "../../../../components/utils/error_alert";
 import { WarningAlert } from "../../../../components/utils/warning_alert";
-import { deleteDivision, updateDivisionDescription } from "../../../../services/division";
+import { deleteDivision } from "../../../../services/division";
 import {
   BracketPairsSection,
   PosterGroupsSection,
@@ -125,10 +123,7 @@ export default function BracketsPage() {
 
   // control which accordion item is open (so we can know collapsed/expanded)
   const [openItem, setOpenItem] = useState<string | null>(null);
-  const [descriptionDivisionId, setDescriptionDivisionId] = useState<number | null>(null);
-  const [description, setDescription] = useState("");
-  const [savingDescription, setSavingDescription] = useState(false);
-
+  const [editingDivisionId, setEditingDivisionId] = useState<number | null>(null);
   const { id: tournamentId, tournamentData } = getTournamentIdFromRouter();
   const tournamentIdValid = Number.isFinite(tournamentId);
 
@@ -150,7 +145,7 @@ export default function BracketsPage() {
         }),
       );
   }, [swrDivisions.data?.data]);
-  const descriptionDivision = groups.find((group) => group.id === descriptionDivisionId);
+  const editingDivision = groups.find((group) => group.id === editingDivisionId);
   const swrClubs = getClubs();
   const clubs = swrClubs.data?.data ?? [];
   const clubAbbrevByName = useMemo(() => {
@@ -232,20 +227,6 @@ export default function BracketsPage() {
     );
   }
 
-  const saveDescription = async () => {
-    if (!descriptionDivision || savingDescription) return;
-    setSavingDescription(true);
-    try {
-      const result = await updateDivisionDescription(descriptionDivision.id, description);
-      if (requestSucceeded(result)) {
-        setDescriptionDivisionId(null);
-        await swrDivisions.mutate();
-      }
-    } finally {
-      setSavingDescription(false);
-    }
-  };
-
   const downloadExcel = async (divisionId: number) => {
     const group = groups.find((g) => g.id === divisionId);
     const divisionName = group?.name ?? `Division ${divisionId}`;
@@ -323,8 +304,8 @@ export default function BracketsPage() {
 
               return (
                 <Accordion.Item key={group.id} value={String(group.id)}>
-                  <Accordion.Control>
-                    <Group justify="space-between" wrap="nowrap" w="100%" pr="xs">
+                  <Group gap="xs" wrap="nowrap">
+                    <Accordion.Control style={{ flex: 1, minWidth: 0 }}>
                       <Stack gap={4} style={{ minWidth: 0 }}>
                         <Group gap="sm" wrap="nowrap" style={{ minWidth: 0 }}>
                           <Text fw={600} truncate>
@@ -357,61 +338,54 @@ export default function BracketsPage() {
                         )}
                       </Stack>
 
-                      {!opened && (
-                        <Group
-                          gap={4}
-                          wrap="nowrap"
-                          onClick={(e) => e.stopPropagation()}
-                        >
-                          <Tooltip label={t("download_excel", "Download Excel")}>
-                            <ActionIcon
-                              variant="subtle"
-                              color="gray"
-                              aria-label={t("download_excel", "Download Excel")}
-                              onClick={() => void downloadExcel(group.id)}
-                            >
-                              <IconDownload size={18} />
-                            </ActionIcon>
-                          </Tooltip>
-                          <Tooltip label={t("delete", "Delete")}>
-                            <ActionIcon
-                              {...removeIconAction}
-                              aria-label={t("delete", "Delete")}
-                              onClick={async () => {
-                                if (
-                                  confirm(
-                                    t(
-                                      "confirm_delete_group",
-                                      "Delete this division?",
-                                    ),
-                                  )
-                                ) {
-                                  await deleteDivision(group.id);
-                                  await swrDivisions.mutate();
-                                }
-                              }}
-                            >
-                              <IconTrash size={18} />
-                            </ActionIcon>
-                          </Tooltip>
-                        </Group>
-                      )}
-                    </Group>
-                  </Accordion.Control>
+                    </Accordion.Control>
+                    {!opened && (
+                      <Group gap={4} wrap="nowrap" pr="xs">
+                        <Tooltip label={t("edit_division", "Edit division")}>
+                          <ActionIcon
+                            {...editIconAction}
+                            aria-label={t("edit_division", "Edit division")}
+                            onClick={() => setEditingDivisionId(group.id)}
+                          >
+                            <IconPencil size={18} />
+                          </ActionIcon>
+                        </Tooltip>
+                        <Tooltip label={t("download_excel", "Download Excel")}>
+                          <ActionIcon
+                            variant="subtle"
+                            color="gray"
+                            aria-label={t("download_excel", "Download Excel")}
+                            onClick={() => void downloadExcel(group.id)}
+                          >
+                            <IconDownload size={18} />
+                          </ActionIcon>
+                        </Tooltip>
+                        <Tooltip label={t("delete", "Delete")}>
+                          <ActionIcon
+                            {...removeIconAction}
+                            aria-label={t("delete", "Delete")}
+                            onClick={async () => {
+                              if (
+                                confirm(
+                                  t(
+                                    "confirm_delete_group",
+                                    "Delete this division?",
+                                  ),
+                                )
+                              ) {
+                                await deleteDivision(group.id);
+                                await swrDivisions.mutate();
+                              }
+                            }}
+                          >
+                            <IconTrash size={18} />
+                          </ActionIcon>
+                        </Tooltip>
+                      </Group>
+                    )}
+                  </Group>
 
                   <Accordion.Panel>
-                    <Button
-                      {...editAction}
-                      size="xs"
-                      mb="sm"
-                      leftSection={<IconPencil size={14} />}
-                      onClick={() => {
-                        setDescription(group.description ?? "");
-                        setDescriptionDivisionId(group.id);
-                      }}
-                    >
-                      {t("edit_division_description", "Edit description")}
-                    </Button>
                     <Tabs defaultValue={isTeams ? "teams" : "players"}>
                       <Tabs.List>
                         {isTeams ? (
@@ -518,35 +492,15 @@ export default function BracketsPage() {
 
         {/* BracketExportModal (expanded/collapsed multi-select) — re-enable later */}
       </Stack>
-      <Modal
-        opened={Boolean(descriptionDivision)}
-        onClose={() => {
-          if (!savingDescription) setDescriptionDivisionId(null);
-        }}
-        title={t("edit_division_description", "Edit description")}
-      >
-        <form onSubmit={(event) => {
-          event.preventDefault();
-          void saveDescription();
-        }}>
-          <TextInput
-            label={t("division_description", "Description (optional)")}
-            placeholder={t("division_description_example", "e.g. Mudansha and Shodan")}
-            value={description}
-            onChange={(event) => setDescription(event.currentTarget.value)}
-            disabled={savingDescription}
-            data-autofocus
-          />
-          <ModalFooter
-            onCancel={() => setDescriptionDivisionId(null)}
-            hideCancel={savingDescription}
-            primaryLabel={t("save", "Save")}
-            primaryType="submit"
-            primaryAction="save"
-            primaryLoading={savingDescription}
-          />
-        </form>
-      </Modal>
+      {editingDivision && (
+        <DivisionTimingModal
+          key={editingDivision.id}
+          division={editingDivision}
+          tournamentId={tournamentData.id}
+          onClose={() => setEditingDivisionId(null)}
+          onSaved={() => swrDivisions.mutate()}
+        />
+      )}
     </TournamentLayout>
   );
 }

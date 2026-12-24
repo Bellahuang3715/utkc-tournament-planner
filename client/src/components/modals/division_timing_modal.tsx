@@ -1,13 +1,16 @@
 import { useEffect, useMemo, useState } from "react";
 import {
   Alert,
-  Button,
+  Radio,
+  TextInput,
   Checkbox,
   Group,
   Modal,
   NumberInput,
+  Paper,
   ScrollArea,
   Stack,
+  Table,
   Text,
 } from "@mantine/core";
 import { IconInfoCircle } from "@tabler/icons-react";
@@ -16,30 +19,18 @@ import { useTranslation } from "next-i18next/pages";
 import { mutate } from "swr";
 import ModalFooter from "./modal_footer";
 
-import type { DivisionType } from "../../interfaces/division";
+import type { Division, DivisionUpdateValues } from "../../interfaces/division";
 import type { TournamentSchedulePayload } from "../../interfaces/schedule_timetable";
 import { requestSucceeded } from "../../services/adapter";
 import { fetchDivisionBrackets } from "../../services/bracket";
-import { updateDivision } from "../../services/division";
-import {
-  fetchScheduleTimetable,
-  saveScheduleTimetable,
-} from "../../services/schedule_timetable";
+import { fetchDivisionPlayers, updateDivision } from "../../services/division";
+import { fetchScheduleTimetable } from "../../services/schedule_timetable";
 import {
   applyPlacementDurations,
   eliminationMatchCount,
   estimateBlockMins,
   placementDurationsOverlap,
 } from "../../utils/schedule_timetable";
-
-export type DivisionTimingTarget = {
-  id: number;
-  name: string;
-  prefix?: string | null;
-  duration_mins: number;
-  margin_mins: number;
-  division_type: DivisionType;
-};
 
 type BracketRow = {
   id: number;
@@ -72,48 +63,58 @@ function asNumber(value: number | string): number | null {
   return null;
 }
 
+function clockTime(value: string) {
+  return new Date(value).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+}
+
 function bracketLabel(bracket: BracketRow): string {
   const title = bracket.title?.trim();
   return title ? title : `Group ${bracket.index}`;
 }
 
 export default function DivisionTimingModal({
-  opened,
   division,
   tournamentId,
   onClose,
   onSaved,
 }: {
-  opened: boolean;
-  division: DivisionTimingTarget | null;
+  division: Division;
   tournamentId: number;
   onClose: () => void;
   onSaved: () => Promise<void> | void;
 }) {
   const { t } = useTranslation();
-  const [duration, setDuration] = useState<number | string>(5);
-  const [margin, setMargin] = useState<number | string>(1);
+  const [name, setName] = useState(division.name);
+  const [description, setDescription] = useState(division.description ?? "");
+  const [prefix, setPrefix] = useState(division.prefix ?? "");
+  const [hasPlayers, setHasPlayers] = useState<boolean | null>(null);
+  const [duration, setDuration] = useState<number | string>(division.duration_mins);
+  const [margin, setMargin] = useState<number | string>(division.margin_mins);
   const [brackets, setBrackets] = useState<BracketRow[]>([]);
   const [loadingBrackets, setLoadingBrackets] = useState(false);
   const [saving, setSaving] = useState(false);
   const [confirm, setConfirm] = useState<ConfirmState | null>(null);
   const [pushLater, setPushLater] = useState(false);
-  const [syncKey, setSyncKey] = useState<string | null>(null);
-
-  const divisionId = division?.id ?? null;
-
-  if (!opened && syncKey !== null) {
-    setSyncKey(null);
-  } else if (opened && division && syncKey !== String(division.id)) {
-    setSyncKey(String(division.id));
-    setDuration(division.duration_mins);
-    setMargin(division.margin_mins);
-    setConfirm(null);
-    setPushLater(false);
-  }
+  const [updateBlocks, setUpdateBlocks] = useState(false);
+  const divisionId = division.id;
+  const isTeams = division.division_type === "TEAMS";
 
   useEffect(() => {
-    if (!opened || divisionId == null) return;
+    if (isTeams) return;
+    let cancelled = false;
+    fetchDivisionPlayers(divisionId)
+      .then(({ data }) => {
+        if (!cancelled) setHasPlayers(data.players.length > 0);
+      })
+      .catch(() => {
+        if (!cancelled) setHasPlayers(null);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [divisionId, isTeams]);
+
+  useEffect(() => {
     let cancelled = false;
     setLoadingBrackets(true);
     fetchDivisionBrackets(divisionId)
@@ -131,14 +132,13 @@ export default function DivisionTimingModal({
     return () => {
       cancelled = true;
     };
-  }, [opened, divisionId]);
+  }, [divisionId]);
 
   const durationMins = asNumber(duration);
   const marginMins = asNumber(margin);
   const timingValid =
-    durationMins != null && durationMins > 0 && marginMins != null && marginMins >= 0;
-  const isTeams = division?.division_type === "TEAMS";
-  const unit = isTeams ? t("teams_count_unit", "teams") : t("players_count_unit", "players");
+    durationMins != null && Number.isInteger(durationMins) && durationMins > 0 &&
+    marginMins != null && Number.isInteger(marginMins) && marginMins >= 0;
 
   const previews = useMemo(() => {
     if (durationMins == null || marginMins == null) return [];
@@ -154,7 +154,15 @@ export default function DivisionTimingModal({
       }));
   }, [brackets, durationMins, marginMins]);
 
-  if (!division) return null;
+  const delayedBlocks = useMemo(() => {
+    if (!confirm?.overlaps || !updateBlocks || !pushLater) return [];
+    const durations = new Map(confirm.changes.map((c) => [c.placementId, c.toMins]));
+    const original = confirm.schedule.placements;
+    return applyPlacementDurations(original, durations, true).flatMap((block, index) => {
+      const previousStart = original[index].startTime;
+      return previousStart === block.startTime ? [] : [{ ...block, previousStart }];
+    });
+  }, [confirm, updateBlocks, pushLater]);
 
   const close = () => {
     if (saving) return;
@@ -162,16 +170,21 @@ export default function DivisionTimingModal({
     onClose();
   };
 
-  const persistDivision = async (nextDuration: number, nextMargin: number) => {
-    const res = await updateDivision(division.id, {
-      name: division.name,
-      prefix: division.prefix ?? undefined,
+  const persistDivision = async (
+    nextDuration: number,
+    nextMargin: number,
+    scheduleUpdate?: DivisionUpdateValues["schedule_update"],
+  ) => {
+    const result = await updateDivision(division.id, {
+      name: name.trim(),
+      description,
+      prefix: hasPlayers === false ? prefix || null : undefined,
       duration_mins: nextDuration,
       margin_mins: nextMargin,
       division_type: division.division_type,
+      schedule_update: scheduleUpdate,
     });
-    if (!res || !requestSucceeded(res)) return false;
-    return true;
+    return requestSucceeded(result);
   };
 
   const finish = async (message: string) => {
@@ -181,23 +194,22 @@ export default function DivisionTimingModal({
     await onSaved();
     showNotification({
       color: "green",
-      title: t("timing_saved", "Timing saved"),
+      title: t("division_saved", "Division saved"),
       message,
     });
   };
 
   const handleSave = async () => {
-    if (!timingValid || durationMins == null || marginMins == null) return;
-    if (
-      durationMins === division.duration_mins &&
-      marginMins === division.margin_mins
-    ) {
-      close();
-      return;
-    }
-
+    if (saving || !name.trim() || !timingValid || durationMins == null || marginMins == null) return;
     setSaving(true);
     try {
+      if (durationMins === division.duration_mins && marginMins === division.margin_mins) {
+        if (await persistDivision(durationMins, marginMins)) {
+          onClose();
+          await onSaved();
+        }
+        return;
+      }
       const [bracketRes, schedule] = await Promise.all([
         fetchDivisionBrackets(division.id),
         fetchScheduleTimetable(tournamentId),
@@ -220,7 +232,7 @@ export default function DivisionTimingModal({
           marginMins,
           Number(bracket.num_players ?? 0),
         );
-        if (toMins === placement.durationMins) continue;
+        if (toMins <= 0 || toMins === placement.durationMins) continue;
         durationById.set(placement.id, toMins);
         changes.push({
           placementId: placement.id,
@@ -248,6 +260,7 @@ export default function DivisionTimingModal({
         return;
       }
 
+      setUpdateBlocks(false);
       changes.sort((a, b) => a.label.localeCompare(b.label));
       setPushLater(false);
       setConfirm({
@@ -268,37 +281,18 @@ export default function DivisionTimingModal({
     }
   };
 
-  const applyConfirm = async (updateBlocks: boolean) => {
-    if (!confirm) return;
+  const applyConfirm = async () => {
+    if (!confirm || saving) return;
     setSaving(true);
     try {
-      const ok = await persistDivision(confirm.durationMins, confirm.marginMins);
-      if (!ok) return;
-
+      const scheduleUpdate = updateBlocks ? {
+        placement_ids: confirm.schedule.placements.map((p) => p.id),
+        durations: Object.fromEntries(confirm.changes.map((c) => [c.placementId, c.toMins])),
+        push_later: confirm.overlaps && pushLater,
+      } : undefined;
+      if (!await persistDivision(confirm.durationMins, confirm.marginMins, scheduleUpdate)) return;
       if (!updateBlocks) {
-        await finish(
-          t(
-            "timing_saved_division_only",
-            "Division timing was updated. Placed blocks were left as they are.",
-          ),
-        );
-        return;
-      }
-
-      const durationById = new Map(
-        confirm.changes.map((change) => [change.placementId, change.toMins]),
-      );
-      const placements = applyPlacementDurations(
-        confirm.schedule.placements,
-        durationById,
-        confirm.overlaps && pushLater,
-      );
-      const res = await saveScheduleTimetable(tournamentId, {
-        placements,
-        customBlocks: confirm.schedule.customBlocks,
-      });
-      if (!res || !requestSucceeded(res)) {
-        await onSaved();
+        await finish(t("timing_saved_division_only", "Current schedule kept."));
         return;
       }
       const message =
@@ -324,12 +318,12 @@ export default function DivisionTimingModal({
 
   return (
     <Modal
-      opened={opened}
+      opened
       onClose={close}
       title={
         confirm
           ? t("update_schedule_title", "Update schedule?")
-          : t("edit_timing", "Match timing")
+          : t("edit_division", "Edit division")
       }
       centered
       closeOnClickOutside={false}
@@ -360,7 +354,26 @@ export default function DivisionTimingModal({
               ))}
             </Stack>
           </ScrollArea.Autosize>
-          {confirm.overlaps ? (
+          <Radio.Group
+            value={updateBlocks ? "update" : "keep"}
+            onChange={(value) => setUpdateBlocks(value === "update")}
+          >
+            <Stack gap="xs">
+              <Radio
+                value="keep"
+                label="Keep current schedule"
+                description="Save division details and keep all placed blocks as they are."
+                disabled={saving}
+              />
+              <Radio
+                value="update"
+                label="Update scheduled blocks"
+                description="Replace the listed block lengths, including any manual adjustments."
+                disabled={saving}
+              />
+            </Stack>
+          </Radio.Group>
+          {updateBlocks && confirm.overlaps && (
             <Alert
               variant="light"
               color="yellow"
@@ -374,6 +387,7 @@ export default function DivisionTimingModal({
                   )}
                 </Text>
                 <Checkbox
+                  disabled={saving}
                   checked={pushLater}
                   onChange={(e) => setPushLater(e.currentTarget.checked)}
                   label={t(
@@ -381,94 +395,143 @@ export default function DivisionTimingModal({
                     "Push later blocks on the same court so nothing overlaps",
                   )}
                 />
+                {delayedBlocks.map((block) => (
+                  <Text size="sm" key={block.id}>
+                    {block.label}: {clockTime(block.previousStart)} → {clockTime(block.startTime)}
+                  </Text>
+                ))}
               </Stack>
-            </Alert>
-          ) : (
-            <Alert variant="light" color="blue" icon={<IconInfoCircle size={16} />}>
-              {t(
-                "timing_keep_starts",
-                "Start times stay where they are. Update block lengths to match the new estimate, or keep the blocks you already placed.",
-              )}
             </Alert>
           )}
           <ModalFooter
             onCancel={() => setConfirm(null)}
             cancelLabel={t("back", "Back")}
             primaryAction="save"
-            primaryLabel={t("update_block_lengths", "Update block lengths")}
+            primaryLabel={t("save", "Save")}
             primaryLoading={saving}
-            onPrimary={() => void applyConfirm(true)}
-            leftSection={
-              <Button
-                variant="default"
-                onClick={() => void applyConfirm(false)}
-                loading={saving}
-              >
-                {t("update_division_only", "Update division only")}
-              </Button>
-            }
+            hideCancel={saving}
+            onPrimary={() => void applyConfirm()}
           />
         </Stack>
       ) : (
-        <Stack gap="md">
-          <Group grow>
-            <NumberInput
-              label={t("duration_minutes", "Duration (minutes)")}
-              min={1}
-              step={1}
-              value={duration}
-              onChange={setDuration}
+        <form onSubmit={(event) => {
+          event.preventDefault();
+          void handleSave();
+        }}>
+          <Stack gap="md">
+            <TextInput
+              label={t("division_name", "Division name")}
+              value={name}
+              onChange={(event) => setName(event.currentTarget.value)}
+              required
+              data-autofocus
             />
-            <NumberInput
-              label={t("margin_minutes", "Margin (minutes)")}
-              description={t("margin_hint", "Extra minutes after each match")}
-              min={0}
-              step={1}
-              value={margin}
-              onChange={setMargin}
+            <TextInput
+              label={t("division_description", "Description (optional)")}
+              value={description}
+              onChange={(event) => setDescription(event.currentTarget.value)}
             />
-          </Group>
-          <Text size="sm" c="dimmed">
-            {isTeams
-              ? t(
-                  "timing_formula_teams",
-                  "Elimination: a group of N teams plays N − 1 matches. Length is (match + margin) × matches, rounded to 10 minutes.",
-                )
-              : t(
-                  "timing_formula_players",
-                  "Elimination: a group of N players plays N − 1 matches. Length is (match + margin) × matches, rounded to 10 minutes.",
+            {!isTeams && (
+              <TextInput
+                label={t("prefix", "Prefix")}
+                value={prefix}
+                disabled={hasPlayers !== false}
+                description={
+                  hasPlayers === null
+                    ? "The roster must be verified before editing the prefix."
+                    : hasPlayers
+                      ? "The prefix is locked while players are in this division."
+                      : "Optional single letter used for player codes."
+                }
+                maxLength={1}
+                onChange={(event) => setPrefix(event.currentTarget.value.replace(/[^A-Za-z]/g, "").toUpperCase())}
+              />
+            )}
+            <Text fw={600}>{t("edit_timing", "Match timing")}</Text>
+            <Group grow>
+              <NumberInput
+                label={t("duration_minutes", "Duration (minutes)")}
+                description={t("duration_hint", "Playing time for each match")}
+                min={1}
+                step={1}
+                allowDecimal={false}
+                value={duration}
+                onChange={setDuration}
+              />
+              <NumberInput
+                label={t("margin_minutes", "Margin (minutes)")}
+                description={t("margin_hint", "Extra minutes after each match")}
+                min={0}
+                step={1}
+                allowDecimal={false}
+                value={margin}
+                onChange={setMargin}
+              />
+            </Group>
+            <Text size="sm" c="dimmed">
+              {isTeams
+                ? t(
+                    "timing_formula_teams",
+                    "Elimination: a group of N teams plays N − 1 matches. Length is (match + margin) × matches, rounded to 10 minutes.",
+                  )
+                : t(
+                    "timing_formula_players",
+                    "Elimination: a group of N players plays N − 1 matches. Length is (match + margin) × matches, rounded to 10 minutes.",
+                  )}
+            </Text>
+            {loadingBrackets ? (
+              <Text size="sm" c="dimmed">
+                {t("loading", "Loading…")}
+              </Text>
+            ) : previews.length === 0 ? (
+              <Text size="sm" c="dimmed">
+                {t(
+                  "timing_no_groups",
+                  "Estimates appear once this division has groups.",
                 )}
-          </Text>
-          {loadingBrackets ? (
-            <Text size="sm" c="dimmed">
-              {t("loading", "Loading…")}
-            </Text>
-          ) : previews.length === 0 ? (
-            <Text size="sm" c="dimmed">
-              {t(
-                "timing_no_groups",
-                "Estimates appear once this division has groups.",
-              )}
-            </Text>
-          ) : (
-            <Stack gap={4}>
-              {previews.map((row) => (
-                <Text key={row.id} size="sm">
-                  {row.label} · {row.count} {unit} · {row.matches}{" "}
-                  {t("matches", "matches")} · {row.mins} {t("minutes_short", "min")}
-                </Text>
-              ))}
-            </Stack>
-          )}
-          <ModalFooter
-            onCancel={close}
-            primaryAction="save"
-            primaryLabel={t("save")}
-            primaryLoading={saving}
-            primaryDisabled={!timingValid || saving}
-            onPrimary={() => void handleSave()}
-          />
-        </Stack>
+              </Text>
+            ) : (
+              <Paper withBorder radius="md" style={{ overflow: "hidden" }}>
+                <ScrollArea.Autosize mah={240}>
+                  <Table stickyHeader horizontalSpacing="sm" verticalSpacing="xs" fz="sm">
+                    <Table.Thead bg="var(--mantine-color-default-hover)">
+                      <Table.Tr>
+                        <Table.Th>{t("group", "Group")}</Table.Th>
+                        <Table.Th ta="right">
+                          {isTeams ? t("teams", "Teams") : t("players", "Players")}
+                        </Table.Th>
+                        <Table.Th ta="right">{t("matches", "Matches")}</Table.Th>
+                        <Table.Th ta="right">{t("estimated_time", "Est. time")}</Table.Th>
+                      </Table.Tr>
+                    </Table.Thead>
+                    <Table.Tbody style={{ fontVariantNumeric: "tabular-nums" }}>
+                      {previews.map((row) => (
+                        <Table.Tr key={row.id}>
+                          <Table.Td fw={500} style={{ overflowWrap: "anywhere" }}>
+                            {row.label}
+                          </Table.Td>
+                          <Table.Td ta="right">{row.count}</Table.Td>
+                          <Table.Td ta="right">{row.matches}</Table.Td>
+                          <Table.Td ta="right" fw={600} style={{ whiteSpace: "nowrap" }}>
+                            {row.mins} {t("minutes_short", "min")}
+                          </Table.Td>
+                        </Table.Tr>
+                      ))}
+                    </Table.Tbody>
+                  </Table>
+                </ScrollArea.Autosize>
+              </Paper>
+            )}
+            <ModalFooter
+              onCancel={close}
+              primaryAction="save"
+              primaryLabel={t("save", "Save")}
+              primaryLoading={saving}
+              primaryDisabled={!name.trim() || !timingValid || saving}
+              primaryType="submit"
+            />
+          </Stack>
+        </form>
       )}
     </Modal>
   );

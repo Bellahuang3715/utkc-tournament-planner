@@ -216,3 +216,97 @@ async def test_schedule_rejects_references_outside_the_tournament(
                 )
         finally:
             await send_request_with_status(HTTPMethod.PUT, endpoint, headers=headers, json=empty)
+
+
+async def test_division_timing_and_schedule_save_together(
+    startup_and_shutdown_uvicorn_server: None, auth_context: AuthContext
+) -> None:
+    tournament_id = auth_context.tournament.id
+    path = f"tournaments/{tournament_id}/schedule_timetable"
+    headers = auth_context.headers
+    async with (
+        inserted_court(DUMMY_COURT1.model_copy(update={"tournament_id": tournament_id})) as court,
+        inserted_division(tournament_id=tournament_id, name="Timed", prefix=None) as division,
+        inserted_generic(
+            BracketInsertable(index=1, division_id=division.id, num_players=5), brackets, Bracket
+        ) as bracket,
+    ):
+        block = {
+            "id": "draft",
+            "court_id": court.id,
+            "start_time": "2026-06-01T09:00:00Z",
+            "duration_mins": 20,
+            "kind": "division",
+            "label": "Group 1",
+            "division_id": division.id,
+            "bracket_id": bracket.id,
+        }
+        rest = {
+            "id": "break",
+            "court_id": court.id,
+            "start_time": "2026-06-01T09:20:00Z",
+            "duration_mins": 10,
+            "kind": "custom",
+            "label": "Break",
+        }
+        status, saved = await send_request_with_status(
+            HTTPMethod.PUT,
+            path,
+            headers=headers,
+            json={"placements": [block, rest], "custom_blocks": []},
+        )
+        assert status == 200
+        ids = [p["id"] for p in saved["data"]["placements"]]
+        edit = {
+            "name": division.name,
+            "prefix": division.prefix,
+            "division_type": "INDIVIDUALS",
+            "duration_mins": 7,
+            "margin_mins": 1,
+        }
+        endpoint = f"divisions/{division.id}"
+        try:
+            for placement_ids, target, expected in [
+                ([], ids[0], 409),
+                (ids, ids[1], 400),
+                (ids, ids[0], 200),
+            ]:
+                status, response = await send_request_with_status(
+                    HTTPMethod.PUT,
+                    endpoint,
+                    headers=headers,
+                    json={
+                        **edit,
+                        "schedule_update": {
+                            "placement_ids": placement_ids,
+                            "durations": {target: 30},
+                            "push_later": True,
+                        },
+                    },
+                )
+                assert status == expected, response
+                _, schedule = await send_request_with_status(HTTPMethod.GET, path, headers=headers)
+                if status != 200:
+                    assert schedule == saved
+                    _, listed = await send_request_with_status(
+                        HTTPMethod.GET, f"tournaments/{tournament_id}/divisions", headers=headers
+                    )
+                    row = next(d for d in listed["data"] if d["id"] == division.id)
+                    assert row["duration_mins"] == division.duration_mins
+            first, second = schedule["data"]["placements"]
+            assert first["duration_mins"] == 30
+            assert "09:30:00" in second["start_time"]
+            assert second["duration_mins"] == 10
+            assert response["data"]["duration_mins"] == 7
+            status, _ = await send_request_with_status(
+                HTTPMethod.PUT, endpoint, headers=headers, json={**edit, "duration_mins": 4}
+            )
+            assert status == 200
+            assert await send_request_with_status(HTTPMethod.GET, path, headers=headers) == (
+                200,
+                schedule,
+            )
+        finally:
+            await send_request_with_status(
+                HTTPMethod.PUT, path, headers=headers, json={"placements": [], "custom_blocks": []}
+            )

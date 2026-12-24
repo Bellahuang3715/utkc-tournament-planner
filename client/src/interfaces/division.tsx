@@ -34,10 +34,19 @@ export type DivisionTeam = {
 
 export interface DivisionFormValues {
   name: string;
-  prefix?: string;
+  prefix?: string | null;
   duration_mins: number;
   margin_mins: number;
   division_type: DivisionType;
+}
+
+export interface DivisionUpdateValues extends DivisionFormValues {
+  description: string;
+  schedule_update?: {
+    placement_ids: string[];
+    durations: Record<string, number>;
+    push_later: boolean;
+  };
 }
 
 export interface DivisionCreateValues extends DivisionFormValues {

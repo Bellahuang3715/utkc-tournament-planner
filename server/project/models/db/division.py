@@ -4,6 +4,7 @@ from typing import Any, Literal, Optional
 from heliclockter import datetime_utc
 from pydantic import ConfigDict, Field, field_validator
 
+from project.models.db.schedule_timetable import DivisionScheduleUpdate
 from project.models.db.shared import BaseModelORM
 from project.utils.id_types import DivisionId, TournamentId
 
@@ -94,10 +95,12 @@ class DivisionCreateBody(BaseModelORM):
 
 
 class DivisionUpdateBody(BaseModelORM):
-    name: str
+    name: str = Field(min_length=1, pattern=r"\S")
+    description: str | None = None
     prefix: Optional[str] = None
-    duration_mins: int
-    margin_mins: int
+    duration_mins: int = Field(ge=1)
+    margin_mins: int = Field(ge=0)
+    schedule_update: DivisionScheduleUpdate | None = None
     division_type: DivisionType
 
     @field_validator("prefix")
@@ -107,6 +110,7 @@ class DivisionUpdateBody(BaseModelORM):
 
 
 class DivisionDescriptionBody(BaseModelORM):
+    name: str | None = None
     description: str | None
 
 

@@ -292,3 +292,41 @@ async def test_attach_same_player_twice_is_idempotent(
             if r["player_id"] == player.id and r["division_id"] == division.id
         ]
         assert len(rows) == 1
+
+
+async def test_prefix_changes_only_while_empty(
+    startup_and_shutdown_uvicorn_server: None, auth_context: AuthContext
+) -> None:
+    async with (
+        inserted_division(
+            tournament_id=auth_context.tournament.id, name="Prefix edit", prefix=None
+        ) as division,
+        inserted_player(_player_body(auth_context, DUMMY_PLAYER1)) as player,
+    ):
+        path = f"divisions/{division.id}"
+        fields = {
+            "name": division.name,
+            "description": "  Beginners  ",
+            "duration_mins": 4,
+            "margin_mins": 0,
+            "division_type": "INDIVIDUALS",
+            "prefix": "z",
+        }
+        saved = await send_auth_request(HTTPMethod.PUT, path, auth_context, json=fields)
+        assert saved["data"]["prefix"] == "Z"
+        assert saved["data"]["description"] == "Beginners"
+        await attach_player_to_division(player.id, division.id)
+        for prefix in (None, "C"):
+            status, result = await send_request_with_status(
+                HTTPMethod.PUT,
+                path,
+                headers=auth_context.headers,
+                json={**fields, "prefix": prefix},
+            )
+            assert status == 409
+            assert "prefix is locked" in result["detail"]
+        updated = await send_auth_request(
+            HTTPMethod.PUT, path, auth_context, json={**fields, "duration_mins": 6}
+        )
+        assert updated["data"]["duration_mins"] == 6
+        assert updated["data"]["prefix"] == "Z"

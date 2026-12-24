@@ -1,16 +1,18 @@
+from datetime import timedelta
 from itertools import batched
 
 from fastapi import HTTPException
 
 from project.database import database
 from project.models.db.schedule_timetable import (
+    DivisionScheduleUpdate,
     ScheduleCustomBlock,
     ScheduleCustomBlockBody,
     ScheduleTimeblock,
     ScheduleTimeblockBody,
 )
 from project.schema import brackets, courts, divisions, schedule_custom_blocks, schedule_timeblocks
-from project.utils.id_types import TournamentId
+from project.utils.id_types import DivisionId, TournamentId
 
 
 async def get_schedule_placements(tournament_id: TournamentId) -> list[ScheduleTimeblock]:
@@ -77,6 +79,46 @@ async def _validate_schedule_references(
             )
 
 
+async def lock_schedule(tournament_id: TournamentId) -> None:
+    await database.fetch_val(
+        "SELECT id FROM tournaments WHERE id = :tournament_id FOR NO KEY UPDATE",
+        values={"tournament_id": tournament_id},
+    )
+
+
+async def update_division_blocks(
+    tournament_id: TournamentId, division_id: DivisionId, update: DivisionScheduleUpdate
+) -> None:
+    # Caller holds the same tournament lock used by schedule replacement.
+    placements = await get_schedule_placements(tournament_id)
+    if set(update.placement_ids) != {p.id for p in placements}:
+        raise HTTPException(409, "The schedule changed. Go back and review the new times.")
+
+    allowed = {p.id for p in placements if p.kind == "division" and p.division_id == division_id}
+    if not update.durations.keys() <= allowed:
+        raise HTTPException(400, "Only this division's blocks can be resized.")
+
+    # Propagate delays only from edited blocks, stopping at the first sufficient gap.
+    court_ends = {}
+    for block in placements:
+        duration = update.durations.get(block.id, block.duration_mins)
+        start = block.start_time
+        if update.push_later and block.court_id is not None:
+            previous_end = court_ends.get(block.court_id)
+            if previous_end and previous_end > start:
+                start = previous_end
+            if block.id in update.durations or start != block.start_time:
+                court_ends[block.court_id] = start + timedelta(minutes=duration)
+            else:
+                court_ends.pop(block.court_id, None)
+        if duration != block.duration_mins or start != block.start_time:
+            await database.execute(
+                schedule_timeblocks.update()
+                .where(schedule_timeblocks.c.id == block.id)
+                .values(start_time=start, duration_mins=duration)
+            )
+
+
 async def replace_schedule(
     tournament_id: TournamentId,
     placements: list[ScheduleTimeblockBody],
@@ -84,10 +126,7 @@ async def replace_schedule(
 ) -> None:
     async with database.transaction():
         # Serialize complete replacements for the same tournament.
-        await database.fetch_val(
-            "SELECT id FROM tournaments WHERE id = :tournament_id FOR NO KEY UPDATE",
-            values={"tournament_id": tournament_id},
-        )
+        await lock_schedule(tournament_id)
         await _validate_schedule_references(tournament_id, placements)
         await database.execute(
             query="DELETE FROM schedule_timeblocks WHERE tournament_id = :tournament_id",
@@ -103,7 +142,7 @@ async def replace_schedule(
             await database.execute(
                 schedule_timeblocks.insert().values(
                     [
-                        {"tournament_id": tournament_id, **p.model_dump(exclude={"id"})}
+                        {"tournament_id": tournament_id, **{k: v for k, v in p if k != "id"}}
                         for p in batch
                     ]
                 )

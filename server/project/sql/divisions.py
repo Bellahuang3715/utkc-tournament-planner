@@ -119,11 +119,30 @@ async def create_division(body: DivisionCreateBody) -> Division:
     return Division.model_validate(dict(result._mapping))
 
 
+async def lock_division_prefix(division_id: DivisionId) -> str | None:
+    return await database.fetch_val(
+        "SELECT prefix FROM divisions WHERE id = :id FOR UPDATE", {"id": division_id}
+    )
+
+
+async def division_has_members(division_id: DivisionId) -> bool:
+    return bool(
+        await database.fetch_val(
+            """
+        SELECT EXISTS (SELECT 1 FROM players_x_divisions WHERE division_id = :id)
+            OR EXISTS (SELECT 1 FROM teams_x_divisions WHERE division_id = :id)
+        """,
+            {"id": division_id},
+        )
+    )
+
+
 async def sql_update_division(division_id: DivisionId, body: DivisionUpdateBody) -> Division | None:
     query = """
         UPDATE divisions
         SET
             name = :name,
+            description = CASE WHEN :edit_description THEN :description ELSE description END,
             prefix = :prefix,
             duration_mins = :duration_mins,
             margin_mins = :margin_mins,
@@ -134,6 +153,8 @@ async def sql_update_division(division_id: DivisionId, body: DivisionUpdateBody)
     values = {
         "division_id": division_id,
         "name": body.name.strip(),
+        "edit_description": "description" in body.model_fields_set,
+        "description": (body.description or "").strip() or None,
         "prefix": _normalize_division_prefix(body.prefix),
         "duration_mins": body.duration_mins,
         "margin_mins": body.margin_mins,
@@ -146,11 +167,18 @@ async def sql_update_division(division_id: DivisionId, body: DivisionUpdateBody)
 
 
 async def sql_update_division_description(
-    division_id: DivisionId, description: str | None
+    division_id: DivisionId, description: str | None, name: str | None = None
 ) -> Division | None:
     result = await database.fetch_one(
-        query="UPDATE divisions SET description = :description WHERE id = :division_id RETURNING *",
-        values={"division_id": division_id, "description": (description or "").strip() or None},
+        query="""
+            UPDATE divisions SET name = COALESCE(:name, name), description = :description
+            WHERE id = :division_id RETURNING *
+        """,
+        values={
+            "division_id": division_id,
+            "name": name,
+            "description": (description or "").strip() or None,
+        },
     )
     return Division.model_validate(dict(result._mapping)) if result is not None else None
 

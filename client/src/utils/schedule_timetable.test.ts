@@ -39,6 +39,20 @@ describe("court collisions", () => {
     expect(hasCourtCollision([warmup], warmup, warmup.id)).toBe(false);
   });
 
+  it("stops at a gap and preserves unrelated overlaps", () => {
+    const blocks = [
+      warmup,
+      { ...warmup, id: "next", startTime: at(9, 30) },
+      { ...warmup, id: "after-gap", startTime: at(11) },
+      { ...warmup, id: "existing-overlap", startTime: at(11, 15) },
+      { ...warmup, id: "other", courtId: 2 },
+      { ...warmup, id: "other-overlap", courtId: 2, startTime: at(9, 10) },
+    ];
+    const shifted = applyPlacementDurations(blocks, new Map([[warmup.id, 40]]), true);
+    expect(shifted[1].startTime).toBe(at(9, 40));
+    expect(shifted.slice(2)).toEqual(blocks.slice(2));
+  });
+
   it("pushes subsequent bookings on the affected court when an edit creates a collision", () => {
     const following = { id: "group", courtId: 1, startTime: at(9, 30), durationMins: 20 };
     const later = { id: "final", courtId: 1, startTime: at(9, 50), durationMins: 10 };

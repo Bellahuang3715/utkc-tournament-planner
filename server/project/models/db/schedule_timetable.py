@@ -1,4 +1,5 @@
 from heliclockter import datetime_utc
+from pydantic import PositiveInt
 
 from project.models.db.shared import BaseModelORM
 from project.utils.id_types import BracketId, CourtId, DivisionId, TournamentId
@@ -45,3 +46,9 @@ class ScheduleCustomBlockBody(BaseModelORM):
 class TournamentScheduleBody(BaseModelORM):
     placements: list[ScheduleTimeblockBody]
     custom_blocks: list[ScheduleCustomBlockBody]
+
+
+class DivisionScheduleUpdate(BaseModelORM):
+    placement_ids: list[int]
+    durations: dict[int, PositiveInt]
+    push_later: bool = False

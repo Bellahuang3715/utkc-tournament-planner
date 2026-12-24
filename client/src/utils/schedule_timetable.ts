@@ -134,28 +134,21 @@ export function applyPlacementDurations<T extends TimedBlock & { id: string }>(
   });
   if (!pushLater) return next;
 
-  const byCourt = new Map<number, T[]>();
-  for (const p of next) {
-    const list = byCourt.get(p.courtId) ?? [];
-    list.push({ ...p });
-    byCourt.set(p.courtId, list);
-  }
-
+  // Keep the same court order and gap handling as update_division_blocks.
+  const courtEnds = new Map<number, number>();
   const startById = new Map<string, string>();
-  for (const list of byCourt.values()) {
-    list.sort(
-      (a, b) =>
-        new Date(a.startTime).getTime() - new Date(b.startTime).getTime() ||
-        a.id.localeCompare(b.id),
-    );
-    for (let i = 1; i < list.length; i++) {
-      const prev = list[i - 1];
-      const prevEnd = addMinutes(new Date(prev.startTime), prev.durationMins);
-      const cur = list[i];
-      if (new Date(cur.startTime).getTime() < prevEnd.getTime()) {
-        cur.startTime = prevEnd.toISOString();
-        startById.set(cur.id, cur.startTime);
-      }
+  const ordered = [...next].sort(
+    (a, b) => Date.parse(a.startTime) - Date.parse(b.startTime) || Number(a.id) - Number(b.id),
+  );
+  for (const block of ordered) {
+    if (!block.courtId) continue;
+    const start = Date.parse(block.startTime);
+    const delayed = Math.max(start, courtEnds.get(block.courtId) ?? start);
+    if (delayed > start) startById.set(block.id, new Date(delayed).toISOString());
+    if (durationById.has(block.id) || delayed > start) {
+      courtEnds.set(block.courtId, delayed + block.durationMins * 60_000);
+    } else {
+      courtEnds.delete(block.courtId);
     }
   }
 

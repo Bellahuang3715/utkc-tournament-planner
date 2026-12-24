@@ -1,5 +1,5 @@
 import { createAxios, handleRequestError } from './adapter';
-import type { DivisionCreateValues, DivisionFormValues, DivisionPlayer, DivisionTeam } from '../interfaces/division';
+import type { DivisionCreateValues, DivisionUpdateValues, DivisionPlayer, DivisionTeam } from '../interfaces/division';
 import type { ScheduleBlock } from '../interfaces/schedule_timetable';
 import { estimateBlockMins } from '../utils/schedule_timetable';
 
@@ -13,20 +13,10 @@ export async function createDivision(values: DivisionCreateValues) {
   }
 }
 
-export async function updateDivision(division_id: number, values: DivisionFormValues) {
+export async function updateDivision(division_id: number, values: DivisionUpdateValues) {
   try {
     const axios = await createAxios();
     return await axios.put(`divisions/${division_id}`, values);
-  } catch (err: any) {
-    handleRequestError(err);
-    return err;
-  }
-}
-
-export async function updateDivisionDescription(divisionId: number, description: string) {
-  try {
-    const axios = await createAxios();
-    return await axios.patch(`divisions/${divisionId}/description`, { description });
   } catch (err: any) {
     handleRequestError(err);
     return err;
