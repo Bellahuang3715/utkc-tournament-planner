@@ -7,6 +7,27 @@ import {
 } from "../interfaces/bracket";
 import { DivisionPlayer } from "../interfaces/division";
 import type { TeamBracketGroup } from "../components/utils/seeding_teams";
+import type {
+  BracketCellsResponse,
+  BracketEditLock,
+  BracketEditLockClaimBody,
+  BracketEditLocksResponse,
+  BracketResponse,
+  BracketTitleUpdateBody,
+  BracketsResponse,
+  BracketsWithPlayersResponse,
+  BracketsWithTeamsResponse,
+  DivisionBracketsCreateBody,
+  DivisionLockResponse,
+  DivisionPlayerBracketCellsReplaceBody,
+  DivisionTeamBracketCellsReplaceBody,
+  DivisionTeamBracketsCreateBody,
+  PlayerBracketCell,
+  PlayerBracketCellsReplaceBody,
+  TeamBracketCell as ApiTeamBracketCell,
+  TeamBracketCellsReplaceBody,
+  TeamBracketCellsResponse,
+} from "../openapi/types.gen";
 
 type BracketUIPlayer = { id: string; name: string; club?: string | null };
 export type BracketUITeam = { id: string; name: string };
@@ -133,9 +154,10 @@ export async function postDivisionBrackets(
   try {
     const brackets = seededToBracketPayload(seeded);
     const axios = await createAxios();
+    const body: DivisionBracketsCreateBody = { brackets };
     return await axios.post(
       `divisions/${division_id}/brackets`,
-      { brackets },
+      body,
       { params: { replace } }
     );
   } catch (err: any) {
@@ -145,17 +167,17 @@ export async function postDivisionBrackets(
 
 export async function fetchDivisionBrackets(division_id: number) {
   const axios = await createAxios();
-  return axios.get(`divisions/${division_id}/brackets`);
+  return axios.get<BracketsResponse>(`divisions/${division_id}/brackets`);
 }
 
 export async function fetchDivisionBracketsWithPlayers(division_id: number) {
   const axios = await createAxios();
-  return axios.get(`divisions/${division_id}/brackets/with-players`);
+  return axios.get<BracketsWithPlayersResponse>(`divisions/${division_id}/brackets/with-players`);
 }
 
 export async function fetchDivisionBracketsWithTeams(division_id: number) {
   const axios = await createAxios();
-  return axios.get(`divisions/${division_id}/brackets/with-teams`);
+  return axios.get<BracketsWithTeamsResponse>(`divisions/${division_id}/brackets/with-teams`);
 }
 
 function seededTeamsToBracketPayload(
@@ -179,9 +201,10 @@ export async function postDivisionBracketsTeams(
   try {
     const brackets = seededTeamsToBracketPayload(seeded);
     const axios = await createAxios();
+    const body: DivisionTeamBracketsCreateBody = { brackets };
     return await axios.post(
       `divisions/${division_id}/brackets/teams`,
-      { brackets },
+      body,
       { params: { replace } }
     );
   } catch (err: any) {
@@ -195,7 +218,7 @@ export async function replaceDivisionBracketsTeams(
   brackets: BracketWithTeams[]
 ) {
   try {
-    const payload = {
+    const payload: DivisionTeamBracketsCreateBody = {
       brackets: brackets
         .slice()
         .sort((a, b) => a.index - b.index)
@@ -221,10 +244,11 @@ export async function replaceDivisionBracketsTeams(
 }
 
 export async function updateBracketTitle(bracketId: number, title: string | null) {
+  const body: BracketTitleUpdateBody = { title };
   const res = await fetch(`/api/brackets/${bracketId}/title`, {
     method: "PATCH",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ title }),
+    body: JSON.stringify(body),
   });
   if (!res.ok) throw new Error(`Failed to update title: ${res.status}`);
   return res.json();
@@ -254,7 +278,7 @@ export async function replaceDivisionBrackets(
 ) {
   try {
     const axios = await createAxios();
-    const payload = { brackets: toCreatePayload(brackets) };
+    const payload: DivisionBracketsCreateBody = { brackets: toCreatePayload(brackets) };
 
     // IMPORTANT: replace=true
     return await axios.post(`divisions/${division_id}/brackets?replace=true`, payload);
@@ -263,28 +287,10 @@ export async function replaceDivisionBrackets(
   }
 }
 
-export type BracketCell = {
-  id?: number;
-  bracket_id: number;
-  slot_idx: number;
-  player_id: number | null;
-  score: string;
-  name?: string | null;
-  club?: string | null;
-  club_abbreviation?: string | null;
-  code?: string | null;
-};
+export type BracketCell = PlayerBracketCell;
 
 /** Team advance cells (no score column). */
-export type TeamBracketCell = {
-  id?: number;
-  bracket_id: number;
-  slot_idx: number;
-  team_id: number | null;
-  code?: string | null;
-  name?: string | null;
-  club?: string | null;
-};
+export type TeamBracketCell = ApiTeamBracketCell;
 
 export type BracketUIPlayerSlot = {
   id: string;
@@ -358,23 +364,17 @@ export function uiTeamsToBracketCells(
 
 export async function fetchDivisionBracketCells(division_id: number) {
   const axios = await createAxios();
-  return axios.get(`divisions/${division_id}/bracket-cells`);
+  return axios.get<BracketCellsResponse>(`divisions/${division_id}/bracket-cells`);
 }
 
 export async function putDivisionBracketCells(
   division_id: number,
-  brackets: {
-    bracket_id: number;
-    cells: {
-      slot_idx: number;
-      player_id: number | null;
-      score: string;
-    }[];
-  }[],
+  brackets: DivisionPlayerBracketCellsReplaceBody["brackets"],
 ) {
   try {
     const axios = await createAxios();
-    return await axios.put(`divisions/${division_id}/bracket-cells`, { brackets });
+    const body: DivisionPlayerBracketCellsReplaceBody = { brackets };
+    return await axios.put(`divisions/${division_id}/bracket-cells`, body);
   } catch (err: any) {
     return handleRequestError(err);
   }
@@ -382,15 +382,12 @@ export async function putDivisionBracketCells(
 
 export async function putBracketCells(
   bracket_id: number,
-  cells: {
-    slot_idx: number;
-    player_id: number | null;
-    score: string;
-  }[],
+  cells: PlayerBracketCellsReplaceBody["cells"],
 ) {
   try {
     const axios = await createAxios();
-    return await axios.put(`brackets/${bracket_id}/cells`, { cells });
+    const body: PlayerBracketCellsReplaceBody = { cells };
+    return await axios.put(`brackets/${bracket_id}/cells`, body);
   } catch (err: any) {
     return handleRequestError(err);
   }
@@ -398,24 +395,17 @@ export async function putBracketCells(
 
 export async function fetchDivisionTeamBracketCells(division_id: number) {
   const axios = await createAxios();
-  return axios.get(`divisions/${division_id}/team-bracket-cells`);
+  return axios.get<TeamBracketCellsResponse>(`divisions/${division_id}/team-bracket-cells`);
 }
 
 export async function putDivisionTeamBracketCells(
   division_id: number,
-  brackets: {
-    bracket_id: number;
-    cells: {
-      slot_idx: number;
-      team_id: number | null;
-    }[];
-  }[],
+  brackets: DivisionTeamBracketCellsReplaceBody["brackets"],
 ) {
   try {
     const axios = await createAxios();
-    return await axios.put(`divisions/${division_id}/team-bracket-cells`, {
-      brackets,
-    });
+    const body: DivisionTeamBracketCellsReplaceBody = { brackets };
+    return await axios.put(`divisions/${division_id}/team-bracket-cells`, body);
   } catch (err: any) {
     return handleRequestError(err);
   }
@@ -423,14 +413,12 @@ export async function putDivisionTeamBracketCells(
 
 export async function putTeamBracketCells(
   bracket_id: number,
-  cells: {
-    slot_idx: number;
-    team_id: number | null;
-  }[],
+  cells: TeamBracketCellsReplaceBody["cells"],
 ) {
   try {
     const axios = await createAxios();
-    return await axios.put(`brackets/${bracket_id}/team-cells`, { cells });
+    const body: TeamBracketCellsReplaceBody = { cells };
+    return await axios.put(`brackets/${bracket_id}/team-cells`, body);
   } catch (err: any) {
     return handleRequestError(err);
   }
@@ -438,19 +426,14 @@ export async function putTeamBracketCells(
 
 export async function fetchDivisionLock(division_id: number) {
   const axios = await createAxios();
-  return axios.get<{ data: { locked: boolean } }>(`divisions/${division_id}/lock`);
+  return axios.get<DivisionLockResponse>(`divisions/${division_id}/lock`);
 }
 
-export type BracketEditLock = {
-  bracket_id: number;
-  holder_session_id: string;
-  holder_name: string;
-  updated_at: string;
-};
+export type { BracketEditLock };
 
 export async function fetchDivisionEditLocks(division_id: number) {
   const axios = await createAxios();
-  return axios.get<{ data: BracketEditLock[] }>(
+  return axios.get<BracketEditLocksResponse>(
     `divisions/${division_id}/edit-locks`,
   );
 }
@@ -462,10 +445,8 @@ export async function claimBracketEditLock(
 ) {
   try {
     const axios = await createAxios();
-    return await axios.post(`brackets/${bracket_id}/edit-lock`, {
-      holder_name,
-      session_id,
-    });
+    const body: BracketEditLockClaimBody = { holder_name, session_id };
+    return await axios.post(`brackets/${bracket_id}/edit-lock`, body);
   } catch (err: any) {
     // 409 is expected when another editor holds the lock — caller shows UI.
     if (err?.response?.status !== 409) {
@@ -485,7 +466,7 @@ export async function heartbeatBracketEditLock(
     const axios = await createAxios();
     return await axios.post(`brackets/${bracket_id}/edit-lock/heartbeat`, {
       session_id,
-    });
+    } satisfies { session_id: string });
   } catch (err: any) {
     // Expired/missing lock is handled by the editor; don't toast on every poll.
     if (err?.response?.status !== 404 && err?.response?.status !== 409) {
@@ -538,7 +519,7 @@ export function isFinalsBracket(b: { title?: string | null }) {
 export async function ensureFinalsBracket(division_id: number, num_players: number) {
   try {
     const axios = await createAxios();
-    return await axios.post(
+    return await axios.post<BracketResponse>(
       `divisions/${division_id}/brackets/finals`,
       null,
       { params: { num_players } },

@@ -3,6 +3,7 @@ import {
   createAxios,
   handleRequestError,
 } from "./adapter";
+import type { SingleTeamCategoryResponse, TeamCategoryBody } from "../interfaces/team_category";
 
 export async function createTeamCategory(
   tournament_id: number,
@@ -11,9 +12,10 @@ export async function createTeamCategory(
 ) {
   try {
     const axiosInstance = await createAxios();
-    return await axiosInstance.post(
+    const body: TeamCategoryBody = { name, color, position: 0 };
+    return await axiosInstance.post<SingleTeamCategoryResponse>(
       `tournaments/${tournament_id}/team_categories`,
-      { name, color },
+      body,
     );
   } catch (error: any) {
     return handleRequestError(error);
@@ -23,10 +25,10 @@ export async function createTeamCategory(
 export async function updateTeamCategory(
   tournament_id: number,
   categoryId: number,
-  body: { name: string; color: string; position: number },
+  body: TeamCategoryBody,
 ) {
   return awaitRequestAndHandleError(async (axios) =>
-    axios.put(
+    axios.put<SingleTeamCategoryResponse>(
       `tournaments/${tournament_id}/team_categories/${categoryId}`,
       body,
     ),

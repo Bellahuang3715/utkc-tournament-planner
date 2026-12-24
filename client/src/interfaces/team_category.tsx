@@ -1,7 +1,11 @@
-export interface TeamCategoryInterface {
-  id: number;
-  tournament_id: number;
-  name: string;
-  color: string;
-  position: number;
-}
+import type { TeamCategory } from "../openapi/types.gen";
+
+/** API shapes come from the generated OpenAPI client. */
+export type {
+  SingleTeamCategoryResponse,
+  TeamCategoriesResponse,
+  TeamCategory,
+  TeamCategoryBody,
+} from "../openapi/types.gen";
+
+export type TeamCategoryInterface = TeamCategory;

@@ -1,3 +1,11 @@
+/** API schedule payload uses snake_case; UI types below are the camelCase view model. */
+export type {
+  ScheduleCustomBlockBody,
+  ScheduleTimeblockBody,
+  TournamentScheduleBody,
+  TournamentScheduleResponse,
+} from "../openapi/types.gen";
+
 /** Timetable configuration: start/end time and interval for the schedule grid */
 export interface TimetableConfig {
   startTime: string; // "HH:mm"

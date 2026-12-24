@@ -19,6 +19,7 @@ Improvements
 * Participant pages show fetch errors instead of looking empty
 * Client lint and TypeScript checks run in CI
 * Division scores editor UI is split into group, finals, and legend components
+* Frontend API types come from the generated OpenAPI client, and CI fails if that client is stale
 
 Bug Fixes
 

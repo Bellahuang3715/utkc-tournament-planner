@@ -1,5 +1,18 @@
 import { createAxios, handleRequestError } from './adapter';
-import type { DivisionCreateValues, DivisionUpdateValues, DivisionPlayer, DivisionTeam } from '../interfaces/division';
+import type {
+  DivisionCreateValues,
+  DivisionPlayersResponse,
+  DivisionTeamsResponse,
+  DivisionUpdateValues,
+} from '../interfaces/division';
+import type {
+  BracketsResponse,
+  DivisionPlayersAttachBody,
+  DivisionPlayersDetachBody,
+  DivisionsResponse,
+  DivisionTeamsAttachBody,
+  DivisionTeamsDetachBody,
+} from '../openapi/types.gen';
 import type { ScheduleBlock } from '../interfaces/schedule_timetable';
 import { estimateBlockMins } from '../utils/schedule_timetable';
 
@@ -35,10 +48,11 @@ export async function deleteDivision(division_id: number) {
 export async function addPlayersToDivision(division_id: number, player_ids: Array<number | string>, bias_player_ids?: Array<number | string>) {
   try {
     const axios = await createAxios();
-    return await axios.post(`divisions/${division_id}/players`, {
+    const body: DivisionPlayersAttachBody = {
       player_ids: player_ids.map((x) => Number(x)),
       bias_player_ids: (bias_player_ids ?? []).map(Number),
-    });
+    };
+    return await axios.post(`divisions/${division_id}/players`, body);
   } catch (err: any) {
     // Callers show inline WarningAlert for expected conflicts (one-division / codes).
     return err;
@@ -51,8 +65,11 @@ export async function removePlayersFromDivision(
 ) {
   try {
     const axios = await createAxios();
+    const body: DivisionPlayersDetachBody = {
+      player_ids: player_ids.map((x) => Number(x)),
+    };
     return await axios.delete(`divisions/${division_id}/players`, {
-      data: { player_ids: player_ids.map((x) => Number(x)) },
+      data: body,
     });
   } catch (err: any) {
     return handleRequestError(err);
@@ -62,7 +79,7 @@ export async function removePlayersFromDivision(
 export async function fetchDivisionPlayers(division_id: number) {
   try {
     const axios = await createAxios();
-    return await axios.get<{ players: DivisionPlayer[] }>(
+    return await axios.get<DivisionPlayersResponse>(
       `divisions/${division_id}/players`
     );
   } catch (err: any) {
@@ -78,10 +95,11 @@ export async function addTeamsToDivision(
 ) {
   try {
     const axios = await createAxios();
-    return await axios.post(`divisions/${division_id}/teams`, {
+    const body: DivisionTeamsAttachBody = {
       team_ids,
       bias_team_ids: bias_team_ids ?? [],
-    });
+    };
+    return await axios.post(`divisions/${division_id}/teams`, body);
   } catch (err: any) {
     return handleRequestError(err);
   }
@@ -93,8 +111,11 @@ export async function removeTeamsFromDivision(
 ) {
   try {
     const axios = await createAxios();
+    const body: DivisionTeamsDetachBody = {
+      team_ids: team_ids.map((x) => Number(x)),
+    };
     return await axios.delete(`divisions/${division_id}/teams`, {
-      data: { team_ids: team_ids.map((x) => Number(x)) },
+      data: body,
     });
   } catch (err: any) {
     return handleRequestError(err);
@@ -104,7 +125,7 @@ export async function removeTeamsFromDivision(
 export async function fetchDivisionTeams(division_id: number) {
   try {
     const axios = await createAxios();
-    return await axios.get<{ teams: DivisionTeam[] }>(
+    return await axios.get<DivisionTeamsResponse>(
       `divisions/${division_id}/teams`
     );
   } catch (err: any) {
@@ -116,16 +137,12 @@ export async function fetchDivisionTeams(division_id: number) {
 /** Fetch all division–bracket blocks for the schedule timetable (divisions + brackets, no players/teams). */
 export async function fetchScheduleBlocks(tournamentId: number): Promise<ScheduleBlock[]> {
   const axiosInstance = await createAxios();
-  const divRes = await axiosInstance.get<{
-    data: Array<{ id: number; name: string; duration_mins: number; margin_mins: number }>;
-  }>(`tournaments/${tournamentId}/divisions`);
+  const divRes = await axiosInstance.get<DivisionsResponse>(`tournaments/${tournamentId}/divisions`);
   const divisions = divRes.data?.data ?? [];
   const blocks: ScheduleBlock[] = [];
   await Promise.all(
     divisions.map(async (div) => {
-      const bracketRes = await axiosInstance.get<{
-        data: Array<{ id: number; index: number; title?: string | null; num_players: number }>;
-      }>(`divisions/${div.id}/brackets`);
+      const bracketRes = await axiosInstance.get<BracketsResponse>(`divisions/${div.id}/brackets`);
       const brackets = bracketRes.data?.data ?? [];
       brackets.forEach((b) => {
         const numPlayers = Number(b.num_players ?? 0);

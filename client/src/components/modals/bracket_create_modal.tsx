@@ -368,8 +368,8 @@ export function GenerateBracketsButton<TRow extends RowWithId>({
     const createRes = await createDivision({
       tournament_id: tournamentId,
       name,
-      description: values.description,
-      prefix: prefix || undefined,
+      description: values.description || null,
+      prefix: prefix || null,
       duration_mins: values.durationMinutes,
       margin_mins: values.marginMinutes,
       division_type: values.type === "TEAMS" ? "TEAMS" : "INDIVIDUALS",
@@ -901,8 +901,8 @@ export function GenerateBracketsButtonTeams<TRow extends RowWithId>({
     const createRes = await createDivision({
       tournament_id: Number(tournamentId),
       name,
-      description: values.description,
-      prefix: undefined,
+      description: values.description || null,
+      prefix: null,
       duration_mins: values.durationMinutes,
       margin_mins: values.marginMinutes,
       division_type: "TEAMS",

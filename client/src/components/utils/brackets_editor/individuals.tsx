@@ -251,7 +251,7 @@ export function PosterGroupsSection({
 export default function BracketsEditorIndividuals({
   division,
 }: {
-  division?: { name?: string; prefix?: string } | null;
+  division?: { name?: string | null; prefix?: string | null } | null;
 }) {
   const router = useRouter();
   const { id: tournamentId } = getTournamentIdFromRouter();
@@ -458,6 +458,7 @@ export default function BracketsEditorIndividuals({
         bracket_idx: idx,
         name: p.name ?? null,
         club: p.club ?? null,
+        club_abbreviation: null,
         code: p.code ?? null,
         participant_number: p.participant_number ?? null,
       })),

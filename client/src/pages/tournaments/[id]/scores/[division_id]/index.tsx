@@ -301,9 +301,11 @@ export default function DivisionScoresEditorPage() {
       const teams = slots as BracketUITeamSlot[];
       const stored: TeamBracketCell[] = uiTeamsToBracketCells(teams, resolve).map(
         (cell, index) => ({
+          id: 0,
           bracket_id: bracketId,
           slot_idx: cell.slot_idx,
           team_id: cell.team_id,
+          club: null,
           code: teams[index]?.id ?? null,
           name: teams[index]?.id ?? null,
         }),
@@ -317,12 +319,14 @@ export default function DivisionScoresEditorPage() {
     const players = slots as BracketUIPlayerSlot[];
     const stored: BracketCell[] = uiPlayersToBracketCells(players, resolve).map(
       (cell, index) => ({
+        id: 0,
         bracket_id: bracketId,
         slot_idx: cell.slot_idx,
         player_id: cell.player_id,
         score: cell.score,
         name: players[index]?.name ?? null,
         club: players[index]?.club ?? null,
+        club_abbreviation: null,
         code: players[index]?.id ?? null,
       }),
     );

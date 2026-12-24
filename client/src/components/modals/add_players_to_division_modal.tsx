@@ -9,6 +9,7 @@ import { IconInfoCircle } from "@tabler/icons-react";
 import { useTranslation } from "next-i18next/pages";
 import { getErrorDetail, requestSucceeded } from "../../services/adapter";
 import { addPlayersToDivision, fetchDivisionPlayers } from "../../services/division";
+import type { DivisionPlayer } from "../../interfaces/division";
 import type { Player } from "../../interfaces/player";
 import { WarningAlert } from "../utils/warning_alert";
 import ModalFooter from "./modal_footer";
@@ -20,7 +21,7 @@ interface AddPlayersToDivisionModalProps {
   divisionId: number;
   divisionName: string;
   divisionPrefix?: string | null;
-  divisionPlayers: Player[];
+  divisionPlayers: DivisionPlayer[];
   availableToAdd: Player[];
   onChangeRosterAndBrackets: (nextPlayerIds: number[]) => Promise<boolean>;
   onSuccess: () => void;

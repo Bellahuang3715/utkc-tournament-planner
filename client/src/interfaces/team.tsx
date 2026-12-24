@@ -1,19 +1,15 @@
-import type { Player } from "./player";
+import type { FullTeamWithPlayers } from "../openapi/types.gen";
 
-export interface TeamInterface {
-  id: number;
-  code: string;
-  club_id: number | null;
-  /** Every club on the team. */
-  club_ids?: number[];
-  /** Display names from clubs, joined on reads. */
-  club: string | null;
-  category_id: number;
-  category: string;
-  /** Hex color from teams_category; used for category chip. */
-  category_color?: string | null;
-  /** Roster from players_x_teams join. */
-  players?: Player[];
-  created: string;
-  wins: number;
-}
+/** API shapes come from the generated OpenAPI client. */
+export type {
+  FullTeamWithPlayers,
+  PaginatedTeams,
+  SingleTeamResponse,
+  Team,
+  TeamBody,
+  TeamPlayer,
+  TeamsWithPlayersResponse,
+} from "../openapi/types.gen";
+
+/** Team row returned by the teams list API, including roster. */
+export type TeamInterface = FullTeamWithPlayers;

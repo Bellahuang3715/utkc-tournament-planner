@@ -1,10 +1,10 @@
 import { createAxios, handleRequestError } from "./adapter";
-import { PlayerBody } from "../interfaces/player";
+import type { CreatePlayerResponse, PlayerBody, PlayerCodesBody } from "../interfaces/player";
 
 export async function createPlayer(tournament_id: number, body: PlayerBody) {
   try {
     const axiosInstance = await createAxios();
-    return await axiosInstance.post(
+    return await axiosInstance.post<CreatePlayerResponse>(
       `tournaments/${tournament_id}/players`,
       body,
     );
@@ -33,9 +33,7 @@ export async function updatePlayer(
     const axiosInstance = await createAxios();
     return await axiosInstance.put(
       `tournaments/${tournament_id}/players/${player_id}`,
-      {
-        data,
-      },
+      data,
     );
   } catch (error: any) {
     handleRequestError(error);
@@ -44,15 +42,14 @@ export async function updatePlayer(
 
 export async function updatePlayerCodes(
   tournament_id: number,
-  codes: Array<{ player_id: number; code: string }>,
+  codes: PlayerCodesBody["codes"],
 ) {
   try {
     const axiosInstance = await createAxios();
+    const body: PlayerCodesBody = { codes };
     return await axiosInstance.put(
       `tournaments/${tournament_id}/players/codes`,
-      {
-        codes,
-      },
+      body,
     );
   } catch (error: any) {
     handleRequestError(error);

@@ -13,6 +13,7 @@ function makePlayers(n: number): DivisionPlayer[] {
     name: `Player ${i + 1}`,
     club: i % 2 === 0 ? "TKC" : "UOT",
     code: `A${String(i + 1).padStart(2, "0")}`,
+    participant_number: null,
     bias: false,
   }));
 }

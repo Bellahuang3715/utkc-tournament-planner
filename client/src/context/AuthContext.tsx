@@ -99,6 +99,13 @@ export const AuthProvider: React.FC<{
       created: user.metadata.creationTime || "",
       name: user.displayName || "",
       email: user.email || "",
+      account_type: "REGULAR",
+      phone: null,
+      organization: null,
+      title: null,
+      city: null,
+      country: null,
+      bio: null,
     };
   };
 

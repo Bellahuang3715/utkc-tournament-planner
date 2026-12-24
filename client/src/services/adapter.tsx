@@ -3,7 +3,35 @@ import type Axios from 'axios';
 import { AxiosError, AxiosInstance, AxiosResponse } from 'axios';
 import useSWR, { SWRResponse } from 'swr';
 
-import type { ScoreOverviewResponse, TournamentScoreOverviewResponse } from '../openapi/types.gen';
+import type {
+  BracketCellsResponse,
+  BracketsResponse,
+  BracketsWithPlayersResponse,
+  BracketsWithTeamsResponse,
+  ClubsResponse,
+  CourtsResponse,
+  DivisionLockResponse,
+  DivisionPlayersResponse,
+  DivisionScoreGroupsResponse,
+  DivisionsResponse,
+  DivisionTeamsResponse,
+  IndividualsMembershipsResponse,
+  PlayerMatchAssignmentsResponse,
+  PlayerMatchDirectoryResponse,
+  PlayersResponse,
+  PublicDivisionBracketViewResponse,
+  SaveFieldsInsertable,
+  ScoreOverviewResponse,
+  TeamBracketCellsResponse,
+  TeamCategoriesResponse,
+  TeamsWithPlayersResponse,
+  TournamentPublicResponse,
+  TournamentResponse,
+  TournamentResultsResponse,
+  TournamentScheduleResponse,
+  TournamentsResponse,
+  TournamentScoreOverviewResponse,
+} from '../openapi/types.gen';
 import {
   getEditSessionIdForRequests,
   getScorekeeperTokenForCurrentPath,
@@ -155,35 +183,35 @@ export async function awaitRequestAndHandleError(
   }
 }
 
-const fetcher = async (url: string) => {
+const fetcher = async <T,>(url: string): Promise<T> => {
   const axiosInstance = await createAxios();
-  return axiosInstance.get(url).then((res: { data: any }) => res.data);
+  return axiosInstance.get<T>(url).then((res) => res.data);
 };
 
-const publicFetcher = async (url: string) => {
+const publicFetcher = async <T,>(url: string): Promise<T> => {
   const axiosInstance = await createPublicAxios();
-  return axiosInstance.get(url).then((res: { data: any }) => res.data);
+  return axiosInstance.get<T>(url).then((res) => res.data);
 };
 
-export function getClubs(): SWRResponse {
-  return useSWR('clubs', fetcher);
+export function getClubs(): SWRResponse<ClubsResponse, AxiosError> {
+  return useSWR('clubs', fetcher<ClubsResponse>);
 }
 
-export function getTournamentByEndpointName(tournament_endpoint_name: string): SWRResponse {
-  return useSWR(`tournaments?endpoint_name=${tournament_endpoint_name}`, fetcher);
+export function getTournamentByEndpointName(tournament_endpoint_name: string): SWRResponse<TournamentsResponse, AxiosError> {
+  return useSWR(`tournaments?endpoint_name=${tournament_endpoint_name}`, fetcher<TournamentsResponse>);
 }
 
-export function getTournamentById(tournament_id: number): SWRResponse {
-  return useSWR(`tournaments/${tournament_id}`, fetcher);
+export function getTournamentById(tournament_id: number): SWRResponse<TournamentResponse, AxiosError> {
+  return useSWR(`tournaments/${tournament_id}`, fetcher<TournamentResponse>);
 }
 
 export function getPublicTournamentByEndpoint(
   endpoint: string | null | undefined,
   preview: string | null | undefined
-): SWRResponse {
+): SWRResponse<TournamentPublicResponse, AxiosError> {
   const qs = preview ? `?preview=${encodeURIComponent(preview)}` : '';
   const key = endpoint ? `public/tournaments/${endpoint}${qs}` : null;
-  return useSWR(key, publicFetcher);
+  return useSWR(key, publicFetcher<TournamentPublicResponse>);
 }
 
 function publicTournamentKey(
@@ -210,29 +238,29 @@ export function usePublicScoreOverview(endpoint: string, preview: string | null)
 export function getPublicPlayers(
   endpoint: string | null | undefined,
   preview: string | null | undefined
-): SWRResponse {
-  return useSWR(publicTournamentKey(endpoint, preview, 'players'), publicFetcher);
+): SWRResponse<PlayersResponse, AxiosError> {
+  return useSWR(publicTournamentKey(endpoint, preview, 'players'), publicFetcher<PlayersResponse>);
 }
 
 export function getPublicCourts(
   endpoint: string | null | undefined,
   preview: string | null | undefined
-): SWRResponse {
-  return useSWR(publicTournamentKey(endpoint, preview, 'courts'), publicFetcher);
+): SWRResponse<CourtsResponse, AxiosError> {
+  return useSWR(publicTournamentKey(endpoint, preview, 'courts'), publicFetcher<CourtsResponse>);
 }
 
 export function getPublicDivisions(
   endpoint: string | null | undefined,
   preview: string | null | undefined
-): SWRResponse {
-  return useSWR(publicTournamentKey(endpoint, preview, 'divisions'), publicFetcher);
+): SWRResponse<DivisionsResponse, AxiosError> {
+  return useSWR(publicTournamentKey(endpoint, preview, 'divisions'), publicFetcher<DivisionsResponse>);
 }
 
 export function getPublicResults(
   endpoint: string | null | undefined,
   preview: string | null | undefined
-): SWRResponse {
-  return useSWR(publicTournamentKey(endpoint, preview, 'results'), publicFetcher, {
+): SWRResponse<TournamentResultsResponse, AxiosError> {
+  return useSWR(publicTournamentKey(endpoint, preview, 'results'), publicFetcher<TournamentResultsResponse>, {
     refreshInterval: 15_000,
   });
 }
@@ -240,19 +268,19 @@ export function getPublicResults(
 export function getPublicScheduleTimetable(
   endpoint: string | null | undefined,
   preview: string | null | undefined
-): SWRResponse {
-  return useSWR(publicTournamentKey(endpoint, preview, 'schedule_timetable'), publicFetcher);
+): SWRResponse<TournamentScheduleResponse, AxiosError> {
+  return useSWR(publicTournamentKey(endpoint, preview, 'schedule_timetable'), publicFetcher<TournamentScheduleResponse>);
 }
 
 export function getPublicPlayerDivisions(
   endpoint: string | null | undefined,
   preview: string | null | undefined,
   playerId: number | null
-): SWRResponse {
+): SWRResponse<DivisionsResponse, AxiosError> {
   const path = playerId != null ? `players/${playerId}/divisions` : '';
   return useSWR(
     playerId != null ? publicTournamentKey(endpoint, preview, path) : null,
-    publicFetcher
+    publicFetcher<DivisionsResponse>
   );
 }
 
@@ -260,31 +288,31 @@ export function getPublicPlayerMatchAssignments(
   endpoint: string | null | undefined,
   preview: string | null | undefined,
   playerId: number | null
-): SWRResponse {
+): SWRResponse<PlayerMatchAssignmentsResponse, AxiosError> {
   const path = playerId != null ? `players/${playerId}/assignments` : '';
   return useSWR(
     playerId != null ? publicTournamentKey(endpoint, preview, path) : null,
-    publicFetcher
+    publicFetcher<PlayerMatchAssignmentsResponse>
   );
 }
 
 export function getPublicMatchDirectory(
   endpoint: string | null | undefined,
   preview: string | null | undefined
-): SWRResponse {
-  return useSWR(publicTournamentKey(endpoint, preview, 'match-directory'), publicFetcher);
+): SWRResponse<PlayerMatchDirectoryResponse, AxiosError> {
+  return useSWR(publicTournamentKey(endpoint, preview, 'match-directory'), publicFetcher<PlayerMatchDirectoryResponse>);
 }
 
 export function getPublicDivisionBracketsWithPlayers(
   endpoint: string | null | undefined,
   preview: string | null | undefined,
   divisionId: number | null
-): SWRResponse {
+): SWRResponse<BracketsWithPlayersResponse, AxiosError> {
   const path =
     divisionId != null ? `divisions/${divisionId}/brackets/with-players` : '';
   return useSWR(
     divisionId != null ? publicTournamentKey(endpoint, preview, path) : null,
-    publicFetcher
+    publicFetcher<BracketsWithPlayersResponse>
   );
 }
 
@@ -292,12 +320,12 @@ export function getPublicDivisionBracketsWithTeams(
   endpoint: string | null | undefined,
   preview: string | null | undefined,
   divisionId: number | null
-): SWRResponse {
+): SWRResponse<BracketsWithTeamsResponse, AxiosError> {
   const path =
     divisionId != null ? `divisions/${divisionId}/brackets/with-teams` : '';
   return useSWR(
     divisionId != null ? publicTournamentKey(endpoint, preview, path) : null,
-    publicFetcher
+    publicFetcher<BracketsWithTeamsResponse>
   );
 }
 
@@ -305,11 +333,11 @@ export function getPublicDivisionBracketCells(
   endpoint: string | null | undefined,
   preview: string | null | undefined,
   divisionId: number | null
-): SWRResponse {
+): SWRResponse<BracketCellsResponse, AxiosError> {
   const path = divisionId != null ? `divisions/${divisionId}/bracket-cells` : '';
   return useSWR(
     divisionId != null ? publicTournamentKey(endpoint, preview, path) : null,
-    publicFetcher,
+    publicFetcher<BracketCellsResponse>,
     { refreshInterval: 10_000 }
   );
 }
@@ -318,11 +346,11 @@ export function getPublicDivisionScoreGroups(
   endpoint: string | null | undefined,
   preview: string | null | undefined,
   divisionId: number | null
-): SWRResponse {
+): SWRResponse<DivisionScoreGroupsResponse, AxiosError> {
   const path = divisionId != null ? `divisions/${divisionId}/score-groups` : '';
   return useSWR(
     divisionId != null ? publicTournamentKey(endpoint, preview, path) : null,
-    publicFetcher,
+    publicFetcher<DivisionScoreGroupsResponse>,
     { refreshInterval: 10_000 }
   );
 }
@@ -331,11 +359,11 @@ export function getPublicDivisionBracketView(
   endpoint: string | null | undefined,
   preview: string | null | undefined,
   divisionId: number | null
-): SWRResponse {
+): SWRResponse<PublicDivisionBracketViewResponse, AxiosError> {
   const path = divisionId != null ? `divisions/${divisionId}/bracket-view` : '';
   return useSWR(
     divisionId != null ? publicTournamentKey(endpoint, preview, path) : null,
-    publicFetcher
+    publicFetcher<PublicDivisionBracketViewResponse>
   );
 }
 
@@ -343,50 +371,50 @@ export function getPublicDivisionTeamBracketCells(
   endpoint: string | null | undefined,
   preview: string | null | undefined,
   divisionId: number | null
-): SWRResponse {
+): SWRResponse<TeamBracketCellsResponse, AxiosError> {
   const path =
     divisionId != null ? `divisions/${divisionId}/team-bracket-cells` : '';
   return useSWR(
     divisionId != null ? publicTournamentKey(endpoint, preview, path) : null,
-    publicFetcher,
+    publicFetcher<TeamBracketCellsResponse>,
     { refreshInterval: 10_000 }
   );
 }
 
-export function getTournaments(): SWRResponse {
-  return useSWR('tournaments', fetcher);
+export function getTournaments(): SWRResponse<TournamentsResponse, AxiosError> {
+  return useSWR('tournaments', fetcher<TournamentsResponse>);
 }
 
-export function getPlayerFields(tournament_id: number): SWRResponse {
+export function getPlayerFields(tournament_id: number): SWRResponse<SaveFieldsInsertable, AxiosError> {
   const key = `tournaments/${tournament_id}/player_fields`;
-  return useSWR(key, fetcher);
+  return useSWR(key, fetcher<SaveFieldsInsertable>);
 }
 
-export function getPlayers(tournament_id: number, not_in_team: boolean = false): SWRResponse {
+export function getPlayers(tournament_id: number, not_in_team: boolean = false): SWRResponse<PlayersResponse, AxiosError> {
   return useSWR(
     `tournaments/${tournament_id}/players?not_in_team=${not_in_team}`,
-    fetcher
+    fetcher<PlayersResponse>
   );
 }
 
-export function getTeams(tournament_id: number | null): SWRResponse {
+export function getTeams(tournament_id: number | null): SWRResponse<TeamsWithPlayersResponse, AxiosError> {
   return useSWR(
     tournament_id == null ? null : `tournaments/${tournament_id}/teams`,
-    fetcher
+    fetcher<TeamsWithPlayersResponse>
   );
 }
 
-export function getTeamCategories(tournament_id: number | null): SWRResponse {
+export function getTeamCategories(tournament_id: number | null): SWRResponse<TeamCategoriesResponse, AxiosError> {
   return useSWR(
     tournament_id == null
       ? null
       : `tournaments/${tournament_id}/team_categories`,
-    fetcher,
+    fetcher<TeamCategoriesResponse>,
   );
 }
 
-export function getTeamsLive(tournament_id: number | null): SWRResponse {
-  return useSWR(tournament_id == null ? null : `tournaments/${tournament_id}/teams`, fetcher, {
+export function getTeamsLive(tournament_id: number | null): SWRResponse<TeamsWithPlayersResponse, AxiosError> {
+  return useSWR(tournament_id == null ? null : `tournaments/${tournament_id}/teams`, fetcher<TeamsWithPlayersResponse>, {
     refreshInterval: 5_000,
   });
 }
@@ -401,76 +429,76 @@ export function getScoreOverview(tournament_id: number | null) {
   );
 }
 
-export function getDivisions(tournament_id: number | null): SWRResponse {
+export function getDivisions(tournament_id: number | null): SWRResponse<DivisionsResponse, AxiosError> {
   return useSWR(
     tournament_id != null && Number.isFinite(tournament_id)
       ? `tournaments/${tournament_id}/divisions`
       : null,
-    fetcher
+    fetcher<DivisionsResponse>
   );
 }
 
-export function getTournamentResults(tournament_id: number | null): SWRResponse {
+export function getTournamentResults(tournament_id: number | null): SWRResponse<TournamentResultsResponse, AxiosError> {
   return useSWR(
     tournament_id != null && Number.isFinite(tournament_id)
       ? `tournaments/${tournament_id}/results`
       : null,
-    fetcher,
+    fetcher<TournamentResultsResponse>,
     { refreshInterval: 10_000 },
   );
 }
 
-export function getIndividualsMemberships(tournament_id: number | null): SWRResponse {
+export function getIndividualsMemberships(tournament_id: number | null): SWRResponse<IndividualsMembershipsResponse, AxiosError> {
   return useSWR(
     tournament_id != null && Number.isFinite(tournament_id)
       ? `tournaments/${tournament_id}/individuals-memberships`
       : null,
-    fetcher
+    fetcher<IndividualsMembershipsResponse>
   );
 }
 
-export function getDivisionPlayers(division_id: number): SWRResponse {
+export function getDivisionPlayers(division_id: number): SWRResponse<DivisionPlayersResponse, AxiosError> {
   return useSWR(
     `divisions/${division_id}/players`,
-    fetcher
+    fetcher<DivisionPlayersResponse>
   );
 }
 
-export function getDivisionTeams(division_id: number): SWRResponse {
+export function getDivisionTeams(division_id: number): SWRResponse<DivisionTeamsResponse, AxiosError> {
   return useSWR(
     division_id ? `divisions/${division_id}/teams` : null,
-    fetcher
+    fetcher<DivisionTeamsResponse>
   );
 }
 
-export function getDivisionBrackets(division_id: number): SWRResponse {
+export function getDivisionBrackets(division_id: number): SWRResponse<BracketsResponse, AxiosError> {
   return useSWR(
     `divisions/${division_id}/brackets`,
-    fetcher
+    fetcher<BracketsResponse>
   );
 }
 
-export function getDivisionLock(division_id: number | null): SWRResponse {
+export function getDivisionLock(division_id: number | null): SWRResponse<DivisionLockResponse, AxiosError> {
   return useSWR(
     division_id != null && Number.isFinite(division_id)
       ? `divisions/${division_id}/lock`
       : null,
-    fetcher
+    fetcher<DivisionLockResponse>
   );
 }
 
-export function getCourts(tournament_id: number): SWRResponse {
-  return useSWR(`tournaments/${tournament_id}/courts`, fetcher);
+export function getCourts(tournament_id: number): SWRResponse<CourtsResponse, AxiosError> {
+  return useSWR(`tournaments/${tournament_id}/courts`, fetcher<CourtsResponse>);
 }
 
-export function getCourtsLive(tournament_id: number): SWRResponse {
-  return useSWR(`tournaments/${tournament_id}/courts`, fetcher, {
+export function getCourtsLive(tournament_id: number): SWRResponse<CourtsResponse, AxiosError> {
+  return useSWR(`tournaments/${tournament_id}/courts`, fetcher<CourtsResponse>, {
     refreshInterval: 60_000,
   });
 }
 
-export function getScheduleTimetable(tournament_id: number): SWRResponse {
-  return useSWR(`tournaments/${tournament_id}/schedule_timetable`, fetcher);
+export function getScheduleTimetable(tournament_id: number): SWRResponse<TournamentScheduleResponse, AxiosError> {
+  return useSWR(`tournaments/${tournament_id}/schedule_timetable`, fetcher<TournamentScheduleResponse>);
 }
 
 export async function uploadTournamentLogo(tournament_id: number, file: any) {

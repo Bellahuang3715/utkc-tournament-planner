@@ -8,7 +8,7 @@ export function getTeamsLookup(tournamentId: number) {
   const swrTeamsResponse: SWRResponse = getTeams(tournamentId);
   const isResponseValid = responseIsValid(swrTeamsResponse);
 
-  if (!isResponseValid) {
+  if (!isResponseValid || swrTeamsResponse.data == null) {
     return null;
   }
   return Object.fromEntries(swrTeamsResponse.data.data.teams.map((x: TeamInterface) => [x.id, x]));

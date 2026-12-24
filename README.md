@@ -178,7 +178,7 @@ cd server && ENVIRONMENT=CI pipenv run python cli.py generate-openapi
 cd ../client && yarn --ignore-engines openapi-ts
 ```
 
-Import types/SDK helpers from `client/src/openapi` (see `client/src/services/ping.ts` for a minimal example). Hand-written services can migrate gradually.
+Frontend API types come from `client/src/openapi/types.gen.ts` (re-exported by `client/src/interfaces/*`). Request helpers in `client/src/services/` keep the existing axios/SWR layer and use those generated types. CI regenerates the spec and client and fails if the committed files are stale.
 
 ### Process Compose (optional)
 

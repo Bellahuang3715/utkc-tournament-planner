@@ -81,7 +81,7 @@ export default function DivisionTimingModal({
   division: Division;
   tournamentId: number;
   onClose: () => void;
-  onSaved: () => Promise<void> | void;
+  onSaved: () => Promise<unknown> | void;
 }) {
   const { t } = useTranslation();
   const [name, setName] = useState(division.name);
@@ -178,11 +178,11 @@ export default function DivisionTimingModal({
     const result = await updateDivision(division.id, {
       name: name.trim(),
       description,
-      prefix: hasPlayers === false ? prefix || null : undefined,
+      prefix: hasPlayers === false ? prefix || null : division.prefix,
       duration_mins: nextDuration,
       margin_mins: nextMargin,
       division_type: division.division_type,
-      schedule_update: scheduleUpdate,
+      schedule_update: scheduleUpdate ?? null,
     });
     return requestSucceeded(result);
   };
@@ -286,7 +286,7 @@ export default function DivisionTimingModal({
     setSaving(true);
     try {
       const scheduleUpdate = updateBlocks ? {
-        placement_ids: confirm.schedule.placements.map((p) => p.id),
+        placement_ids: confirm.schedule.placements.map((p) => Number(p.id)),
         durations: Object.fromEntries(confirm.changes.map((c) => [c.placementId, c.toMins])),
         push_later: confirm.overlaps && pushLater,
       } : undefined;

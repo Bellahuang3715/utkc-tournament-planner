@@ -3,6 +3,24 @@ import {
   createAxios,
   handleRequestError,
 } from "./adapter";
+import type { SingleTeamResponse, TeamBody } from "../interfaces/team";
+
+function teamBody(
+  code: string,
+  player_ids: string[],
+  club_ids: number[],
+  category_id: number,
+  positions?: Record<string, string>,
+): TeamBody {
+  return {
+    code,
+    club_ids,
+    club_id: club_ids[0] ?? null,
+    category_id,
+    player_ids: player_ids.map((id) => Number(id)),
+    positions: positions && Object.keys(positions).length > 0 ? positions : null,
+  };
+}
 
 export async function createTeam(
   tournament_id: number,
@@ -15,14 +33,10 @@ export async function createTeam(
   // Callers show inline WarningAlert — do not also toast.
   return awaitRequestAndHandleError(
     async (axios) =>
-      axios.post(`tournaments/${tournament_id}/teams`, {
-        code,
-        club_ids,
-        club_id: club_ids[0] ?? null,
-        category_id,
-        player_ids: player_ids.map((id) => Number(id)),
-        ...(positions && Object.keys(positions).length > 0 && { positions }),
-      }),
+      axios.post<SingleTeamResponse>(
+        `tournaments/${tournament_id}/teams`,
+        teamBody(code, player_ids, club_ids, category_id, positions),
+      ),
     { notify: false },
   );
 }
@@ -50,14 +64,10 @@ export async function updateTeam(
   // Callers show inline WarningAlert — do not also toast.
   return awaitRequestAndHandleError(
     async (axios) =>
-      axios.put(`tournaments/${tournament_id}/teams/${team_id}`, {
-        code,
-        club_ids,
-        club_id: club_ids[0] ?? null,
-        category_id,
-        player_ids: player_ids.map((id) => Number(id)),
-        ...(positions && Object.keys(positions).length > 0 && { positions }),
-      }),
+      axios.put<SingleTeamResponse>(
+        `tournaments/${tournament_id}/teams/${team_id}`,
+        teamBody(code, player_ids, club_ids, category_id, positions),
+      ),
     { notify: false },
   );
 }

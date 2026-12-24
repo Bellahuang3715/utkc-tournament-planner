@@ -49,8 +49,10 @@ export function getTournamentEndpointFromRouter() {
   return id;
 }
 
-export function responseIsValid(response: SWRResponse | null) {
-  return response != null && response.data != null && response.data.data != null;
+export function responseIsValid<T>(
+  response: SWRResponse<T> | null,
+): response is SWRResponse<T> & { data: T } {
+  return response != null && response.data != null && (response.data as { data?: unknown }).data != null;
 }
 
 export function getBaseURL() {

@@ -41,7 +41,7 @@ psql postgres://localhost:5432/postgres -c "CREATE DATABASE bracket_test OWNER b
 | **Playwright e2e** | Browser smoke and seeded scorekeeping and scheduling | Yes (`:3000`) | Yes for seeded workflows |
 | **OpenAPI regen** | Not a test — refreshes typed client | No | No |
 | **Manual QA** | Product flows humans care about | Yes | Yes → `bracket_dev` |
-| **GitHub Actions** | Lint + Vitest + pytest + Playwright on every PR/push | — | CI Postgres service |
+| **GitHub Actions** | OpenAPI drift + lint + Vitest + pytest + Playwright on every PR/push | — | CI Postgres service |
 
 ### Cheat sheet: “I just changed X → run Y”
 
@@ -100,7 +100,7 @@ cd server && ENVIRONMENT=CI pipenv run python cli.py generate-openapi
 cd ../client && yarn --ignore-engines openapi-ts
 ```
 
-Commit both `server/openapi/openapi.json` and `client/src/openapi/` when they change. Requires Firebase Admin credentials available to the server import path (e.g. `server/.env.local`).
+Commit both `server/openapi/openapi.json` and `client/src/openapi/` when they change. `ENVIRONMENT=CI` stubs Firebase Admin, so local regen does not need real credentials. CI regenerates both artifacts and fails if they differ from git.
 
 ### Before opening or updating a PR
 
@@ -240,7 +240,7 @@ cd server && ENVIRONMENT=CI pipenv run python cli.py generate-openapi
 cd ../client && yarn --ignore-engines openapi-ts
 ```
 
-See `client/src/services/ping.ts` for a minimal example of calling the generated client.
+Import generated types from `client/src/openapi/types.gen.ts` or the re-exports in `client/src/interfaces/*`.
 
 ---
 
@@ -250,6 +250,7 @@ Workflow: [`.github/workflows/test.yml`](.github/workflows/test.yml) on push/PR 
 
 | Job | Local equivalent | Fails the workflow on error? |
 | --- | --- | --- |
+| **OpenAPI spec and generated client** | `generate-openapi` + `yarn openapi-ts`, then `git diff --exit-code` | Yes |
 | **Client lint, types, and unit tests** | `cd client && yarn lint && yarn typecheck && yarn test:coverage` | Yes |
 | **Server lint (ruff)** | `cd server && ./check.sh` | Yes |
 | **Server API (pytest)** | `cd server && ./ci_pytest.sh` | Yes |
@@ -268,7 +269,7 @@ A separate **Dependabot auto-merge** workflow merges Dependabot PRs; you do not 
 - **`pipenv run pytest`** and **`./ci_pytest.sh`** run the same tests. The script also produces coverage reports.
 - **`./check.sh`** = verify only. **`./precommit.sh`** = autofix then verify.
 - **Vitest** ≠ **Playwright**. Vitest = fast Node unit tests. Playwright = browser against a running Next app.
-- **OpenAPI commands** are codegen, not tests.
+- **OpenAPI commands** are codegen. CI regenerates them and fails if the committed spec or client is stale.
 - **`./run.sh` / process-compose** start the app; they do not run tests.
 - **`bracket_dev`** is for the running app and manual QA. **`bracket_test`** is for automated tests.
 

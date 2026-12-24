@@ -93,7 +93,7 @@ function SinglePlayerTab({
         initial[f.key] = existing;
       } else {
         initial[f.key] =
-          f.type === "CHECKBOX" ? false : f.type === "NUMBER" ? 0 : "";
+          f.type === "CHECKBOX" || f.type === "BOOLEAN" ? false : f.type === "NUMBER" ? 0 : "";
       }
     });
 
@@ -204,6 +204,7 @@ function SinglePlayerTab({
                     {...form.getInputProps(key)}
                   />
                 );
+              case "BOOLEAN":
               case "CHECKBOX":
                 return (
                   <Checkbox

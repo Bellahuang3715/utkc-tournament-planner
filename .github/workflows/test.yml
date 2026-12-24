@@ -10,6 +10,36 @@ env:
   PIPENV_VERSION: "2026.12.4"
 
 jobs:
+  openapi-drift:
+    name: OpenAPI spec and generated client
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - name: Install pipenv
+        run: python -m pip install "pipenv==$PIPENV_VERSION"
+      - name: Install server dependencies
+        working-directory: server
+        run: |
+          pipenv verify
+          pipenv sync --dev
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "22"
+          cache: yarn
+          cache-dependency-path: client/yarn.lock
+      - name: Install client dependencies
+        working-directory: client
+        run: yarn install --frozen-lockfile --ignore-engines
+      - name: Regenerate OpenAPI spec and typed client
+        run: |
+          (cd server && ENVIRONMENT=CI pipenv run python cli.py generate-openapi)
+          (cd client && yarn --ignore-engines openapi-ts)
+      - name: Fail if generated files are stale
+        run: git diff --exit-code -- server/openapi/openapi.json client/src/openapi
+
   client-unit:
     name: Client lint, types, and unit tests
     runs-on: ubuntu-latest

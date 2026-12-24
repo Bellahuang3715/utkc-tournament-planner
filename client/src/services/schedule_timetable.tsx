@@ -1,28 +1,30 @@
-import {
+import type {
   ScheduleCustomBlock,
   SchedulePlacement,
+  TournamentScheduleBody,
   TournamentSchedulePayload,
+  TournamentScheduleResponse,
 } from '../interfaces/schedule_timetable';
 
 import { createAxios, handleRequestError } from './adapter';
 
-export function parseScheduleTimetable(data: any): TournamentSchedulePayload {
-  const placements: SchedulePlacement[] = (data?.placements ?? []).map((p: any) => ({
+export function parseScheduleTimetable(data: TournamentScheduleBody | null | undefined): TournamentSchedulePayload {
+  const placements: SchedulePlacement[] = (data?.placements ?? []).map((p) => ({
     id: String(p.id ?? ''),
-    courtId: Number(p.court_id ?? p.courtId),
-    startTime: String(p.start_time ?? p.startTime),
+    courtId: Number(p.court_id),
+    startTime: String(p.start_time),
     kind: p.kind === 'custom' ? 'custom' : 'division',
-    divisionId: p.division_id ?? p.divisionId ?? undefined,
-    bracketId: p.bracket_id ?? p.bracketId ?? undefined,
+    divisionId: p.division_id ?? undefined,
+    bracketId: p.bracket_id ?? undefined,
     label: String(p.label ?? 'Block'),
-    durationMins: Number(p.duration_mins ?? p.durationMins ?? 0),
+    durationMins: Number(p.duration_mins ?? 0),
     color: p.color ?? null,
   }));
-  const customBlocks: ScheduleCustomBlock[] = (data?.custom_blocks ?? data?.customBlocks ?? []).map(
-    (b: any) => ({
+  const customBlocks: ScheduleCustomBlock[] = (data?.custom_blocks ?? []).map(
+    (b) => ({
       id: String(b.id ?? ''),
       label: String(b.label ?? 'Custom'),
-      durationMins: Number(b.duration_mins ?? b.durationMins ?? 30),
+      durationMins: Number(b.duration_mins ?? 30),
     }),
   );
   return { placements, customBlocks };
@@ -33,7 +35,7 @@ export async function fetchScheduleTimetable(
 ): Promise<TournamentSchedulePayload | null> {
   try {
     const axiosInstance = await createAxios();
-    const res = await axiosInstance.get(`tournaments/${tournament_id}/schedule_timetable`);
+    const res = await axiosInstance.get<TournamentScheduleResponse>(`tournaments/${tournament_id}/schedule_timetable`);
     return parseScheduleTimetable(res.data?.data);
   } catch (error: any) {
     handleRequestError(error);
@@ -41,7 +43,7 @@ export async function fetchScheduleTimetable(
   }
 }
 
-function toApiPayload(payload: TournamentSchedulePayload) {
+function toApiPayload(payload: TournamentSchedulePayload): TournamentScheduleBody {
   return {
     placements: payload.placements.map((p) => ({
       id: p.id,
@@ -68,7 +70,7 @@ export async function saveScheduleTimetable(
 ) {
   try {
     const axiosInstance = await createAxios();
-    return await axiosInstance.put(
+    return await axiosInstance.put<TournamentScheduleResponse>(
       `tournaments/${tournament_id}/schedule_timetable`,
       toApiPayload(payload)
     );

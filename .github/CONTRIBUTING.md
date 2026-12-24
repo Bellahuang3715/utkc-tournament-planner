@@ -154,7 +154,7 @@ cd server && ./check.sh
 # Autofix + optional STRICT=1 mypy/vulture/pylint:
 # cd server && ./precommit.sh
 
-# After API shape changes: refresh OpenAPI + typed client
+# After API shape changes: refresh OpenAPI + typed client (CI fails if these are stale)
 # cd server && ENVIRONMENT=CI pipenv run python cli.py generate-openapi
 # cd ../client && yarn --ignore-engines openapi-ts
 

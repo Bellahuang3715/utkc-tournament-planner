@@ -64,13 +64,8 @@ export default function DivisionPlayersTable({
 
   const [addModalOpen, setAddModalOpen] = useState(false);
 
-  const players: Player[] = swrDivisionPlayersResponse.data?.players ?? [];
-  const rawAllPlayers = swrAllPlayersResponse.data;
-  const allPlayers: Player[] = Array.isArray(rawAllPlayers?.data?.players)
-    ? rawAllPlayers.data.players
-    : Array.isArray(rawAllPlayers)
-      ? rawAllPlayers
-      : [];
+  const players: DivisionPlayer[] = swrDivisionPlayersResponse.data?.players ?? [];
+  const allPlayers: Player[] = swrAllPlayersResponse.data?.data?.players ?? [];
   const memberships: IndividualsPlayerMembership[] =
     swrMemberships.data?.data ?? [];
   const targetHasPrefix = Boolean((divisionPrefix ?? "").trim());
@@ -95,7 +90,7 @@ export default function DivisionPlayersTable({
     return m;
   }, [allPlayers]);
 
-  const columns = useMemo<MRT_ColumnDef<Player>[]>(
+  const columns = useMemo<MRT_ColumnDef<DivisionPlayer>[]>(
     () => [
       { accessorKey: "name", header: t("name_header", "Name") },
       { accessorKey: "club", header: t("club_header", "Club") },
@@ -147,7 +142,10 @@ export default function DivisionPlayersTable({
           name: p.name,
           club: p.club ?? "",
           code: p.code ?? null,
-          participant_number: (p as any).participant_number ?? null,
+          participant_number:
+            typeof p.data?.participant_number === "string"
+              ? p.data.participant_number
+              : null,
           bias: false,
         });
       }

@@ -203,7 +203,7 @@ export default function TeamsTable({
           return filterValue.includes(value as string);
         },
         Cell: ({ row }) => {
-          const label = row.original.category;
+          const label = row.original.category ?? "";
           const bg = categoryChipBackground(
             row.original.category_color,
             label,

@@ -1,64 +1,33 @@
-export type DivisionType = 'INDIVIDUALS' | 'TEAMS';
+import type {
+  DivisionCreateBody,
+  DivisionUpdateBody,
+  PlayerInDivision,
+  TeamInDivision,
+} from "../openapi/types.gen";
 
-export interface Division {
-  id: number;
-  name: string;
-  description?: string | null;
-  prefix?: string | null;
-  tournament_id: number;
-  duration_mins: number;
-  margin_mins: number;
-  division_type: DivisionType;
-  created: string; // ISO datetime
-}
+/** API shapes come from the generated OpenAPI client. */
+export type {
+  Division,
+  DivisionCreateBody,
+  DivisionPlayersResponse,
+  DivisionResponse,
+  DivisionTeamsResponse,
+  DivisionType,
+  DivisionUpdateBody,
+  DivisionsResponse,
+  IndividualsMembershipsResponse,
+  IndividualsPlayerMembership,
+  PlayerInDivision,
+  TeamInDivision,
+} from "../openapi/types.gen";
 
-export type DivisionPlayer = {
-  id: number;
-  name: string;
-  club: string;
-  code: string | null;
-  /** From players table data.participant_number; used as display ID in Division B. */
-  participant_number?: string | null;
-  bias: boolean;
-};
+export type DivisionPlayer = PlayerInDivision;
+export type DivisionTeam = TeamInDivision;
+export type DivisionCreateValues = DivisionCreateBody;
+export type DivisionUpdateValues = DivisionUpdateBody;
 
-export type DivisionTeam = {
-  id: number;
-  code: string;
-  club_id?: number;
-  club: string;
-  category: string;
-  category_color?: string | null;
-  bias: boolean;
-};
-
-export interface DivisionFormValues {
-  name: string;
-  prefix?: string | null;
-  duration_mins: number;
-  margin_mins: number;
-  division_type: DivisionType;
-}
-
-export interface DivisionUpdateValues extends DivisionFormValues {
-  description: string;
-  schedule_update?: {
-    placement_ids: string[];
-    durations: Record<string, number>;
-    push_later: boolean;
-  };
-}
-
-export interface DivisionCreateValues extends DivisionFormValues {
-  tournament_id: number;
-  description?: string | null;
-}
-
-/** Individuals-division membership row for coded/uncoded roster guards. */
-export interface IndividualsPlayerMembership {
-  player_id: number;
-  player_name: string;
-  division_id: number;
-  division_name: string;
-  prefix?: string | null;
-}
+/** Create/edit form fields shared by individuals and teams divisions. */
+export type DivisionFormValues = Pick<
+  DivisionCreateBody,
+  "name" | "prefix" | "duration_mins" | "margin_mins" | "division_type"
+>;

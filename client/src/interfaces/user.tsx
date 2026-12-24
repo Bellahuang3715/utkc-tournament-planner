@@ -1,31 +1,17 @@
-export interface UserInterface {
-  id: number;
-  created: string;
-  name: string;
-  email: string;
-  account_type?: string;
-  phone?: string | null;
-  organization?: string | null;
-  title?: string | null;
-  city?: string | null;
-  country?: string | null;
-  bio?: string | null;
-}
+import type { UserPublic, UserToRegister, UserToUpdate } from "../openapi/types.gen";
 
-export interface UserBodyInterface {
-  name: string;
-  email: string;
-  phone?: string | null;
-  organization?: string | null;
-  title?: string | null;
-  city?: string | null;
-  country?: string | null;
-  bio?: string | null;
-}
+/** API shapes come from the generated OpenAPI client. */
+export type {
+  UserAccountType,
+  UserPasswordToUpdate,
+  UserPublic,
+  UserPublicResponse,
+  UserToRegister,
+  UserToUpdate,
+} from "../openapi/types.gen";
 
-export interface UserToRegisterInterface {
-  name: string;
-  email: string;
-  password: string;
-  country: string;
-}
+export type UserInterface = UserPublic;
+export type UserBodyInterface = UserToUpdate;
+
+/** Registration form values; captcha is sent separately. */
+export type UserToRegisterInterface = Omit<UserToRegister, "captcha_token">;

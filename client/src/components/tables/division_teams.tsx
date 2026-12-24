@@ -59,14 +59,14 @@ export default function DivisionTeamsTable({
 
   const teams: DivisionTeam[] = swrDivisionTeamsResponse.data?.teams ?? [];
 
-  const rawAllTeams = swrAllTeamsResponse.data;
-  const allTeams: DivisionTeam[] = Array.isArray(rawAllTeams?.data?.teams)
-    ? rawAllTeams.data.teams
-    : Array.isArray(rawAllTeams?.teams)
-      ? rawAllTeams.teams
-      : Array.isArray(rawAllTeams?.data)
-        ? rawAllTeams.data
-        : [];
+  const allTeams: DivisionTeam[] = (swrAllTeamsResponse.data?.data?.teams ?? []).map((team) => ({
+    id: team.id,
+    code: team.code,
+    club: team.club ?? "",
+    category: team.category ?? "",
+    category_color: team.category_color ?? "",
+    bias: false,
+  }));
 
   const divisionTeamIds = new Set(teams.map((x) => x.id));
   const availableToAdd = allTeams.filter((team) => !divisionTeamIds.has(team.id));
@@ -171,10 +171,9 @@ export default function DivisionTeamsTable({
       {
         id: newTeamId,
         code: newTeam.code,
-        club_id: newTeam.club_id ?? undefined,
         club: newTeam.club,
         category: newTeam.category,
-        category_color: newTeam.category_color ?? undefined,
+        category_color: newTeam.category_color ?? "",
         bias: false,
       },
     ];

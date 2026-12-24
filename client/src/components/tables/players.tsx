@@ -174,7 +174,7 @@ export default function PlayersTable({
           filterVariant:
             f.type === "TEXT"
               ? "text"
-              : f.type === "CHECKBOX"
+              : f.type === "CHECKBOX" || f.type === "BOOLEAN"
                 ? "checkbox"
                 : f.type === "NUMBER"
                   ? "range"
@@ -194,7 +194,7 @@ export default function PlayersTable({
         if (f.type === "NUMBER") {
           col.filterFn = "between";
         }
-        if (f.type === "CHECKBOX") {
+        if (f.type === "CHECKBOX" || f.type === "BOOLEAN") {
           col.accessorFn = (row) => (row.data[f.key] ? "true" : "false");
           col.Cell = ({ cell }) =>
             cell.getValue<string>() === "true" ? t("yes") : t("no");
