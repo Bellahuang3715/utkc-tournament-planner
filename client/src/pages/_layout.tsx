@@ -21,7 +21,6 @@ import {
 } from "../components/navbar/_main_links";
 import { UserMenu } from "../components/navbar/_user_menu";
 import { ColorSchemeToggle } from "../components/layout/color_scheme_toggle";
-import { PageHelpButton } from "../components/layout/page_help";
 import classes from "./_layout.module.css";
 
 interface HeaderActionLink {
@@ -130,7 +129,6 @@ export function HeaderAction({
           <Group gap={5} visibleFrom="sm">
             {items}
           </Group>
-          <PageHelpButton />
           <UserMenu />
           <ColorSchemeToggle />
         </Group>

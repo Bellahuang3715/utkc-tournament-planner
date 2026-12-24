@@ -1,6 +1,8 @@
 import { Group, Stack, Text, Title } from "@mantine/core";
 import type { ReactNode } from "react";
 
+import { PageHelpButton } from "./page_help";
+
 export function PageHeader({
   title,
   description,
@@ -41,9 +43,14 @@ export function PageHeader({
           {description}
         </Text>
       </Stack>
-      {compact
-        ? actions
-        : actions && <Group gap="sm" w={{ base: "100%", xs: "auto" }}>{actions}</Group>}
+      {compact ? (
+        actions
+      ) : (
+        <Group gap="sm" justify="flex-end" w={actions ? { base: "100%", xs: "auto" } : undefined}>
+          {actions}
+          <PageHelpButton />
+        </Group>
+      )}
     </Group>
   );
 }

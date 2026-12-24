@@ -1,0 +1,4 @@
+/* Lighten the figure and restore the red sword after inversion. */
+[data-mantine-color-scheme="dark"] img[src="/kenmanage-logo.webp"] {
+  filter: invert(1) hue-rotate(180deg) saturate(4) brightness(1.12);
+}
