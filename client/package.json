@@ -61,7 +61,6 @@
     ]
   },
   "devDependencies": {
-    "@hey-api/openapi-ts": "^0.99.0",
     "@playwright/test": "^1.66.1",
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
