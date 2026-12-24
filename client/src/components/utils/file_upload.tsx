@@ -3,10 +3,9 @@ import { Dropzone, MIME_TYPES } from "@mantine/dropzone";
 import { IconCloudUpload, IconDownload, IconX } from "@tabler/icons-react";
 import { AxiosError } from "axios";
 import { useTranslation } from "next-i18next/pages";
-import { useMemo, useRef } from "react";
+import { useRef } from "react";
 import { SWRResponse } from "swr";
 
-import { TeamInterface } from "../../interfaces/team";
 import { Tournament } from "../../interfaces/tournament";
 import {
   handleRequestError,
@@ -16,27 +15,12 @@ import {
 export function DropzoneButton({
   tournamentId,
   swrResponse,
-  variant,
-  teamId,
 }: {
   tournamentId: Tournament["id"];
   swrResponse: SWRResponse;
-  variant: "tournament" | "team";
-  teamId?: TeamInterface["id"];
 }) {
-  // const { classes, theme } = useStyles();
   const openRef = useRef<() => void>(null);
   const { t } = useTranslation();
-
-  const uploadLogo = useMemo(() => {
-    if (variant === "tournament") {
-      return (file: File) => uploadTournamentLogo(tournamentId, file);
-    }
-    // Team logo upload is not wired yet; keep the dropzone callable for typing.
-    return async (_file: File) => {
-      throw new Error("Team logo upload is not implemented");
-    };
-  }, [tournamentId, teamId, variant]);
 
   return (
     <div>
@@ -44,11 +28,10 @@ export function DropzoneButton({
         mt="lg"
         openRef={openRef}
         onDrop={async (files) => {
-          const response = await uploadLogo(files[0]);
+          const response = await uploadTournamentLogo(tournamentId, files[0]);
           await swrResponse.mutate();
-          handleRequestError(response as unknown as AxiosError); // TODO: Check with Erik if this is correct
+          handleRequestError(response as unknown as AxiosError);
         }}
-        // className={classes.dropzone}
         radius="md"
         accept={[MIME_TYPES.png, MIME_TYPES.jpeg]}
         maxSize={5 * 1024 ** 2}
@@ -72,7 +55,7 @@ export function DropzoneButton({
             <Dropzone.Idle>{t("dropzone_idle_text")}</Dropzone.Idle>
           </Text>
           <Text ta="center" size="sm" mt="xs" c="dimmed">
-            {t(`upload_placeholder_${variant}`)}
+            {t("upload_placeholder_tournament")}
             <br />
             {t("dropzone_reject_text")}
           </Text>

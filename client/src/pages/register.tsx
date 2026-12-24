@@ -35,7 +35,7 @@ export const getServerSideProps = async ({ locale = 'en' }: { locale: string }) 
 
 export default function CreateAccount() {
   const router = useRouter();
-  const { registerUser } = useAuth();
+  const { registerUser, sendVerificationEmail } = useAuth();
   const { t } = useTranslation();
   const [captchaToken, setCaptchaToken] = useState<string | null>(null);
 
@@ -46,6 +46,11 @@ export default function CreateAccount() {
     try {
       await registerUser(values.email, values.password, values.name);
       await registerUserDb(values, captchaToken);
+      try {
+        await sendVerificationEmail();
+      } catch {
+        // The verify-email gate can resend if Firebase throttles this first send.
+      }
       await router.push("/tournaments");
     } catch (error) {
       setErrorMessage(getErrorDetail(error) ?? t("registration_error_message", "Could not create your account. Please try again."));

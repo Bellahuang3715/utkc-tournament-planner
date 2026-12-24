@@ -1,4 +1,3 @@
-from unittest.mock import patch
 from uuid import uuid4
 
 from project.models.db.account import UserAccountType
@@ -105,19 +104,38 @@ async def test_register_password_account_returns_success_and_creates_profile(
 async def test_register_demo_user_creates_demo_tournament(
     startup_and_shutdown_uvicorn_server: None,
 ) -> None:
-    account_id = uuid4()
-    email = f"demo-{account_id}@example.org"
+    email = f"demo-{uuid4()}@example.org"
+    headers = {"Authorization": f"Bearer test:{email}"}
     try:
-        with patch("project.routes.users.uuid4", return_value=account_id):
-            assert await send_request_with_status(
-                HTTPMethod.POST, "users/register_demo", json={"captcha_token": "test captcha"}
-            ) == (200, SUCCESS_RESPONSE)
+        assert await send_request_with_status(
+            HTTPMethod.POST,
+            "users/register_demo",
+            headers=headers,
+            json={"captcha_token": "test captcha"},
+        ) == (200, SUCCESS_RESPONSE)
         user = await get_user(email)
         assert user is not None
         assert user.account_type is UserAccountType.DEMO
         tournaments = await sql_get_tournaments(creator_id=user.id)
         assert [tournament.name for tournament in tournaments] == ["Demo Tournament"]
+
+        assert await send_request_with_status(
+            HTTPMethod.POST,
+            "users/register_demo",
+            headers=headers,
+            json={"captcha_token": "test captcha"},
+        ) == (200, SUCCESS_RESPONSE)
     finally:
         user = await get_user(email)
         if user is not None:
             await delete_user_and_owned_clubs(user.id)
+
+
+async def test_register_demo_user_requires_auth(
+    startup_and_shutdown_uvicorn_server: None,
+) -> None:
+    status, body = await send_request_with_status(
+        HTTPMethod.POST, "users/register_demo", json={"captcha_token": "test captcha"}
+    )
+    assert status == 401
+    assert body == {"detail": "Missing or invalid authorization header"}

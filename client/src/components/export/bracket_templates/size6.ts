@@ -2,7 +2,6 @@ import type { BracketPlayerTemplateMap, BracketTeamTemplateMap } from "./types";
 
 /**
  * Cell maps for `public/templates/bracket_players/6-player.xlsx`.
- * Collapsed: odd groups → Left, even groups → Right.
  */
 export const BRACKET_TEMPLATE_6: BracketPlayerTemplateMap = {
   file: "6-player.xlsx",
@@ -16,15 +15,11 @@ export const BRACKET_TEMPLATE_6: BracketPlayerTemplateMap = {
       { id: "E20", score: "F20", name: "E22" },
     ]
   },
-  // TODO: fill Left/Right cell maps
-  collapsedLeft: { sheet: "Left", openingSlots: [] },
-  collapsedRight: { sheet: "Right", openingSlots: [] },
 };
 
 /**
  * Cell maps for `public/templates/bracket_teams/6-team.xlsx`.
  * Teams only need `name` cells (no id/score).
- * Collapsed: odd groups → Left, even groups → Right.
  */
 export const BRACKET_TEAM_TEMPLATE_6: BracketTeamTemplateMap = {
   file: "6-team.xlsx",
@@ -38,7 +33,4 @@ export const BRACKET_TEAM_TEMPLATE_6: BracketTeamTemplateMap = {
       { name: "D20" },
     ]
   },
-  // TODO: fill Left/Right cell maps
-  collapsedLeft: { sheet: "Left", openingSlots: [] },
-  collapsedRight: { sheet: "Right", openingSlots: [] },
 };

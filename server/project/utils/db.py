@@ -45,7 +45,7 @@ async def insert_generic(
         query = (
             f"INSERT INTO {table.name} ({', '.join(mapping.keys())}) VALUES ({values}) RETURNING *"
         )
-        print(f"Executing query: {query}")  # Debugging output
+        logger.debug("Executing query: %s", query)
         last_record_id: int = await database.execute(query)
 
         raw = await database.fetch_one(table.select().where(table.c.id == last_record_id))

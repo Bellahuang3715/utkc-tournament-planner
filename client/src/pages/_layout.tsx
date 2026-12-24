@@ -1,5 +1,4 @@
 import {
-  ActionIcon,
   AppShell,
   Burger,
   Center,
@@ -7,11 +6,9 @@ import {
   Group,
   Menu,
   Text,
-  useComputedColorScheme,
-  useMantineColorScheme,
 } from "@mantine/core";
 import { useDisclosure } from "@mantine/hooks";
-import { Icon, IconMoonStars, IconSun } from "@tabler/icons-react";
+import { Icon } from "@tabler/icons-react";
 import Link from "next/link";
 import { useRouter } from "next/router";
 import { ReactNode } from "react";
@@ -23,6 +20,7 @@ import {
   getBaseLinksDict,
 } from "../components/navbar/_main_links";
 import { UserMenu } from "../components/navbar/_user_menu";
+import { ColorSchemeToggle } from "../components/layout/color_scheme_toggle";
 import { PageHelpButton } from "../components/layout/page_help";
 import classes from "./_layout.module.css";
 
@@ -95,10 +93,6 @@ export function HeaderAction({
 
   const [opened, { toggle }] =
     navbarState != null ? navbarState : [false, { toggle: () => {} }];
-  const { setColorScheme } = useMantineColorScheme();
-  const computedColorScheme = useComputedColorScheme("light", {
-    getInitialValueInEffect: true,
-  });
 
   const items = links.map((link) => {
     if (link.links) {
@@ -138,21 +132,7 @@ export function HeaderAction({
           </Group>
           <PageHelpButton />
           <UserMenu />
-          {/* Dark mode toggle hidden for now — keep wired so it can be re-enabled easily */}
-          {false && (
-            <ActionIcon
-              variant="default"
-              onClick={() =>
-                setColorScheme(
-                  computedColorScheme === "light" ? "dark" : "light",
-                )
-              }
-              size={30}
-            >
-              <IconSun size={16} className={classes.light} />
-              <IconMoonStars size={16} className={classes.dark} />
-            </ActionIcon>
-          )}
+          <ColorSchemeToggle />
         </Group>
       </Container>
     </AppShell.Header>

@@ -8,6 +8,7 @@ from project.routes.authorization import require_tournament_owner
 from project.routes.models import SuccessResponse
 from project.schema import players_field
 from project.utils.id_types import TournamentId
+from project.utils.logging import logger
 
 router = APIRouter(dependencies=[Depends(require_tournament_owner)])
 
@@ -18,7 +19,7 @@ async def update_player_fields(
     payload: SaveFieldsInsertable,
     _: UserPublic = Depends(firebase_user_authenticated),
 ) -> SuccessResponse:
-    print("Saving player fields for tournament:", tournament_id)
+    logger.debug("Saving player fields for tournament %s", tournament_id)
     # 1) wipe out old
     await database.execute(
         query=players_field.delete().where(players_field.c.tournament_id == tournament_id)

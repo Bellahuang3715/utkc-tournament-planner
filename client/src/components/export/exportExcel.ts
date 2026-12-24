@@ -12,7 +12,6 @@ import {
   bracketTeamTemplateUrl,
   getBracketPlayerTemplate,
   getBracketTeamTemplate,
-  resolveBracketSheetLayout,
   type BracketExportPlayer,
   type BracketExportTeam,
   type BracketFillStyles,
@@ -714,7 +713,7 @@ export async function exportBracketsToExcel(
       missingSizes.add(b.num_players);
       continue;
     }
-    const layout = resolveBracketSheetLayout(map, "expanded", b.index);
+    const layout = map.expanded;
     if (layout.openingSlots.length === 0) {
       missingSizes.add(b.num_players);
     }
@@ -730,7 +729,7 @@ export async function exportBracketsToExcel(
 
   for (const b of sorted) {
     const map = getBracketPlayerTemplate(b.num_players)!;
-    const layout = resolveBracketSheetLayout(map, "expanded", b.index);
+    const layout = map.expanded;
     const wb = await loadTemplateWorkbook(bracketPlayerTemplateUrl(map));
     const sheet = wb.getWorksheet(layout.sheet);
     if (!sheet) {
@@ -785,7 +784,7 @@ export async function exportTeamBracketsToExcel(
       missingSizes.add(b.num_players);
       continue;
     }
-    const layout = resolveBracketSheetLayout(map, "expanded", b.index);
+    const layout = map.expanded;
     if (layout.openingSlots.length === 0) {
       missingSizes.add(b.num_players);
     }
@@ -801,7 +800,7 @@ export async function exportTeamBracketsToExcel(
 
   for (const b of sorted) {
     const map = getBracketTeamTemplate(b.num_players)!;
-    const layout = resolveBracketSheetLayout(map, "expanded", b.index);
+    const layout = map.expanded;
     const wb = await loadTemplateWorkbook(bracketTeamTemplateUrl(map));
     const sheet = wb.getWorksheet(layout.sheet);
     if (!sheet) {

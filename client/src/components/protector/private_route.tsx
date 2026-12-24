@@ -3,7 +3,9 @@ import { useRouter } from "next/router";
 import { useAuth } from "../../context/AuthContext";
 import { hasScorekeeperTokenForPath } from "../../utils/scorekeeper_access";
 import { createAxios } from "../../services/adapter";
+import { needsEmailVerification } from "../../utils/demo_account";
 import FinishSignup from "../auth/finish_signup";
+import VerifyEmail from "../auth/verify_email";
 
 /** Organizer gate. Guests may access score pages if they have a scorekeeper token. */
 const PrivateRoute: React.FC<{ children: React.ReactNode }> = ({ children }) => {
@@ -55,11 +57,19 @@ const PrivateRoute: React.FC<{ children: React.ReactNode }> = ({ children }) => 
     };
   }, [user, loading, scorekeeperAllowed]);
 
-  if (loading || (user && !scorekeeperAllowed && accountGate === "checking")) {
+  if (loading) {
     return null;
   }
 
   if (!user && !scorekeeperAllowed) {
+    return null;
+  }
+
+  if (user && !scorekeeperAllowed && needsEmailVerification(user)) {
+    return <VerifyEmail />;
+  }
+
+  if (user && !scorekeeperAllowed && accountGate === "checking") {
     return null;
   }
 

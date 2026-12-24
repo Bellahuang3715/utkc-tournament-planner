@@ -25,6 +25,10 @@ interface AuthContextType {
   loginWithEmailAndPassword: (email: string, password: string) => Promise<User>;
   loginWithGoogle: () => Promise<User>;
   updateUserPassword: (password: string) => Promise<void>;
+  sendPasswordReset: (email: string) => Promise<void>;
+  sendVerificationEmail: () => Promise<void>;
+  refreshUser: () => Promise<User | null>;
+  deleteCurrentUser: () => Promise<void>;
   getUser: () => UserInterface | null;
   logout: (t: Translator, router: NextRouter) => Promise<void>;
 }
@@ -160,6 +164,46 @@ export const AuthProvider: React.FC<{
     await updatePassword(user, password);
   };
 
+  const sendPasswordReset = async (email: string) => {
+    const { sendPasswordResetEmail } = await import("firebase/auth");
+    await sendPasswordResetEmail(await loadFirebaseAuth(), email, {
+      url: `${window.location.origin}/login`,
+    });
+  };
+
+  const sendVerificationEmail = async () => {
+    const authInstance = await loadFirebaseAuth();
+    const current = authInstance.currentUser;
+    if (!current) {
+      throw new Error("Not authenticated");
+    }
+    const { sendEmailVerification } = await import("firebase/auth");
+    await sendEmailVerification(current, {
+      url: `${window.location.origin}/tournaments`,
+    });
+  };
+
+  const refreshUser = async () => {
+    const authInstance = await loadFirebaseAuth();
+    const current = authInstance.currentUser;
+    if (!current) {
+      setUser(null);
+      return null;
+    }
+    await current.reload();
+    const refreshed = authInstance.currentUser;
+    setUser(refreshed);
+    return refreshed;
+  };
+
+  const deleteCurrentUser = async () => {
+    const authInstance = await loadFirebaseAuth();
+    const current = authInstance.currentUser;
+    if (!current) return;
+    await current.delete();
+    setUser(null);
+  };
+
   // Logout user with notification and redirect
   const logout = async (t: Translator, router: NextRouter) => {
     try {
@@ -194,6 +238,10 @@ export const AuthProvider: React.FC<{
         loginWithEmailAndPassword,
         loginWithGoogle,
         updateUserPassword,
+        sendPasswordReset,
+        sendVerificationEmail,
+        refreshUser,
+        deleteCurrentUser,
         logout,
       }}
     >

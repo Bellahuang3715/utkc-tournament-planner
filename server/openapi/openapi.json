@@ -9130,6 +9130,7 @@
     },
     "/users/register_demo": {
       "post": {
+        "description": "Create a short-lived DEMO account for the signed-in Firebase user.",
         "operationId": "register_demo_user_users_register_demo_post",
         "requestBody": {
           "content": {

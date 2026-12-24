@@ -73,12 +73,14 @@ const App = ({ Component, pageProps }: any) => {
     router.pathname === "/login" ||
     router.pathname === "/register" ||
     router.pathname === "/password_reset" ||
+    router.pathname === "/demo" ||
     router.pathname.startsWith("/t/[slug]");
   const waitForAuth =
     !isPublicRoute ||
     router.pathname === "/login" ||
     router.pathname === "/register" ||
-    router.pathname === "/password_reset";
+    router.pathname === "/password_reset" ||
+    router.pathname === "/demo";
 
   return (
     <AuthProvider waitForAuth={waitForAuth}>

@@ -54,11 +54,7 @@ export async function registerGoogleUser(country: string) {
 }
 
 export async function registerDemoUser(captchaToken: string | null) {
-  try {
-    const axiosInstance = await createAxios();
-    const body: DemoUserToRegister = { captcha_token: captchaToken ?? '' };
-    return await axiosInstance.post('users/register_demo', body);
-  } catch (error: any) {
-    return handleRequestError(error);
-  }
+  const axiosInstance = await createAxios();
+  const body: DemoUserToRegister = { captcha_token: captchaToken ?? '' };
+  return axiosInstance.post('users/register_demo', body);
 }

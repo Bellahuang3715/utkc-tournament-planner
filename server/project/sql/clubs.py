@@ -13,17 +13,6 @@ class ClubTournamentUsage(NamedTuple):
     team_count: int
 
 
-# async def sql_give_user_access_to_club(user_id: UserId, club_id: ClubId) -> None:
-#     query_many_to_many = """
-#         INSERT INTO users_x_clubs (club_id, user_id, relation)
-#         VALUES (:club_id, :user_id, 'OWNER')
-#         """
-#     await database.execute(
-#         query=query_many_to_many,
-#         values={"club_id": assert_some(club_id), "user_id": user_id},
-#     )
-
-
 async def create_club(club: ClubCreateBody, creator_id: UserId) -> Club:
     async with database.transaction():
         query = """
@@ -157,14 +146,3 @@ async def get_clubs_owned_by_user_id(user_id: UserId) -> list[Club]:
         """
     results = await database.fetch_all(query=query, values={"creator_id": user_id})
     return [Club.model_validate(dict(result._mapping)) for result in results]
-
-
-async def todo_get_club_for_user_id(club_id: ClubId, user_id: UserId) -> Club | None:
-    query = """
-        SELECT clubs.* FROM clubs
-        JOIN users_x_clubs uxc on clubs.id = uxc.club_id
-        WHERE uxc.user_id = :user_id
-        AND club_id = :club_id
-        """
-    result = await database.fetch_one(query=query, values={"user_id": user_id, "club_id": club_id})
-    return Club.model_validate(dict(result._mapping)) if result is not None else None

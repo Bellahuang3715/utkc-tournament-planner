@@ -4,7 +4,7 @@ import Link from 'next/link';
 import type { ReactNode } from 'react';
 
 import { LOGO_SRC } from '../marketing/fixtures';
-import { PageHelpButton } from './page_help';
+import { ColorSchemeToggle } from './color_scheme_toggle';
 import classes from './tournament_view.module.css';
 
 export type TournamentViewLink = {
@@ -65,7 +65,7 @@ export function TournamentViewShell({
                 </Text>
               )}
             </div>
-            <PageHelpButton size="lg" />
+            <ColorSchemeToggle />
           </div>
         </Container>
       </AppShell.Header>

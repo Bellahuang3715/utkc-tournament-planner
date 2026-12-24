@@ -13,11 +13,8 @@ import { BRACKET_TEMPLATE_14, BRACKET_TEAM_TEMPLATE_14 } from "./size14";
 import { BRACKET_TEMPLATE_15, BRACKET_TEAM_TEMPLATE_15 } from "./size15";
 import { BRACKET_TEMPLATE_16, BRACKET_TEAM_TEMPLATE_16 } from "./size16";
 import type {
-  BracketExportFormat,
   BracketPlayerTemplateMap,
-  BracketSheetLayout,
   BracketTeamTemplateMap,
-  BracketTemplateMap,
 } from "./types";
 
 export type {
@@ -26,7 +23,6 @@ export type {
   BracketTemplateMap,
   BracketPlayerTemplateMap,
   BracketTeamTemplateMap,
-  BracketExportFormat,
   BracketExportPlayer,
   BracketExportTeam,
   BracketFillStyles,
@@ -81,15 +77,6 @@ export function getBracketTeamTemplate(
   return BRACKET_TEAM_TEMPLATES[numPlayers] ?? null;
 }
 
-export function resolveBracketSheetLayout(
-  map: BracketTemplateMap,
-  format: BracketExportFormat,
-  groupIndex: number,
-): BracketSheetLayout {
-  if (format === "expanded") return map.expanded;
-  return groupIndex % 2 === 1 ? map.collapsedLeft : map.collapsedRight;
-}
-
 export function bracketPlayerTemplateUrl(map: BracketPlayerTemplateMap): string {
   return `/templates/bracket_players/${map.file}`;
 }
@@ -98,6 +85,3 @@ export function bracketTeamTemplateUrl(map: BracketTeamTemplateMap): string {
   return `/templates/bracket_teams/${map.file}`;
 }
 
-export function exportFormatLabel(format: BracketExportFormat): string {
-  return format === "expanded" ? "Expanded" : "Collapsed";
-}

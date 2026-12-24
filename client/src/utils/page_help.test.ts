@@ -10,4 +10,10 @@ describe("pageHelpForPath", () => {
   it("returns null for unknown routes", () => {
     expect(pageHelpForPath("/not-a-page")).toBeNull();
   });
+
+  it("has no help for non-organizer pages", () => {
+    for (const path of ["/", "/login", "/demo", "/scorekeeping", "/join", "/t/[slug]"]) {
+      expect(pageHelpForPath(path)).toBeNull();
+    }
+  });
 });

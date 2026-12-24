@@ -5,6 +5,9 @@
 
 Features
 
+* Password reset and email verification for organizer accounts
+* Try a 30-minute demo from the landing page
+* Dark mode toggle is available again
 * Organizer and public Results pages show placements from scored finals
 * Find matches shows court names from the published schedule
 * Player codes are assigned on the server when players are attached to a division
@@ -22,6 +25,8 @@ Improvements
 * Frontend API types come from the generated OpenAPI client, and CI fails if that client is stale
 
 Bug Fixes
+
+* Creating a court reads the new row back with a correct SQL filter
 
 Others
 

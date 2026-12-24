@@ -1,5 +1,6 @@
 import base64
 import json
+import logging
 import os
 import sys
 
@@ -29,4 +30,4 @@ if not firebase_admin._apps:
     else:
         raise ValueError("Missing FIREBASE_CREDENTIALS environment variable")
 
-print("Firebase initialized.")
+logging.getLogger("bracket").info("Firebase initialized.")

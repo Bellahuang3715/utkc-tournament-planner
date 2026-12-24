@@ -54,6 +54,9 @@ export default function HomePage() {
               <a className={`${classes.btn} ${classes.primary}`} href="#start">
                 Get started
               </a>
+              <Link className={`${classes.btn} ${classes.ghost}`} href="/demo">
+                Try a demo
+              </Link>
               <Link className={`${classes.btn} ${classes.ghost}`} href="/usage-guide">
                 Usage guide
               </Link>
@@ -151,6 +154,8 @@ export default function HomePage() {
                     </Link>
                     {role.title === "Organizer" ? (
                       <p className={classes.fine} style={{ marginTop: 12 }}>
+                        <Link href="/demo">Try a 30-minute demo</Link>
+                        {" · "}
                         <Link href="/usage-guide">Full usage guide for organizers</Link>
                       </p>
                     ) : null}

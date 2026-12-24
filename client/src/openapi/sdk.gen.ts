@@ -1086,6 +1086,8 @@ export const registerUserUsersRegisterPost = <ThrowOnError extends boolean = fal
 
 /**
  * Register Demo User
+ *
+ * Create a short-lived DEMO account for the signed-in Firebase user.
  */
 export const registerDemoUserUsersRegisterDemoPost = <ThrowOnError extends boolean = false>(options: Options<RegisterDemoUserUsersRegisterDemoPostData, ThrowOnError>): RequestResult<RegisterDemoUserUsersRegisterDemoPostResponses, RegisterDemoUserUsersRegisterDemoPostErrors, ThrowOnError> => (options.client ?? client).post<RegisterDemoUserUsersRegisterDemoPostResponses, RegisterDemoUserUsersRegisterDemoPostErrors, ThrowOnError>({
     responseType: 'json',

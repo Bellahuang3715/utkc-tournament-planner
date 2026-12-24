@@ -7,6 +7,7 @@ from starlette import status
 import firebase_config  # noqa: F401  # side-effect: initialize Firebase Admin
 from project.models.db.user import UserPublic
 from project.sql.users import get_user
+from project.utils.logging import logger
 
 router = APIRouter()
 
@@ -33,7 +34,7 @@ async def firebase_identity(request: Request) -> FirebaseIdentity:
     try:
         decoded_token = auth.verify_id_token(id_token)
     except Exception as e:
-        print(f"Token Verification Error: {str(e)}")
+        logger.warning("Token verification failed: %s", e)
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Invalid or expired ID token",

@@ -242,6 +242,20 @@
   transform: translateY(-1px);
 }
 
+.navSecondaryLink {
+  margin-left: 4px;
+  padding: 8px 10px;
+  border-radius: 999px;
+  font-weight: 600;
+  font-size: 0.92rem;
+  color: var(--ink);
+  text-decoration: none;
+}
+
+.navSecondaryLink:hover {
+  background: var(--soft);
+}
+
 .menuButton {
   display: none;
   margin-left: auto;

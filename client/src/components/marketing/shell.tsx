@@ -3,7 +3,7 @@ import { useRouter } from "next/router";
 import React, { useEffect, useId, useRef, useState } from "react";
 
 import classes from "../landing/landing.module.css";
-import { PageHelpButton } from "../layout/page_help";
+import { ColorSchemeToggle } from "../layout/color_scheme_toggle";
 import { getBaseApiUrl } from "../../services/adapter";
 import {
   CONTACT_EMAIL,
@@ -240,7 +240,10 @@ export function MarketingShell({ children }: { children: React.ReactNode }) {
             <Link href="/#start" className={classes.loginLink}>
               Get started
             </Link>
-            <PageHelpButton />
+            <Link href="/demo" className={classes.navSecondaryLink}>
+              Try a demo
+            </Link>
+            <ColorSchemeToggle />
           </nav>
           <button
             type="button"
@@ -279,6 +282,16 @@ export function MarketingShell({ children }: { children: React.ReactNode }) {
           >
             Get started
           </Link>
+          <Link
+            href="/demo"
+            className={classes.mobileNavCta}
+            onClick={() => setMobileOpen(false)}
+          >
+            Try a demo
+          </Link>
+          <div className={classes.mobileNavCta} style={{ display: "flex", justifyContent: "center" }}>
+            <ColorSchemeToggle />
+          </div>
         </div>
       </header>
       <main>{children}</main>

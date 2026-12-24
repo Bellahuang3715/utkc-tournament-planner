@@ -22,14 +22,10 @@ export type BracketTemplateMap = {
   /** Filename under the matching public/templates/bracket_* folder. */
   file: string;
   expanded: BracketSheetLayout;
-  collapsedLeft: BracketSheetLayout;
-  collapsedRight: BracketSheetLayout;
 };
 
 export type BracketPlayerTemplateMap = BracketTemplateMap;
 export type BracketTeamTemplateMap = BracketTemplateMap;
-
-export type BracketExportFormat = "expanded" | "collapsed";
 
 export type BracketExportPlayer = {
   id: string;

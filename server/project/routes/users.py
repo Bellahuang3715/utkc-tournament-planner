@@ -142,8 +142,11 @@ async def register_google_user(
 
 @router.post("/users/register_demo", response_model=SuccessResponse)
 async def register_demo_user(
-    request: Request, user_to_register: DemoUserToRegister
+    request: Request,
+    user_to_register: DemoUserToRegister,
+    identity: FirebaseIdentity = Depends(firebase_identity),
 ) -> SuccessResponse:
+    """Create a short-lived DEMO account for the signed-in Firebase user."""
     enforce_rate_limit(request, bucket="register_demo", limit=10, window_seconds=60)
     if not config.allow_demo_user_registration:
         raise HTTPException(
@@ -153,11 +156,16 @@ async def register_demo_user(
     if not await verify_captcha_token(user_to_register.captcha_token):
         raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Failed to validate captcha")
 
-    username = f"demo-{uuid4()}"
+    existing = await get_user(identity.email)
+    if existing is not None:
+        if existing.account_type is UserAccountType.DEMO:
+            return SuccessResponse()
+        raise HTTPException(status.HTTP_400_BAD_REQUEST, "Email address already in use")
+
     user = UserInsertable(
-        email=f"{username}@example.org",
+        email=identity.email,
         password_hash=hash_password(str(uuid4())),
-        name=username,
+        name=identity.name,
         created=datetime_utc.now(),
         account_type=UserAccountType.DEMO,
     )

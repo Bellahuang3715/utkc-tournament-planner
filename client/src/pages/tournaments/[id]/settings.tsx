@@ -402,7 +402,6 @@ function GeneralTournamentForm({
         <DropzoneButton
           tournamentId={tournament.id}
           swrResponse={swrTournamentResponse}
-          variant="tournament"
         />
         <Box maw={240}>
           <TournamentLogo tournament={tournament} />
