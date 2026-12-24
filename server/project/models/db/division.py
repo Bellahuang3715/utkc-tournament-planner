@@ -47,6 +47,7 @@ class DivisionScoreOverview(BaseModelORM):
     id: DivisionId
     name: str
     group_count: int
+    completed_group_count: int = 0
     status: Literal["not_started", "in_progress", "completed"]
 
 
@@ -56,6 +57,8 @@ class DivisionGroupScore(BaseModelORM):
     title: Optional[str] = None
     num_players: int
     status: Literal["not_started", "in_progress", "completed"]
+    completed_matches: int = 0
+    match_count: int = 0
 
 
 def _score_overview_schema(schema: dict[str, Any]) -> None:

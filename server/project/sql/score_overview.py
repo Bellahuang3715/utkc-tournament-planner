@@ -18,7 +18,9 @@ async def sql_get_score_overview(
     # btrim needs an explicit set of whitespace characters to ignore blank scores.
     # The authenticated overview includes group metadata and status.
     group_metadata = ', b."index", b.title' if include_groups else ""
-    group_columns = ', f."index", f.title, f.num_players' if include_groups else ""
+    group_columns = (
+        ', f."index", f.title, f.num_players, f.completed_matches' if include_groups else ""
+    )
     group_summary = (
         """
             , COALESCE(
@@ -28,6 +30,8 @@ async def sql_get_score_overview(
                         'index', "index",
                         'title', title,
                         'num_players', num_players,
+                        'completed_matches', completed_matches,
+                        'match_count', GREATEST(num_players - 1, 0),
                         'status', CASE progress
                             WHEN 2 THEN 'completed'
                             WHEN 1 THEN 'in_progress'
@@ -54,7 +58,10 @@ async def sql_get_score_overview(
                 bool_or(
                     btrim(COALESCE(p.score, ''), E' \t\n\r\f\v') <> ''
                     OR (p.slot_idx >= b.num_players AND p.player_id IS NOT NULL)
-                ) AS has_progress{group_metadata}
+                ) AS has_progress,
+                COUNT(*) FILTER (
+                    WHERE p.slot_idx >= b.num_players AND p.player_id IS NOT NULL
+                ) AS completed_matches{group_metadata}
             FROM brackets b
             JOIN divisions d
               ON d.id = b.division_id
@@ -73,7 +80,10 @@ async def sql_get_score_overview(
                 bool_or(
                     t.slot_idx = (2 * b.num_players - 2) AND t.team_id IS NOT NULL
                 ),
-                bool_or(t.slot_idx >= b.num_players AND t.team_id IS NOT NULL){group_metadata}
+                bool_or(t.slot_idx >= b.num_players AND t.team_id IS NOT NULL),
+                COUNT(*) FILTER (
+                    WHERE t.slot_idx >= b.num_players AND t.team_id IS NOT NULL
+                ) AS completed_matches{group_metadata}
             FROM brackets b
             JOIN divisions d
               ON d.id = b.division_id
@@ -100,6 +110,7 @@ async def sql_get_score_overview(
             WHERE d.tournament_id = :tournament_id
         )
         SELECT id, name, count(bracket_id) AS group_count,
+            count(bracket_id) FILTER (WHERE progress = 2) AS completed_group_count,
             CASE
                 WHEN min(progress) = 2 THEN 'completed'
                 WHEN max(progress) > 0 THEN 'in_progress'
@@ -130,7 +141,10 @@ async def sql_get_division_group_scores(
             bool_or(
                 t.slot_idx = (2 * b.num_players - 2) AND t.team_id IS NOT NULL
             ) AS has_champion,
-            bool_or(t.slot_idx >= b.num_players AND t.team_id IS NOT NULL) AS has_progress
+            bool_or(t.slot_idx >= b.num_players AND t.team_id IS NOT NULL) AS has_progress,
+            COUNT(*) FILTER (
+                WHERE t.slot_idx >= b.num_players AND t.team_id IS NOT NULL
+            ) AS completed_matches
         """
         cells = "LEFT JOIN team_bracket_cells t ON t.bracket_id = b.id"
     else:
@@ -141,13 +155,17 @@ async def sql_get_division_group_scores(
             bool_or(
                 btrim(COALESCE(p.score, ''), E' \t\n\r\f\v') <> ''
                 OR (p.slot_idx >= b.num_players AND p.player_id IS NOT NULL)
-            ) AS has_progress
+            ) AS has_progress,
+            COUNT(*) FILTER (
+                WHERE p.slot_idx >= b.num_players AND p.player_id IS NOT NULL
+            ) AS completed_matches
         """
         cells = "LEFT JOIN player_bracket_cells p ON p.bracket_id = b.id"
 
     rows = await database.fetch_all(
         f"""
-        SELECT id, "index", title, num_players,
+        SELECT id, "index", title, num_players, completed_matches,
+            GREATEST(num_players - 1, 0) AS match_count,
             CASE
                 WHEN num_players < 2 THEN 'not_started'
                 WHEN has_champion THEN 'completed'

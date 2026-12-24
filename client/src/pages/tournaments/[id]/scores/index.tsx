@@ -36,6 +36,11 @@ import {
   getScoreOverview,
   getTournamentById,
 } from "../../../../services/adapter";
+import {
+  completedGroupCount,
+  groupsCompletedLabel,
+  matchesCompletedLabel,
+} from "../../../../utils/score_progress";
 import { SCORE_STATUS_ACCENT } from "../../../../utils/score_status";
 import { getScorekeeperToken } from "../../../../utils/scorekeeper_access";
 
@@ -151,13 +156,23 @@ export default function ScoresPage() {
             className={isScorekeeper ? viewClasses.cardGrid : undefined}
           >
             {divisionOptions.map((d) => {
+              const overview = overviewByDivision.get(d.id);
+              const groupCount = overview?.group_count ?? 0;
+              const progressLabel =
+                overview != null
+                  ? groupsCompletedLabel(
+                      overview.completed_group_count ??
+                        completedGroupCount(overview.groups),
+                      groupCount,
+                    )
+                  : undefined;
               const subtitle =
-                typeof d.totalPlayers === "number"
+                progressLabel ??
+                (typeof d.totalPlayers === "number"
                   ? `${d.totalPlayers} ${t("players", "players")}`
                   : !isScorekeeper && d.prefix
                     ? `Prefix: ${d.prefix}`
-                    : undefined;
-              const overview = overviewByDivision.get(d.id);
+                    : undefined);
               const loadingStatus = swrOverview.isLoading && !overview;
               const href = `/tournaments/${tournamentData.id}/scores/${d.id}`;
               const status = overview?.status;
@@ -179,7 +194,19 @@ export default function ScoresPage() {
                         {group.title?.trim() ||
                           t("bracket_group_label", "Group {{n}}", { n: group.index })}
                       </Text>
-                      <ScoreStatusBadge status={group.status} size={isScorekeeper ? "sm" : "xs"} />
+                      <Group gap="xs" wrap="nowrap">
+                        <Text
+                          size={isScorekeeper ? undefined : "xs"}
+                          c="dimmed"
+                          className={isScorekeeper ? participantUiClasses.sectionCardDesc : undefined}
+                        >
+                          {matchesCompletedLabel(
+                            group.completed_matches ?? 0,
+                            group.match_count ?? Math.max(group.num_players - 1, 0),
+                          )}
+                        </Text>
+                        <ScoreStatusBadge status={group.status} size={isScorekeeper ? "sm" : "xs"} />
+                      </Group>
                     </Group>
                   ))}
                 </Stack>

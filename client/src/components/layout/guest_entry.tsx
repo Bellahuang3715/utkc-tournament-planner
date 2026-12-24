@@ -1,6 +1,7 @@
-import { Paper, Stack, Text, Title } from "@mantine/core";
+import { Group, Paper, Stack, Text, Title } from "@mantine/core";
 import type { ReactNode } from "react";
 
+import { PageHelpButton } from "./page_help";
 import classes from "./guest_entry.module.css";
 
 /**
@@ -29,7 +30,10 @@ export function GuestEntryShell({
       >
         <Stack gap="xl">
           <Stack gap={8}>
-            <Text className={classes.eyebrow}>KenManage</Text>
+            <Group justify="space-between" align="flex-start" wrap="nowrap">
+              <Text className={classes.eyebrow}>KenManage</Text>
+              <PageHelpButton />
+            </Group>
             <Title order={1} fz="2.1rem" fw={700} lh={1.1}>
               {title}
             </Title>

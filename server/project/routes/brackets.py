@@ -49,6 +49,7 @@ from project.sql.bracket_edit_locks import (
     assert_session_can_write_bracket,
     assert_session_can_write_brackets,
     sql_claim_edit_lock,
+    sql_force_release_edit_lock,
     sql_heartbeat_edit_lock,
     sql_list_active_edit_locks,
     sql_release_edit_lock,
@@ -306,6 +307,18 @@ async def release_bracket_edit_lock(
     _: TournamentId = Depends(require_bracket_score_access),
 ) -> SuccessResponse:
     await sql_release_edit_lock(bracket_id, session_id=session_id)
+    return SuccessResponse()
+
+
+@router.delete(
+    "/brackets/{bracket_id}/edit-lock/force",
+    response_model=SuccessResponse,
+)
+async def force_release_bracket_edit_lock(
+    bracket_id: BracketId,
+    _: TournamentId = Depends(require_bracket_owner),
+) -> SuccessResponse:
+    await sql_force_release_edit_lock(bracket_id)
     return SuccessResponse()
 
 

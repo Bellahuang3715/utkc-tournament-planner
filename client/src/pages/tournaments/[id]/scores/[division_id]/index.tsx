@@ -1,38 +1,27 @@
 import React, { useEffect, useMemo, useState } from "react";
 import {
-  ActionIcon,
-  Box,
   Button,
-  Code,
   Divider,
   Center,
   Group,
   Loader,
-  Paper,
-  Popover,
   Stack,
   Text,
   Badge,
   Tabs,
   useComputedColorScheme,
 } from "@mantine/core";
-import { IconBrackets, IconQuestionMark } from "@tabler/icons-react";
+import { IconBrackets } from "@tabler/icons-react";
 import { useRouter } from "next/router";
 import { useTranslation } from "next-i18next/pages";
 import { serverSideTranslations } from "next-i18next/pages/serverSideTranslations";
-import { Expanded, EXPANDED_SIZES_INDIVIDUALS, EXPANDED_SIZES_TEAMS } from "tournament-brackets-ui";
 import "tournament-brackets-ui/style.css";
 
-import {
-  cancelAction,
-  editAction,
-  removeAction,
-  saveAction,
-} from "../../../../../components/buttons/action_styles";
+import { removeAction } from "../../../../../components/buttons/action_styles";
 import { showNotification } from "@mantine/notifications";
 import { PageHeader } from "../../../../../components/layout/page_header";
 import viewClasses from "../../../../../components/layout/tournament_view.module.css";
-import { ParticipantBracketFrame, ParticipantEmpty } from "../../../../../components/participant/ParticipantUi";
+import { ParticipantEmpty } from "../../../../../components/participant/ParticipantUi";
 import { EmptyRoster } from "../../../../../components/no_content/empty_table_info";
 import TournamentLayout from "../../../_tournament_layout";
 import RequestErrorAlert from "../../../../../components/utils/error_alert";
@@ -50,17 +39,14 @@ import {
   fetchDivisionBracketsWithTeams,
   fetchDivisionEditLocks,
   fetchDivisionTeamBracketCells,
+  forceReleaseBracketEditLock,
   heartbeatBracketEditLock,
   isFinalsBracket,
-  mergeCellsIntoUiPlayers,
-  mergeCellsIntoUiTeams,
   putBracketCells,
   putDivisionBracketCells,
   putDivisionTeamBracketCells,
   putTeamBracketCells,
   releaseBracketEditLock,
-  toUIPlayersWithClubAbbrev,
-  toUITeamSlots,
   type BracketCell,
   type BracketEditLock,
   type BracketUIPlayerSlot,
@@ -72,11 +58,6 @@ import {
 import { DEFAULT_BOOKLET } from "../../../../../components/utils/brackets_editor/shared";
 import type { BracketWithPlayers, BracketWithTeams } from "../../../../../interfaces/bracket";
 import {
-  circledScoreDisplay,
-  tournamentMkdtScoreInput,
-} from "../../../../../utils/score_notation";
-import {
-  SCORE_STATUS_ACCENT,
   aggregateScoreStatuses,
   computeBracketScoreStatus,
   isDivisionScorekeepingStarted,
@@ -96,73 +77,15 @@ import {
   getScorekeeperToken,
 } from "../../../../../utils/scorekeeper_access";
 import { getBaseApiUrl } from "../../../../../services/adapter";
-import { SCORE_LEGEND } from "../../../../../components/scorekeeper/score_legend";
-
-type BracketUiMode = "view" | "fillable";
-type ExpandedSize = (typeof EXPANDED_SIZES_INDIVIDUALS)[number];
-
-type PlayoffStage = {
-  /** Tab value, e.g. `playoff-finals`. */
-  key: string;
-  size: ExpandedSize;
-  labelKey: string;
-  labelDefault: string;
-};
-
-const EXPANDED_SIZE_SET = new Set<number>([
-  ...EXPANDED_SIZES_TEAMS,
-  ...EXPANDED_SIZES_INDIVIDUALS,
-]);
-
-/** Single Finals tab; slot count = number of groups (when that size is supported). */
-function getFinalsStage(numGroups: number): PlayoffStage | null {
-  if (numGroups < 2 || !EXPANDED_SIZE_SET.has(numGroups)) return null;
-  return {
-    key: "playoff-finals",
-    size: numGroups as ExpandedSize,
-    labelKey: "finals",
-    labelDefault: "Finals",
-  };
-}
-
-function emptyPlayoffPlayers(size: number) {
-  return Array.from({ length: size }, () => ({
-    id: "",
-    name: "",
-    club: null as string | null,
-    score: "",
-  }));
-}
-
-function emptyPlayoffTeams(size: number): BracketUITeamSlot[] {
-  return Array.from({ length: size }, () => ({ id: "" }));
-}
-
-const AUTOSAVE_DELAY_MS = 400;
-
-function groupTabValue(bracketId: number) {
-  return `group-${bracketId}`;
-}
-
-function isPlayoffTab(tab: string) {
-  return tab.startsWith("playoff-");
-}
-
-function ScoreEditorBracketFrame({
-  scorekeeper,
-  editing,
-  children,
-}: {
-  scorekeeper: boolean;
-  editing: boolean;
-  children: React.ReactNode;
-}) {
-  return scorekeeper ? (
-    <ParticipantBracketFrame editing={editing}>{children}</ParticipantBracketFrame>
-  ) : (
-    <Box style={{ maxWidth: "100%", overflowX: "auto", marginTop: 8 }}>{children}</Box>
-  );
-}
+import { ScoreFinalsEditorPanel } from "../../../../../components/scores/ScoreFinalsEditorPanel";
+import { ScoreGroupEditorPanel } from "../../../../../components/scores/ScoreGroupEditorPanel";
+import { ScoreLegendPopover } from "../../../../../components/scores/ScoreLegendPopover";
+import {
+  AUTOSAVE_DELAY_MS,
+  getFinalsStage,
+  groupTabValue,
+  isPlayoffTab,
+} from "../../../../../components/scores/division_score_editor_helpers";
 
 export default function DivisionScoresEditorPage() {
   const router = useRouter();
@@ -270,6 +193,10 @@ export default function DivisionScoresEditorPage() {
   const [bracketRevision, setBracketRevision] = useState(0);
 
   const [sessionId, setSessionId] = useState("");
+  const [forceReleasingId, setForceReleasingId] = useState<number | null>(null);
+  const lastLocksRef = React.useRef<Record<number, BracketEditLock>>({});
+  const sessionIdRef = React.useRef(sessionId);
+  sessionIdRef.current = sessionId;
 
   useEffect(() => {
     setSessionId(getOrCreateEditSessionId());
@@ -655,6 +582,61 @@ export default function DivisionScoresEditorPage() {
     await claimAndEditBracket(bracketId);
   };
 
+  const dropLostEdit = (bracketId: number, holderName?: string) => {
+    if (!editingBracketIdsRef.current.includes(bracketId)) return;
+    invalidateBracketAutosave(bracketId);
+    releaseLocalEdit(bracketId);
+    showNotification({
+      color: "orange",
+      title: t("edit_lock_lost_title", "Edit lock released"),
+      message: holderName
+        ? t("edit_locked_by", "Being edited by {{name}}", { name: holderName })
+        : t(
+            "edit_lock_lost",
+            "This group is no longer locked to you. Open Edit to continue.",
+          ),
+    });
+  };
+
+  const forceReleaseLock = async (bracketId: number) => {
+    const holder = lockHeldByOther(bracketId)?.holder_name;
+    const ok = window.confirm(
+      t(
+        "force_release_lock_confirm",
+        "Release {{name}}'s edit lock on this group? They will lose unsaved changes.",
+        { name: holder || t("someone_else", "the current editor") },
+      ),
+    );
+    if (!ok) return;
+    setForceReleasingId(bracketId);
+    try {
+      const res = await forceReleaseBracketEditLock(bracketId);
+      if (!res || !requestSucceeded(res as any)) {
+        showNotification({
+          color: "red",
+          title: t("error", "Error"),
+          message: t("force_release_lock_failed", "Could not release the edit lock."),
+        });
+        return;
+      }
+      setEditLocksByBracketId((prev) => {
+        const next = { ...prev };
+        delete next[bracketId];
+        return next;
+      });
+      showNotification({
+        color: "green",
+        title: t("force_release_lock_done_title", "Lock released"),
+        message: t(
+          "force_release_lock_done",
+          "The group is free for another scorekeeper to edit.",
+        ),
+      });
+    } finally {
+      setForceReleasingId(null);
+    }
+  };
+
   const enterEditFinals = async (finalsSize: number) => {
     if (!divisionId) return;
     let finalsId = finalsBracketId;
@@ -971,7 +953,14 @@ export default function DivisionScoresEditorPage() {
     if (!anyEditing || !sessionId) return;
     const tick = () => {
       for (const id of editingBracketIds) {
-        void heartbeatBracketEditLock(id, sessionId);
+        void heartbeatBracketEditLock(id, sessionId).then((res) => {
+          const status = (res as { response?: { status?: number } })?.response?.status;
+          if (status === 404 || status === 409) {
+            const detail = (res as { response?: { data?: { detail?: { holder_name?: string } } } })
+              ?.response?.data?.detail;
+            dropLostEdit(id, detail?.holder_name);
+          }
+        });
       }
     };
     // Slight delay so we don't race the claim write.
@@ -997,6 +986,17 @@ export default function DivisionScoresEditorPage() {
           byId[lock.bracket_id] = lock;
         }
         setEditLocksByBracketId(byId);
+        const previous = lastLocksRef.current;
+        lastLocksRef.current = byId;
+        const sid = sessionIdRef.current;
+        for (const id of editingBracketIdsRef.current) {
+          const lock = byId[id];
+          if (lock && sid && lock.holder_session_id !== sid) {
+            dropLostEdit(id, lock.holder_name);
+          } else if (!lock && previous[id]?.holder_session_id === sid) {
+            dropLostEdit(id);
+          }
+        }
       } catch {
         /* ignore poll errors */
       }
@@ -1358,41 +1358,7 @@ export default function DivisionScoresEditorPage() {
                 </Button>
               </>
             )}
-            <Popover width={220} position="bottom-end" withArrow shadow="md">
-              <Popover.Target>
-                <ActionIcon
-                  variant="default"
-                  radius="xl"
-                  size={isScorekeeper ? 44 : "md"}
-                  aria-label={t("score_legend_aria", "Score legend")}
-                >
-                  <IconQuestionMark size={16} />
-                </ActionIcon>
-              </Popover.Target>
-              <Popover.Dropdown>
-                <Stack gap="xs">
-                  <Text size="sm" fw={600}>
-                    {t("score_legend_title", "Score legend")}
-                  </Text>
-                  <Text size="xs" c="dimmed">
-                    {t(
-                      "score_legend_hint",
-                      "Enter letters in the score box:",
-                    )}
-                  </Text>
-                  <Stack gap={6}>
-                    {SCORE_LEGEND.map((item) => (
-                      <Group key={item.code} gap="sm" wrap="nowrap">
-                        <Code w={28} ta="center" fw={700}>
-                          {item.code}
-                        </Code>
-                        <Text size="sm">{t(item.labelKey, item.labelDefault)}</Text>
-                      </Group>
-                    ))}
-                  </Stack>
-                </Stack>
-              </Popover.Dropdown>
-            </Popover>
+            <ScoreLegendPopover scorekeeper={isScorekeeper} />
           </Group>
           }
         />
@@ -1456,325 +1422,87 @@ export default function DivisionScoresEditorPage() {
 
             {groupsForCards.map((b) => (
               <Tabs.Panel key={b.id} value={groupTabValue(b.id)} pt="md">
-                {selectedDivision.division_type === "TEAMS" ? (
-                  <Paper
-                    withBorder
-                    radius="md"
-                    p={isScorekeeper ? undefined : "md"}
-                    className={isScorekeeper ? viewClasses.bracketPanel : undefined}
-                    style={isScorekeeper ? { borderInlineStartColor: SCORE_STATUS_ACCENT[groupStatusById.get(b.id) ?? "not_started"] } : undefined}
-                  >
-                    <Group justify="space-between" mb="sm" wrap={isScorekeeper ? "wrap" : "nowrap"} align="flex-start">
-                      <Stack gap={4} style={{ minWidth: 0 }}>
-                        <Group gap="xs" wrap="wrap">
-                          <Badge variant="light">
-                            {isEditingBracket(b.id)
-                              ? t("editing_group", "Editing: Group {{n}}", { n: b.index })
-                              : t("viewing_group", "Viewing: Group {{n}}", { n: b.index })}
-                          </Badge>
-                          <ScoreStatusBadge status={groupStatusById.get(b.id) ?? "not_started"} />
-                        </Group>
-                        {lockHeldByOther(b.id) && (
-                          <Badge color="orange" variant="light" w="fit-content">
-                            {t("editing_by", "Editing: {{name}}", {
-                              name: lockHeldByOther(b.id)!.holder_name,
-                            })}
-                          </Badge>
-                        )}
-                      </Stack>
-                      <Group gap="xs" style={{ flexShrink: 0 }}>
-                        {isEditingBracket(b.id) ? (
-                          <>
-                            <Button
-                              {...cancelAction}
-                              className={isScorekeeper ? viewClasses.bracketAction : undefined}
-                              size="xs"
-                              disabled={saving}
-                              onClick={() => void cancelEditBracket(b.id)}
-                            >
-                              {t("cancel", "Cancel")}
-                            </Button>
-                            <Button
-                              {...saveAction}
-                              className={isScorekeeper ? viewClasses.bracketAction : undefined}
-                              size="xs"
-                              loading={saving}
-                              onClick={() => void saveEdit()}
-                            >
-                              {t("save", "Save")}
-                            </Button>
-                          </>
-                        ) : (
-                          <Button
-                            {...editAction}
-                            className={isScorekeeper ? viewClasses.bracketAction : undefined}
-                            size="xs"
-                            disabled={!!lockHeldByOther(b.id)}
-                            onClick={() => void enterEditGroup(b.id)}
-                          >
-                            {t("edit", "Edit")}
-                          </Button>
-                        )}
-                      </Group>
-                    </Group>
-                    <ScoreEditorBracketFrame scorekeeper={isScorekeeper} editing={isEditingBracket(b.id)}>
-                      {(() => {
-                        const opening = toUITeamSlots(b as BracketWithTeams);
-                        const teamsFillable = mergeCellsIntoUiTeams(
-                          opening,
-                          teamCellsByBracketId[b.id] ?? [],
-                        );
-                        const mode: BracketUiMode = isEditingBracket(b.id)
-                          ? "fillable"
-                          : "view";
-                        return (
-                          <Expanded.Teams
-                            key={`teams-${b.id}-${bracketRevision}-${bracketTheme}-${mode}`}
-                            size={b.num_players as ExpandedSize}
-                            teams={teamsFillable as any}
-                            mode={mode}
-                            theme={bracketTheme}
-                            teamIDFontFamily={DEFAULT_BOOKLET.playerId.fontFamily}
-                            teamIDFontSize={DEFAULT_BOOKLET.playerId.fontSize}
-                            scoreInputTransform={tournamentMkdtScoreInput}
-                            formatScoreDisplay={circledScoreDisplay}
-                            onTeamsChange={(teams: BracketUITeamSlot[]) => {
-                              handleTeamSlotsChange(b.id, teams);
-                            }}
-                          />
-                        );
-                      })()}
-                    </ScoreEditorBracketFrame>
-                  </Paper>
-                ) : (
-                  <Paper
-                    withBorder
-                    radius="md"
-                    p={isScorekeeper ? undefined : "md"}
-                    className={isScorekeeper ? viewClasses.bracketPanel : undefined}
-                    style={isScorekeeper ? { borderInlineStartColor: SCORE_STATUS_ACCENT[groupStatusById.get(b.id) ?? "not_started"] } : undefined}
-                  >
-                    <Group justify="space-between" mb="sm" wrap={isScorekeeper ? "wrap" : "nowrap"} align="flex-start">
-                      <Stack gap={4} style={{ minWidth: 0 }}>
-                        <Group gap="xs" wrap="wrap">
-                          <Badge variant="light">
-                            {isEditingBracket(b.id)
-                              ? t("editing_group", "Editing: Group {{n}}", { n: b.index })
-                              : t("viewing_group", "Viewing: Group {{n}}", { n: b.index })}
-                          </Badge>
-                          <ScoreStatusBadge status={groupStatusById.get(b.id) ?? "not_started"} />
-                        </Group>
-                        {lockHeldByOther(b.id) && (
-                          <Badge color="orange" variant="light" w="fit-content">
-                            {t("editing_by", "Editing: {{name}}", {
-                              name: lockHeldByOther(b.id)!.holder_name,
-                            })}
-                          </Badge>
-                        )}
-                      </Stack>
-                      <Group gap="xs" style={{ flexShrink: 0 }}>
-                        {isEditingBracket(b.id) ? (
-                          <>
-                            <Button
-                              {...cancelAction}
-                              className={isScorekeeper ? viewClasses.bracketAction : undefined}
-                              size="xs"
-                              disabled={saving}
-                              onClick={() => void cancelEditBracket(b.id)}
-                            >
-                              {t("cancel", "Cancel")}
-                            </Button>
-                            <Button
-                              {...saveAction}
-                              className={isScorekeeper ? viewClasses.bracketAction : undefined}
-                              size="xs"
-                              loading={saving}
-                              onClick={() => void saveEdit()}
-                            >
-                              {t("save", "Save")}
-                            </Button>
-                          </>
-                        ) : (
-                          <Button
-                            {...editAction}
-                            className={isScorekeeper ? viewClasses.bracketAction : undefined}
-                            size="xs"
-                            disabled={!!lockHeldByOther(b.id)}
-                            onClick={() => void enterEditGroup(b.id)}
-                          >
-                            {t("edit", "Edit")}
-                          </Button>
-                        )}
-                      </Group>
-                    </Group>
-                    <ScoreEditorBracketFrame scorekeeper={isScorekeeper} editing={isEditingBracket(b.id)}>
-                      {(() => {
-                        const opening = toUIPlayersWithClubAbbrev(
-                          b as BracketWithPlayers,
-                          clubAbbrevByName,
-                        );
-                        const playersFillable = mergeCellsIntoUiPlayers(
-                          opening,
-                          cellsByBracketId[b.id] ?? [],
-                          clubAbbrevByName,
-                        );
-                        const mode: BracketUiMode = isEditingBracket(b.id)
-                          ? "fillable"
-                          : "view";
-                        return (
-                          <Expanded.Individuals
-                            key={`individuals-${b.id}-${bracketRevision}-${bracketTheme}-${mode}`}
-                            size={b.num_players}
-                            players={playersFillable as any}
-                            mode={mode}
-                            theme={bracketTheme}
-                            textStyles={bracketTextStyles}
-                            scoreInputTransform={tournamentMkdtScoreInput}
-                            formatScoreDisplay={circledScoreDisplay}
-                            onPlayersChange={(players: BracketUIPlayerSlot[]) => {
-                              handlePlayerSlotsChange(b.id, players);
-                            }}
-                          />
-                        );
-                      })()}
-                    </ScoreEditorBracketFrame>
-                  </Paper>
-                )}
+                <ScoreGroupEditorPanel
+                  bracket={b}
+                  isTeams={selectedDivision.division_type === "TEAMS"}
+                  isScorekeeper={isScorekeeper}
+                  editing={isEditingBracket(b.id)}
+                  saving={saving}
+                  status={groupStatusById.get(b.id) ?? "not_started"}
+                  lockHolderName={lockHeldByOther(b.id)?.holder_name ?? null}
+                  canForceRelease={!isScorekeeper}
+                  forceReleasing={forceReleasingId === b.id}
+                  bracketRevision={bracketRevision}
+                  bracketTheme={bracketTheme}
+                  bracketTextStyles={bracketTextStyles}
+                  clubAbbrevByName={clubAbbrevByName}
+                  playerCells={cellsByBracketId[b.id] ?? []}
+                  teamCells={teamCellsByBracketId[b.id] ?? []}
+                  onCancel={() => void cancelEditBracket(b.id)}
+                  onSave={() => void saveEdit()}
+                  onEdit={() => void enterEditGroup(b.id)}
+                  onForceRelease={() => void forceReleaseLock(b.id)}
+                  onPlayersChange={(players) => handlePlayerSlotsChange(b.id, players)}
+                  onTeamsChange={(teams) => handleTeamSlotsChange(b.id, teams)}
+                />
               </Tabs.Panel>
             ))}
 
             {playoffStages.map((stage) => {
               const finalsEditing = isEditingBracket(finalsBracketId);
               const finalsOther = lockHeldByOther(finalsBracketId);
-              const finalsMode: BracketUiMode = finalsEditing ? "fillable" : "view";
               return (
               <Tabs.Panel key={stage.key} value={stage.key} pt="md">
-                <Paper
-                  withBorder
-                  radius="md"
-                  p={isScorekeeper ? undefined : "md"}
-                  className={isScorekeeper ? viewClasses.bracketPanel : undefined}
-                  style={isScorekeeper ? { borderInlineStartColor: SCORE_STATUS_ACCENT[finalsStatus ?? "not_started"] } : undefined}
-                >
-                  <Group justify="space-between" mb="sm" wrap={isScorekeeper ? "wrap" : "nowrap"} align="flex-start">
-                    <Stack gap={4} style={{ minWidth: 0 }}>
-                      <Group gap="xs" wrap="wrap">
-                        <Badge variant="light" color="grape">
-                          {finalsEditing
-                            ? `${t("edit", "Edit")}: ${t(stage.labelKey, stage.labelDefault, { n: stage.size })}`
-                            : `${t("view", "View")}: ${t(stage.labelKey, stage.labelDefault, { n: stage.size })}`}
-                        </Badge>
-                        <ScoreStatusBadge status={finalsStatus ?? "not_started"} />
-                      </Group>
-                      {finalsOther && (
-                        <Badge color="orange" variant="light" w="fit-content">
-                          {t("editing_by", "Editing: {{name}}", {
-                            name: finalsOther.holder_name,
-                          })}
-                        </Badge>
-                      )}
-                    </Stack>
-                    <Group gap="xs" style={{ flexShrink: 0 }}>
-                      {finalsEditing && finalsBracketId != null ? (
-                        <>
-                          <Button
-                            {...cancelAction}
-                            className={isScorekeeper ? viewClasses.bracketAction : undefined}
-                            size="xs"
-                            disabled={saving}
-                            onClick={() => void cancelEditBracket(finalsBracketId)}
-                          >
-                            {t("cancel", "Cancel")}
-                          </Button>
-                          <Button
-                            {...saveAction}
-                            className={isScorekeeper ? viewClasses.bracketAction : undefined}
-                            size="xs"
-                            loading={saving}
-                            onClick={() => void saveEdit()}
-                          >
-                            {t("save", "Save")}
-                          </Button>
-                        </>
-                      ) : (
-                        <Button
-                          {...editAction}
-                          className={isScorekeeper ? viewClasses.bracketAction : undefined}
-                          size="xs"
-                          disabled={!!finalsOther}
-                          onClick={() => void enterEditFinals(stage.size)}
-                        >
-                          {t("edit", "Edit")}
-                        </Button>
-                      )}
-                    </Group>
-                  </Group>
-                  <ScoreEditorBracketFrame scorekeeper={isScorekeeper} editing={finalsEditing}>
-                    {selectedDivision.division_type === "TEAMS" ? (
-                      <Expanded.Teams
-                        key={`playoff-teams-${stage.size}-${bracketRevision}-${bracketTheme}-${finalsMode}-${finalsBracketId ?? "new"}`}
-                        size={stage.size}
-                        teams={
-                          mergeCellsIntoUiTeams(
-                            emptyPlayoffTeams(stage.size),
-                            finalsBracketId != null
-                              ? teamCellsByBracketId[finalsBracketId] ?? []
-                              : [],
-                          ) as any
-                        }
-                        mode={finalsMode}
-                        theme={bracketTheme}
-                        teamIDFontFamily={DEFAULT_BOOKLET.playerId.fontFamily}
-                        teamIDFontSize={DEFAULT_BOOKLET.playerId.fontSize}
-                        scoreInputTransform={tournamentMkdtScoreInput}
-                        formatScoreDisplay={circledScoreDisplay}
-                        onTeamsChange={(teams: BracketUITeamSlot[]) => {
-                          if (finalsBracketId == null) {
-                            finalsTeamsDraftRef.current = teams;
-                            setFinalsTeamsDraft(teams);
-                            return;
-                          }
-                          handleTeamSlotsChange(finalsBracketId, teams);
-                        }}
-                      />
-                    ) : (
-                      <Expanded.Individuals
-                        key={`playoff-individuals-${stage.size}-${bracketRevision}-${bracketTheme}-${finalsMode}-${finalsBracketId ?? "new"}`}
-                        size={stage.size}
-                        players={
-                          mergeCellsIntoUiPlayers(
-                            emptyPlayoffPlayers(stage.size),
-                            finalsBracketId != null
-                              ? cellsByBracketId[finalsBracketId] ?? []
-                              : [],
-                            clubAbbrevByName,
-                          ) as any
-                        }
-                        mode={finalsMode}
-                        theme={bracketTheme}
-                        textStyles={bracketTextStyles}
-                        scoreInputTransform={tournamentMkdtScoreInput}
-                        formatScoreDisplay={circledScoreDisplay}
-                        openingSlotLabels={
-                          finalsEditing ? finalsOpeningSlotLabels : undefined
-                        }
-                        playerOptions={
-                          finalsEditing && finalsPlayerOptions.length
-                            ? finalsPlayerOptions
-                            : undefined
-                        }
-                        onPlayersChange={(players: BracketUIPlayerSlot[]) => {
-                          if (finalsBracketId == null) {
-                            finalsDraftRef.current = players;
-                            setFinalsDraft(players);
-                            return;
-                          }
-                          handlePlayerSlotsChange(finalsBracketId, players);
-                        }}
-                      />
-                    )}
-                  </ScoreEditorBracketFrame>
-                </Paper>
+                <ScoreFinalsEditorPanel
+                  stage={stage}
+                  isTeams={selectedDivision.division_type === "TEAMS"}
+                  isScorekeeper={isScorekeeper}
+                  editing={finalsEditing}
+                  saving={saving}
+                  status={finalsStatus ?? "not_started"}
+                  lockHolderName={finalsOther?.holder_name ?? null}
+                  canForceRelease={!isScorekeeper}
+                  forceReleasing={finalsBracketId != null && forceReleasingId === finalsBracketId}
+                  finalsBracketId={finalsBracketId}
+                  bracketRevision={bracketRevision}
+                  bracketTheme={bracketTheme}
+                  bracketTextStyles={bracketTextStyles}
+                  clubAbbrevByName={clubAbbrevByName}
+                  playerCells={
+                    finalsBracketId != null ? cellsByBracketId[finalsBracketId] ?? [] : []
+                  }
+                  teamCells={
+                    finalsBracketId != null
+                      ? teamCellsByBracketId[finalsBracketId] ?? []
+                      : []
+                  }
+                  finalsOpeningSlotLabels={finalsOpeningSlotLabels}
+                  finalsPlayerOptions={finalsPlayerOptions}
+                  onCancel={() => {
+                    if (finalsBracketId != null) void cancelEditBracket(finalsBracketId);
+                  }}
+                  onSave={() => void saveEdit()}
+                  onEdit={() => void enterEditFinals(stage.size)}
+                  onForceRelease={() => {
+                    if (finalsBracketId != null) void forceReleaseLock(finalsBracketId);
+                  }}
+                  onPlayersChange={(players) => {
+                    if (finalsBracketId == null) {
+                      finalsDraftRef.current = players;
+                      setFinalsDraft(players);
+                      return;
+                    }
+                    handlePlayerSlotsChange(finalsBracketId, players);
+                  }}
+                  onTeamsChange={(teams) => {
+                    if (finalsBracketId == null) {
+                      finalsTeamsDraftRef.current = teams;
+                      setFinalsTeamsDraft(teams);
+                      return;
+                    }
+                    handleTeamSlotsChange(finalsBracketId, teams);
+                  }}
+                />
               </Tabs.Panel>
               );
             })}

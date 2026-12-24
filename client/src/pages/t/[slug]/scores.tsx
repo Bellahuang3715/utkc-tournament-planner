@@ -15,6 +15,7 @@ import {
 import ScoreStatusBadge from '../../../components/scores/ScoreStatusBadge';
 import { ErrorAlert } from '../../../components/utils/error_alert';
 import { usePublicScoreOverview } from '../../../services/adapter';
+import { groupsCompletedLabel } from '../../../utils/score_progress';
 import { SCORE_STATUS_ACCENT } from '../../../utils/score_status';
 
 export default function ParticipantScoresPage() {
@@ -44,12 +45,18 @@ export default function ParticipantScoresPage() {
 
         {divisions && divisions.length > 0 && (
           <div className={viewClasses.cardGrid}>
-            {divisions.map(({ id, name, group_count: groupCount, status }) => (
+            {divisions.map(({
+              id,
+              name,
+              group_count: groupCount,
+              completed_group_count: completedGroupCount,
+              status,
+            }) => (
               <ParticipantLinkCard
                 key={id}
                 href={`/t/${slug}/scores/${id}${previewQs}`}
                 title={name}
-                description={`${groupCount} group${groupCount === 1 ? '' : 's'}`}
+                description={groupsCompletedLabel(completedGroupCount ?? 0, groupCount)}
                 accent={SCORE_STATUS_ACCENT[status]}
                 badge={<ScoreStatusBadge status={status} size="sm" />}
               />

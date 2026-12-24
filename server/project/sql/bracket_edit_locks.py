@@ -151,6 +151,17 @@ async def sql_release_edit_lock(bracket_id: BracketId, *, session_id: str) -> No
     )
 
 
+async def sql_force_release_edit_lock(bracket_id: BracketId) -> None:
+    """Organizer override: drop whoever currently holds the lock."""
+    await database.execute(
+        """
+        DELETE FROM bracket_edit_locks
+        WHERE bracket_id = :bracket_id
+        """,
+        {"bracket_id": bracket_id},
+    )
+
+
 async def assert_session_can_write_bracket(
     bracket_id: BracketId, *, session_id: str | None
 ) -> None:

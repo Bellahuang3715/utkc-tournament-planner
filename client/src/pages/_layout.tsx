@@ -23,6 +23,7 @@ import {
   getBaseLinksDict,
 } from "../components/navbar/_main_links";
 import { UserMenu } from "../components/navbar/_user_menu";
+import { PageHelpButton } from "../components/layout/page_help";
 import classes from "./_layout.module.css";
 
 interface HeaderActionLink {
@@ -135,6 +136,7 @@ export function HeaderAction({
           <Group gap={5} visibleFrom="sm">
             {items}
           </Group>
+          <PageHelpButton />
           <UserMenu />
           {/* Dark mode toggle hidden for now — keep wired so it can be re-enabled easily */}
           {false && (

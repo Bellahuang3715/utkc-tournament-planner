@@ -1,14 +1,9 @@
 import { useEffect, useState } from "react";
-import {
-  Checkbox,
-  Modal,
-  Stack,
-  Text,
-} from "@mantine/core";
+import { Modal, Stack, Text } from "@mantine/core";
 import { useTranslation } from "next-i18next/pages";
-import type { BracketExportFormat } from "../export/bracket_templates";
 import ModalFooter from "./modal_footer";
 
+/** Expanded-only export prompt. Collapsed Excel export is not offered. */
 export default function BracketExportModal({
   opened,
   divisionName,
@@ -18,26 +13,22 @@ export default function BracketExportModal({
   opened: boolean;
   divisionName: string;
   onClose: () => void;
-  onConfirm: (formats: BracketExportFormat[]) => void | Promise<void>;
+  onConfirm: () => void | Promise<void>;
 }) {
   const { t } = useTranslation();
-  const [formats, setFormats] = useState<BracketExportFormat[]>([
-    "expanded",
-  ]);
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
     if (opened) {
-      setFormats(["expanded"]);
       setBusy(false);
     }
   }, [opened]);
 
   const handleExport = async () => {
-    if (formats.length === 0 || busy) return;
+    if (busy) return;
     setBusy(true);
     try {
-      await onConfirm(formats);
+      await onConfirm();
       onClose();
     } finally {
       setBusy(false);
@@ -55,41 +46,15 @@ export default function BracketExportModal({
       <Stack gap="md">
         <Text size="sm" c="dimmed">
           {t(
-            "export_brackets_prompt",
-            "Choose what to export for {{name}}.",
+            "export_brackets_expanded_prompt",
+            "Download expanded brackets for {{name}}.",
             { name: divisionName },
           )}
         </Text>
-        <Checkbox.Group
-          value={formats}
-          onChange={(value) =>
-            setFormats(value as BracketExportFormat[])
-          }
-          label={t("export_format", "Format")}
-        >
-          <Stack gap="xs" mt="xs">
-            <Checkbox
-              value="expanded"
-              label={t("export_expanded", "Expanded brackets")}
-              description={t(
-                "export_expanded_desc",
-                "Full-size bracket sheet per group",
-              )}
-            />
-            <Checkbox
-              value="collapsed"
-              label={t("export_collapsed", "Collapsed brackets")}
-              description={t(
-                "export_collapsed_desc",
-                "Compact Left/Right sheets (odd groups → Left, even → Right)",
-              )}
-            />
-          </Stack>
-        </Checkbox.Group>
         <ModalFooter
           onCancel={onClose}
           primaryLabel={t("download", "Download")}
-          primaryDisabled={formats.length === 0 || busy}
+          primaryDisabled={busy}
           primaryLoading={busy}
           onPrimary={() => void handleExport()}
         />

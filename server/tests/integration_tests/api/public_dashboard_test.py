@@ -93,9 +93,27 @@ async def test_public_score_overview(
         response = await send_request(HTTPMethod.GET, path)
         division_ids = {empty.id, singles.id, team_division.id}
         assert [row for row in response["data"] if row["id"] in division_ids] == [
-            {"id": empty.id, "name": "Empty", "group_count": 0, "status": "not_started"},
-            {"id": singles.id, "name": "Singles", "group_count": 1, "status": "not_started"},
-            {"id": team_division.id, "name": "Teams", "group_count": 1, "status": "completed"},
+            {
+                "id": empty.id,
+                "name": "Empty",
+                "group_count": 0,
+                "completed_group_count": 0,
+                "status": "not_started",
+            },
+            {
+                "id": singles.id,
+                "name": "Singles",
+                "group_count": 1,
+                "completed_group_count": 0,
+                "status": "not_started",
+            },
+            {
+                "id": team_division.id,
+                "name": "Teams",
+                "group_count": 1,
+                "completed_group_count": 1,
+                "status": "completed",
+            },
         ]
 
         await database.execute(
@@ -119,6 +137,7 @@ async def test_public_score_overview(
             "id": singles.id,
             "name": "Singles",
             "group_count": 3,
+            "completed_group_count": 1,
             "status": "in_progress",
         }
 
@@ -152,6 +171,13 @@ async def test_public_score_overview(
             (group, "in_progress"),
             (completed_group, "completed"),
         ]
+        assert [
+            (row["completed_matches"], row["match_count"]) for row in singles_overview["groups"]
+        ] == [
+            (0, 1),
+            (0, 1),
+            (1, 1),
+        ]
         assert singles_overview["groups"][-1]["title"] == "Pool C"
 
         team_groups = await send_request(
@@ -159,6 +185,8 @@ async def test_public_score_overview(
             f"public/tournaments/{tournament.dashboard_endpoint}/divisions/{team_division.id}/score-groups",
         )
         assert [row["status"] for row in team_groups["data"]["groups"]] == ["completed"]
+        assert team_groups["data"]["groups"][0]["completed_matches"] == 1
+        assert team_groups["data"]["groups"][0]["match_count"] == 1
         assert team_overview["groups"] == team_groups["data"]["groups"]
 
         bracket_view = await send_request(

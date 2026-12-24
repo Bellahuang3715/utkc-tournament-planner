@@ -79,7 +79,7 @@ export function UsageGuideContent() {
           <strong>Participant:</strong> Views tournament information without
           creating an account. Participants use a code or link provided by the
           organizer to access the public tournament site at{" "}
-          <code>/t/&#123;participant_code&#125;</code>. This is separate from the organizer's view and works best on mobile.
+          <code>/t/&#123;participant_code&#125;</code>. This is separate from the organizer&apos;s view and works best on mobile.
         </li>
         <li>
           <strong>Scorekeeper:</strong> Enters match results using a separate
@@ -106,7 +106,7 @@ export function UsageGuideContent() {
         <Link href="/login">Log in</Link> if you already have an account.
       </p>
       <p>
-        If this is your first time signing in, you'll be asked to select your
+        If this is your first time signing in, you&apos;ll be asked to select your
         country to complete your profile before being redirected to the
         tournament dashboard.
       </p>
@@ -126,7 +126,7 @@ export function UsageGuideContent() {
 
       <h2 id="clubs">3. Set up your clubs</h2>
       <p>
-        Clubs help organize players and are used by KenManage's bracket-seeding
+        Clubs help organize players and are used by KenManage&apos;s bracket-seeding
         algorithm to reduce same-club matchups. Your clubs are associated with
         your organizer account and can be reused across multiple tournaments.
       </p>
@@ -149,7 +149,7 @@ export function UsageGuideContent() {
       <ul>
         <li>Players must be associated with a club.</li>
         <li>
-          During Excel import, you'll select the club associated with the
+          During Excel import, you&apos;ll select the club associated with the
           imported players.
         </li>
         <li>
@@ -162,7 +162,7 @@ export function UsageGuideContent() {
         <p>
           <strong>About the default club list:</strong> The current default club
           list is available for Canada only, and may not include every club or
-          have fully up-to-date information. If you're registering from another
+          have fully up-to-date information. If you&apos;re registering from another
           country, or notice a missing club or incorrect information, please{" "}
           <Link href="/contact">contact us</Link> so we can help update the list.
         </p>
@@ -180,7 +180,7 @@ export function UsageGuideContent() {
 
       <h2 id="create-tournament">4. Create a tournament</h2>
       <p>
-        Once your account and clubs are ready, it's time to create your first
+        Once your account and clubs are ready, it&apos;s time to create your first
         tournament.
       </p>
       <p>
@@ -208,7 +208,7 @@ export function UsageGuideContent() {
       </ul>
       <p>
         The scorekeeper access token is generated separately from Settings when
-        you're ready to distribute scorekeeping access.
+        you&apos;re ready to distribute scorekeeping access.
       </p>
 
       <h3>Inside your tournament</h3>
@@ -309,7 +309,7 @@ export function UsageGuideContent() {
         <li>Mark fields as required during import.</li>
       </ul>
       <p>
-        Custom fields are stored alongside each player's name, club, optional
+        Custom fields are stored alongside each player&apos;s name, club, optional
         player code, and wins.
       </p>
 
@@ -377,7 +377,7 @@ export function UsageGuideContent() {
       <h3>Team and club relationships</h3>
       <p>
         Teams can include players from multiple clubs. When generating team
-        brackets, KenManage uses the team's primary club for its seeding
+        brackets, KenManage uses the team&apos;s primary club for its seeding
         heuristics.
       </p>
 
@@ -397,7 +397,7 @@ export function UsageGuideContent() {
         divisions) — that is also the smallest supported bracket size.
       </p>
       <p>
-        You don't create an empty division directly from the Divisions page.
+        You don&apos;t create an empty division directly from the Divisions page.
         Instead, the bracket-generation wizard creates the division and its
         brackets together. You can review and edit them afterward from{" "}
         <strong>Divisions</strong>.
@@ -477,8 +477,8 @@ export function UsageGuideContent() {
 
       <h2 id="seeding-individuals">8. Understand individual seeding</h2>
       <p>
-        <strong>This section is optional.</strong> Read on if you're interested
-        in how KenManage's individual bracket seeding algorithm works. You don't
+        <strong>This section is optional.</strong> Read on if you&apos;re interested
+        in how KenManage&apos;s individual bracket seeding algorithm works. You don&apos;t
         need to understand the algorithm to generate or manage brackets.
       </p>
       <p>
@@ -631,7 +631,7 @@ export function UsageGuideContent() {
           Review your player rosters, bracket placements, and seeding carefully
           before scorekeepers start entering results. Once the first match score
           is saved, the division is locked. Avoid starting scorekeeping until
-          you're confident the brackets are final.
+          you&apos;re confident the brackets are final.
         </p>
       </Callout>
 
@@ -644,7 +644,7 @@ export function UsageGuideContent() {
         <p>
           <strong>Unlocking a division clears its scored cells.</strong> This is
           a destructive operation. Any affected match results will need to be
-          entered again. Only unlock a division when you're prepared to re-enter
+          entered again. Only unlock a division when you&apos;re prepared to re-enter
           those results.
         </p>
       </Callout>
@@ -857,7 +857,7 @@ blockMins = max(10, round(raw / 10) × 10)`}</code>
 
       <h2 id="publish-day">13. Publish & run tournament day</h2>
       <p>
-        Your brackets and schedule are ready. Now it's time to get participants
+        Your brackets and schedule are ready. Now it&apos;s time to get participants
         and scorekeepers connected.
       </p>
 
@@ -907,7 +907,7 @@ blockMins = max(10, round(raw / 10) × 10)`}</code>
       <h3>Enter and update match scores</h3>
       <ol>
         <li>Open the relevant group on the Scores page.</li>
-        <li>Claim the group's edit lock before entering results.</li>
+        <li>Claim the group&apos;s edit lock before entering results.</li>
         <li>Fill in the match-result cells.</li>
         <li>Save your changes or cancel the edit session.</li>
       </ol>
@@ -945,7 +945,7 @@ blockMins = max(10, round(raw / 10) × 10)`}</code>
         <li>Review the public tournament board for accuracy.</li>
         <li>Announce winners and placements according to your event format.</li>
         <li>
-          Archive the tournament from Settings when you're finished to move it
+          Archive the tournament from Settings when you&apos;re finished to move it
           out of your active tournament list.
         </li>
       </ul>
@@ -1024,7 +1024,7 @@ blockMins = max(10, round(raw / 10) × 10)`}</code>
 
       <Callout tone="warn">
         <p>
-          <strong>Don't confuse access codes with API credentials.</strong>{" "}
+          <strong>Don&apos;t confuse access codes with API credentials.</strong>{" "}
           Participant and scorekeeper codes cannot be used as Firebase Bearer
           tokens. Scripts making organizer requests must authenticate through
           Firebase and send a valid ID token.
@@ -1119,7 +1119,7 @@ blockMins = max(10, round(raw / 10) × 10)`}</code>
       <h3>Players and registration</h3>
       <ol>
         <li>
-          <strong>Can't add players manually?</strong> Import an Excel
+          <strong>Can&apos;t add players manually?</strong> Import an Excel
           spreadsheet first. The initial import establishes the player field
           schema required for manual entry.
         </li>
@@ -1139,7 +1139,7 @@ blockMins = max(10, round(raw / 10) × 10)`}</code>
       <h3>Brackets and seeding</h3>
       <ol>
         <li>
-          <strong>Can't change an existing bracket?</strong> The division may
+          <strong>Can&apos;t change an existing bracket?</strong> The division may
           be locked because a score has already been saved. Unlock it from
           Scores to make structural changes. Be aware that unlocking clears
           scored cells.
@@ -1154,14 +1154,14 @@ blockMins = max(10, round(raw / 10) × 10)`}</code>
       <h3>Scorekeeping</h3>
       <ol>
         <li>
-          <strong>Scorekeeper can't edit scores?</strong> Check that the access
-          code hasn't been rotated or disabled, that the scorekeeper has
+          <strong>Scorekeeper can&apos;t edit scores?</strong> Check that the access
+          code hasn&apos;t been rotated or disabled, that the scorekeeper has
           redeemed it in the current browser tab, and that another editor
-          doesn't hold the group lock.
+          doesn&apos;t hold the group lock.
         </li>
         <li>
-          <strong>Another scorekeeper can't edit the same group?</strong> Only
-          one editor can hold a group sheet's lock at a time. Wait for the
+          <strong>Another scorekeeper can&apos;t edit the same group?</strong> Only
+          one editor can hold a group sheet&apos;s lock at a time. Wait for the
           current editing session to end before trying again.
         </li>
       </ol>
@@ -1203,7 +1203,7 @@ blockMins = max(10, round(raw / 10) × 10)`}</code>
       <p>
         KenManage does not automatically merge concurrent organizer edits. If
         multiple organizers are working on the same tournament, coordinate
-        changes to avoid overwriting each other's work. For structural changes,
+        changes to avoid overwriting each other&apos;s work. For structural changes,
         using one designated organizer workstation is recommended.
       </p>
 

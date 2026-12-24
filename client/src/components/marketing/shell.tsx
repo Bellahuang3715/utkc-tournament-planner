@@ -3,6 +3,7 @@ import { useRouter } from "next/router";
 import React, { useEffect, useId, useRef, useState } from "react";
 
 import classes from "../landing/landing.module.css";
+import { PageHelpButton } from "../layout/page_help";
 import { getBaseApiUrl } from "../../services/adapter";
 import {
   CONTACT_EMAIL,
@@ -239,6 +240,7 @@ export function MarketingShell({ children }: { children: React.ReactNode }) {
             <Link href="/#start" className={classes.loginLink}>
               Get started
             </Link>
+            <PageHelpButton />
           </nav>
           <button
             type="button"

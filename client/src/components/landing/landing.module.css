@@ -1163,9 +1163,12 @@
 .journeyShotImg {
   display: block;
   width: 100%;
-  height: auto;
+  aspect-ratio: 16 / 9;
+  object-fit: cover;
+  object-position: top left;
   border-radius: 14px;
   border: 1px solid var(--line);
+  background: var(--wash);
 }
 
 .journeyShotCaption {

@@ -1,6 +1,31 @@
 <!-- ABOUT THE PROJECT -->
 ## Changelog
 
+### Unreleased
+
+Features
+
+* Organizer and public Results pages show placements from scored finals
+* Find matches shows court names from the published schedule
+* Player codes are assigned on the server when players are attached to a division
+* Scores pages show completed/total progress for groups and matches
+* Organizers can force-release a scorekeeper edit lock
+* Every app page has a help button that explains what the page is for
+* Excel bracket export is expanded-only
+
+Improvements
+
+* Production config covers CORS, captcha, metrics, docs, and rate limits
+* Participant pages show fetch errors instead of looking empty
+* Client lint and TypeScript checks run in CI
+* Division scores editor UI is split into group, finals, and legend components
+
+Bug Fixes
+
+Others
+
+* Playtest URLs, CHANGELOG, landing journey screenshots, and a production deploy runbook
+
 ### Version 1.0
 
 Features
@@ -16,6 +41,11 @@ Features
     * Filter and order events based on custom criteria
 * Custom forms to collect participants information
 * Automatic bracket generation based on custom criteria
+* Club and roster management, including Excel import
+* Individual and team divisions with seeding
+* Court scheduling
+* Live scorekeeping with scorekeeper access codes
+* Public participant board for schedule, brackets, scores, and results
 
 Improvements
 

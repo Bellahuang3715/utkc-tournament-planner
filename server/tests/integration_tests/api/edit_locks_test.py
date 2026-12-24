@@ -14,6 +14,7 @@ from project.utils.dummy_records import (
 from project.utils.http import HTTPMethod
 from tests.integration_tests.api.shared import (
     SUCCESS_RESPONSE,
+    send_auth_request,
     send_request,
     send_request_with_status,
 )
@@ -194,3 +195,43 @@ async def test_edit_lock_expires_after_ttl(
         )
         assert claim_b["data"]["holder_session_id"] == "sess-b"
         assert claim_b["data"]["holder_name"] == "Bob"
+
+
+async def test_organizer_can_force_release_edit_lock(
+    startup_and_shutdown_uvicorn_server: None, auth_context: AuthContext
+) -> None:
+    async with seeded_bracket(auth_context) as (_, bracket_id, _):
+        await send_request(
+            HTTPMethod.POST,
+            f"brackets/{bracket_id}/edit-lock",
+            json={"session_id": "sess-a", "holder_name": "Alice"},
+            headers=auth_context.headers,
+        )
+
+        rotated = await send_auth_request(
+            HTTPMethod.POST,
+            f"tournaments/{auth_context.tournament.id}/scorekeeper-token",
+            auth_context,
+        )
+        scorekeeper_headers = {"X-Scorekeeper-Token": rotated["scorekeeper_token"]}
+        status_sk, _ = await send_request_with_status(
+            HTTPMethod.DELETE,
+            f"brackets/{bracket_id}/edit-lock/force",
+            headers=scorekeeper_headers,
+        )
+        assert status_sk in (401, 403)
+
+        released = await send_auth_request(
+            HTTPMethod.DELETE,
+            f"brackets/{bracket_id}/edit-lock/force",
+            auth_context,
+        )
+        assert released == SUCCESS_RESPONSE
+
+        claim_b = await send_request(
+            HTTPMethod.POST,
+            f"brackets/{bracket_id}/edit-lock",
+            json={"session_id": "sess-b", "holder_name": "Bob"},
+            headers=auth_context.headers,
+        )
+        assert claim_b["data"]["holder_session_id"] == "sess-b"

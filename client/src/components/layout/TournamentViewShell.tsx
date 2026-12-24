@@ -4,6 +4,7 @@ import Link from 'next/link';
 import type { ReactNode } from 'react';
 
 import { LOGO_SRC } from '../marketing/fixtures';
+import { PageHelpButton } from './page_help';
 import classes from './tournament_view.module.css';
 
 export type TournamentViewLink = {
@@ -52,16 +53,19 @@ export function TournamentViewShell({
             <Image src={LOGO_SRC} alt="" h={28} w={42} fit="contain" />
             <Text className={classes.brandTitle}>KenManage</Text>
           </UnstyledButton>
-          <div className={classes.tournamentMeta}>
-            <Text className={classes.viewLabel}>{viewLabel}</Text>
-            <Text className={classes.tournamentName} title={tournamentName}>
-              {tournamentName}
-            </Text>
-            {displayName && (
-              <Text className={classes.displayName} title={displayName}>
-                {displayName}
+          <div className={classes.headerMeta}>
+            <div className={classes.tournamentMeta}>
+              <Text className={classes.viewLabel}>{viewLabel}</Text>
+              <Text className={classes.tournamentName} title={tournamentName}>
+                {tournamentName}
               </Text>
-            )}
+              {displayName && (
+                <Text className={classes.displayName} title={displayName}>
+                  {displayName}
+                </Text>
+              )}
+            </div>
+            <PageHelpButton size="lg" />
           </div>
         </Container>
       </AppShell.Header>

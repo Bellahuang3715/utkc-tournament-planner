@@ -123,6 +123,8 @@ The application should now be available at http://localhost:3000.
 
 Copy [`server/prod.env.example`](server/prod.env.example) to `server/prod.env` on the API host. Set a specific `CORS_ORIGINS` value for the frontend origin, a `CAPTCHA_SECRET`, and a `METRICS_TOKEN`. In production the API hides `/docs`, fails captcha checks closed when the secret is missing, rate-limits registration and scorekeeper redeem, and serves `/metrics` only when the metrics token matches. `GET /health` checks database connectivity.
 
+The full host checklist is in [`docs/deploy.md`](docs/deploy.md). After the event, rotate or disable the scorekeeper code in tournament Settings.
+
 ### Optional: Seed development data
 
 To populate the local application database with dummy data:
@@ -162,6 +164,8 @@ KenManage includes automated tests and a manual release checklist.
 | Backend lint | `cd server && ./check.sh` | ruff format + lint (CI); `./precommit.sh` for local autofix |
 | OpenAPI | see below | Export schema + generate typed client |
 | Frontend | `cd client && yarn --ignore-engines test` | Vitest unit tests |
+| Frontend lint | `cd client && yarn --ignore-engines lint` | ESLint (`eslint-config-next`) |
+| Frontend types | `cd client && yarn --ignore-engines typecheck` | `tsc --noEmit` |
 | End-to-end | `yarn test:e2e` | Playwright smoke tests; requires the application to be running |
 | CI | [GitHub Actions](.github/workflows/test.yml) | Automated test + lint workflow |
 

@@ -509,6 +509,15 @@ export async function releaseBracketEditLock(
   }
 }
 
+export async function forceReleaseBracketEditLock(bracket_id: number) {
+  try {
+    const axios = await createAxios();
+    return await axios.delete(`brackets/${bracket_id}/edit-lock/force`);
+  } catch (err: any) {
+    return handleRequestError(err);
+  }
+}
+
 /** Clear all recorded scores for the division (unlocks roster/seeding). */
 export async function clearDivisionBracketCells(division_id: number) {
   try {

@@ -924,12 +924,22 @@
       },
       "DivisionGroupScore": {
         "properties": {
+          "completed_matches": {
+            "default": 0,
+            "title": "Completed Matches",
+            "type": "integer"
+          },
           "id": {
             "title": "Id",
             "type": "integer"
           },
           "index": {
             "title": "Index",
+            "type": "integer"
+          },
+          "match_count": {
+            "default": 0,
+            "title": "Match Count",
             "type": "integer"
           },
           "num_players": {
@@ -962,7 +972,9 @@
           "index",
           "title",
           "num_players",
-          "status"
+          "status",
+          "completed_matches",
+          "match_count"
         ],
         "title": "DivisionGroupScore",
         "type": "object"
@@ -1247,6 +1259,11 @@
       },
       "DivisionScoreOverview": {
         "properties": {
+          "completed_group_count": {
+            "default": 0,
+            "title": "Completed Group Count",
+            "type": "integer"
+          },
           "group_count": {
             "title": "Group Count",
             "type": "integer"
@@ -1273,6 +1290,7 @@
           "id",
           "name",
           "group_count",
+          "completed_group_count",
           "status"
         ],
         "title": "DivisionScoreOverview",
@@ -3571,6 +3589,11 @@
       },
       "TournamentDivisionScoreOverview": {
         "properties": {
+          "completed_group_count": {
+            "default": 0,
+            "title": "Completed Group Count",
+            "type": "integer"
+          },
           "group_count": {
             "title": "Group Count",
             "type": "integer"
@@ -3605,6 +3628,7 @@
           "id",
           "name",
           "group_count",
+          "completed_group_count",
           "status"
         ],
         "title": "TournamentDivisionScoreOverview",
@@ -4380,6 +4404,48 @@
           }
         },
         "summary": "Claim Bracket Edit Lock",
+        "tags": [
+          "Brackets"
+        ]
+      }
+    },
+    "/brackets/{bracket_id}/edit-lock/force": {
+      "delete": {
+        "operationId": "force_release_bracket_edit_lock_brackets__bracket_id__edit_lock_force_delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "bracket_id",
+            "required": true,
+            "schema": {
+              "title": "Bracket Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SuccessResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Force Release Bracket Edit Lock",
         "tags": [
           "Brackets"
         ]

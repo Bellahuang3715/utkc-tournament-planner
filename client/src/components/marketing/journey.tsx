@@ -76,7 +76,7 @@ function JourneyShot({
   );
 }
 
-/** Interactive Usage-Guide-aligned organizer walkthrough with screenshot placeholders. */
+/** Interactive Usage-Guide-aligned organizer walkthrough with product screenshots. */
 export function OrganizerJourney() {
   const [step, setStep] = useState(0);
   const [paused, setPaused] = useState(false);

@@ -78,7 +78,7 @@ export default function HomePage() {
             <p className={classes.kicker}>Why KenManage</p>
             <h2 className={classes.display}>Weeks of planning. Minutes in KenManage.</h2>
             <p className={classes.deck}>
-              Running a tournament shouldn't mean wrestling with spreadsheets, manually building brackets, figuring out seeding,and chasing down scores. 
+              Running a tournament shouldn&apos;t mean wrestling with spreadsheets, manually building brackets, figuring out seeding,and chasing down scores. 
               KenManage brings your entire tournament workflow together — from player registration and bracket generation to court assignments, live scorekeeping, and public results. 
             </p>
             <p className={classes.deck}>
@@ -129,7 +129,7 @@ export default function HomePage() {
             <p className={classes.kicker}>Get started</p>
             <h2 className={classes.display}>Ready for tournament day?</h2>
             <p className={classes.deck}>
-              Whether you're competing, keeping score, or running the event, KenManage has a place for
+              Whether you&apos;re competing, keeping score, or running the event, KenManage has a place for
               you. Choose your role to get started. Organizers planning a full event can use the{" "}
               <Link href="/usage-guide">Usage Guide</Link>.
             </p>

@@ -158,7 +158,9 @@ cd server && ./check.sh
 # cd server && ENVIRONMENT=CI pipenv run python cli.py generate-openapi
 # cd ../client && yarn --ignore-engines openapi-ts
 
-# Client unit
+# Client lint, types, and unit
+cd client && yarn --ignore-engines lint
+cd client && yarn --ignore-engines typecheck
 cd client && yarn --ignore-engines test
 ```
 

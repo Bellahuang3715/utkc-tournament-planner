@@ -35,6 +35,8 @@ psql postgres://localhost:5432/postgres -c "CREATE DATABASE bracket_test OWNER b
 | --- | --- | --- | --- |
 | **Server lint** (`./check.sh`) | Code style / imports (ruff) | No | No |
 | **Server pytest** (`./ci_pytest.sh`) | API + DB behavior | No (spins its own test server) | Yes → `bracket_test` only |
+| **Client lint** (`yarn lint`) | ESLint on the Next app | No | No |
+| **Client types** (`yarn typecheck`) | `tsc --noEmit` | No | No |
 | **Client Vitest** | Pure TS/JS unit logic | No | No |
 | **Playwright e2e** | Browser smoke and seeded scorekeeping and scheduling | Yes (`:3000`) | Yes for seeded workflows |
 | **OpenAPI regen** | Not a test — refreshes typed client | No | No |
@@ -105,8 +107,8 @@ Commit both `server/openapi/openapi.json` and `client/src/openapi/` when they ch
 Run what CI requires:
 
 ```bash
-# 1) Client unit
-cd client && yarn --ignore-engines test
+# 1) Client lint, types, and unit
+cd client && yarn --ignore-engines lint && yarn --ignore-engines typecheck && yarn --ignore-engines test
 
 # 2) Server lint
 cd ../server && ./check.sh
@@ -248,7 +250,7 @@ Workflow: [`.github/workflows/test.yml`](.github/workflows/test.yml) on push/PR 
 
 | Job | Local equivalent | Fails the workflow on error? |
 | --- | --- | --- |
-| **Client unit (Vitest)** | `cd client && yarn test:coverage` | Yes |
+| **Client lint, types, and unit tests** | `cd client && yarn lint && yarn typecheck && yarn test:coverage` | Yes |
 | **Server lint (ruff)** | `cd server && ./check.sh` | Yes |
 | **Server API (pytest)** | `cd server && ./ci_pytest.sh` | Yes |
 | **Client smoke and scorekeeping (Playwright)** | Seeded API + production Next build + `yarn test:e2e` | Yes |

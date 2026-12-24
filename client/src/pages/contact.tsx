@@ -1,4 +1,6 @@
 
+import Link from "next/link";
+
 import {
   CONTACT_EMAIL,
   CONTACT_MAILTO,
@@ -202,7 +204,7 @@ export default function ContactPage() {
               <p>
                 Code lives at{" "}
                 <a href={GITHUB_URL}>github.com/Bellahuang3715/utkc-tournament-planner</a>. License
-                notes are on the <a href="/license">license</a> page.
+                notes are on the <Link href="/license">license</Link> page.
               </p>
             </div>
           </Reveal>

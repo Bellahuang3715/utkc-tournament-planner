@@ -38,7 +38,7 @@ export default function UsageGuidePage() {
       <section className={`${classes.section} ${classes.guideDocs}`}>
         <div className={classes.wrap}>
           <Reveal>
-            <p className={classes.kicker}>Organizer's handbook</p>
+            <p className={classes.kicker}>Organizer&apos;s handbook</p>
             <h1 className={`${classes.display} ${classes.pageTitle}`}>
               Everything you need to run your tournament.
             </h1>

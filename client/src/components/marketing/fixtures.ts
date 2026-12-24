@@ -344,7 +344,7 @@ export const ORGANIZER_STEPS = [
     detail:
       "Register or log in. Organizers own tournament data; participants and scorekeepers never need an account.",
     shotLabel: "Screenshot: registration or login screen",
-    imageSrc: null as string | null,
+    imageSrc: "/landing/account.png",
   },
   {
     id: "clubs",
@@ -388,8 +388,8 @@ export const ORGANIZER_STEPS = [
     role: "Organizer" as OrganizerStepRole,
     detail:
       "Create divisions, generate brackets with club and bias rules (teams optional), then tweak seeding before the day.",
-    shotLabel: "Screenshot: generate-brackets wizard and seeding editor",
-    imageSrc: null as string | null,
+    shotLabel: "Screenshot: division brackets",
+    imageSrc: "/landing/brackets.png",
   },
   {
     id: "schedule",
@@ -397,8 +397,8 @@ export const ORGANIZER_STEPS = [
     role: "Organizer" as OrganizerStepRole,
     detail:
       "Drag division blocks onto the court timetable. Block length comes from match duration plus margin.",
-    shotLabel: "Screenshot: court timetable with dragged blocks",
-    imageSrc: null as string | null,
+    shotLabel: "Screenshot: court timetable",
+    imageSrc: "/landing/schedule.png",
   },
   {
     id: "score",
@@ -406,8 +406,8 @@ export const ORGANIZER_STEPS = [
     role: "Scorekeeper" as OrganizerStepRole,
     detail:
       "Scorekeepers redeem the access code at /scorekeeping and enter marks. One editor per sheet; brackets update live for everyone.",
-    shotLabel: "Screenshot: scores page with group edit lock",
-    imageSrc: null as string | null,
+    shotLabel: "Screenshot: scores page with match progress",
+    imageSrc: "/landing/score.png",
   },
   {
     id: "participants",
@@ -415,8 +415,8 @@ export const ORGANIZER_STEPS = [
     role: "Participant" as OrganizerStepRole,
     detail:
       "Athletes open /t/{code} for schedule, brackets, and scores — look up by name or player code on a phone.",
-    shotLabel: "Screenshot: participant public site on mobile",
-    imageSrc: null as string | null,
+    shotLabel: "Screenshot: participant public site",
+    imageSrc: "/landing/participants.png",
   },
   {
     id: "export",

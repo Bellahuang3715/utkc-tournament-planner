@@ -13,7 +13,6 @@ import {
   getBracketPlayerTemplate,
   getBracketTeamTemplate,
   resolveBracketSheetLayout,
-  type BracketExportFormat,
   type BracketExportPlayer,
   type BracketExportTeam,
   type BracketFillStyles,
@@ -691,9 +690,7 @@ async function mergeSingleSheetWorkbooks(
 
 /**
  * Build one workbook named after the division (e.g. `Division A.xlsx`).
- *
- * Expanded → "Full" sheet for every group.
- * Collapsed → "Left" for odd group indexes, "Right" for even.
+ * Excel export is expanded-only: every group uses the Full sheet.
  */
 export async function exportBracketsToExcel(
   divisionName: string,
@@ -704,7 +701,6 @@ export async function exportBracketsToExcel(
     idStyle: DEFAULT_POSTER.playerId,
     textStyle: DEFAULT_POSTER.playerText,
   },
-  format: BracketExportFormat = "expanded",
 ) {
   const sorted = [...brackets].sort((a, b) => a.index - b.index);
   if (sorted.length === 0) {
@@ -718,18 +714,14 @@ export async function exportBracketsToExcel(
       missingSizes.add(b.num_players);
       continue;
     }
-    const layout = resolveBracketSheetLayout(map, format, b.index);
+    const layout = resolveBracketSheetLayout(map, "expanded", b.index);
     if (layout.openingSlots.length === 0) {
       missingSizes.add(b.num_players);
     }
   }
   if (missingSizes.size) {
-    const kind =
-      format === "expanded"
-        ? "expanded (Full)"
-        : "collapsed (Left/Right)";
     throw new Error(
-      `No Excel ${kind} mapping for bracket size(s): ${[...missingSizes].join(", ")}. ` +
+      `No Excel expanded (Full) mapping for bracket size(s): ${[...missingSizes].join(", ")}. ` +
         `Add maps in bracket_templates/sizeN.ts.`,
     );
   }
@@ -738,7 +730,7 @@ export async function exportBracketsToExcel(
 
   for (const b of sorted) {
     const map = getBracketPlayerTemplate(b.num_players)!;
-    const layout = resolveBracketSheetLayout(map, format, b.index);
+    const layout = resolveBracketSheetLayout(map, "expanded", b.index);
     const wb = await loadTemplateWorkbook(bracketPlayerTemplateUrl(map));
     const sheet = wb.getWorksheet(layout.sheet);
     if (!sheet) {
@@ -771,9 +763,7 @@ export async function exportBracketsToExcel(
 /**
  * Build one workbook named after the division (e.g. `Division A.xlsx`).
  * Team templates only fill `name` cells.
- *
- * Expanded → "Full" sheet for every group.
- * Collapsed → "Left" for odd group indexes, "Right" for even.
+ * Excel export is expanded-only: every group uses the Full sheet.
  */
 export async function exportTeamBracketsToExcel(
   divisionName: string,
@@ -782,7 +772,6 @@ export async function exportTeamBracketsToExcel(
   styles: BracketFillStyles = {
     textStyle: DEFAULT_POSTER.playerText,
   },
-  format: BracketExportFormat = "expanded",
 ) {
   const sorted = [...brackets].sort((a, b) => a.index - b.index);
   if (sorted.length === 0) {
@@ -796,18 +785,14 @@ export async function exportTeamBracketsToExcel(
       missingSizes.add(b.num_players);
       continue;
     }
-    const layout = resolveBracketSheetLayout(map, format, b.index);
+    const layout = resolveBracketSheetLayout(map, "expanded", b.index);
     if (layout.openingSlots.length === 0) {
       missingSizes.add(b.num_players);
     }
   }
   if (missingSizes.size) {
-    const kind =
-      format === "expanded"
-        ? "expanded (Full)"
-        : "collapsed (Left/Right)";
     throw new Error(
-      `No Excel ${kind} team mapping for bracket size(s): ${[...missingSizes].join(", ")}. ` +
+      `No Excel expanded (Full) team mapping for bracket size(s): ${[...missingSizes].join(", ")}. ` +
         `Add maps in bracket_templates/sizeN.ts (BRACKET_TEAM_TEMPLATE_N) and files under public/templates/bracket_teams/.`,
     );
   }
@@ -816,7 +801,7 @@ export async function exportTeamBracketsToExcel(
 
   for (const b of sorted) {
     const map = getBracketTeamTemplate(b.num_players)!;
-    const layout = resolveBracketSheetLayout(map, format, b.index);
+    const layout = resolveBracketSheetLayout(map, "expanded", b.index);
     const wb = await loadTemplateWorkbook(bracketTeamTemplateUrl(map));
     const sheet = wb.getWorksheet(layout.sheet);
     if (!sheet) {

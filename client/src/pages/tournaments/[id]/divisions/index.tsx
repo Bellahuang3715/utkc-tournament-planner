@@ -25,8 +25,6 @@ import { useRouter } from "next/router";
 
 import TournamentLayout from "../../_tournament_layout";
 import { getTournamentIdFromRouter } from "../../../../components/utils/util";
-// BracketExportModal kept for future expanded/collapsed multi-export UI:
-// import BracketExportModal from "../../../../components/modals/bracket_export_modal";
 import DivisionPlayersTable from "../../../../components/tables/division_players";
 import DivisionTeamsTable from "../../../../components/tables/division_teams";
 import DivisionTimingModal from "../../../../components/modals/division_timing_modal";
@@ -253,8 +251,6 @@ export default function BracketsPage() {
           res.data.data as BracketWithPlayers[],
           `${divisionName}.xlsx`,
           clubAbbrevByName,
-          undefined,
-          "expanded",
         );
       }
     } catch (err: any) {
@@ -490,7 +486,6 @@ export default function BracketsPage() {
           </Accordion>
         )}
 
-        {/* BracketExportModal (expanded/collapsed multi-select) — re-enable later */}
       </Stack>
       {editingDivision && (
         <DivisionTimingModal

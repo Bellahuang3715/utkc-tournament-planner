@@ -22,6 +22,11 @@ import { ErrorAlert } from '../../../../components/utils/error_alert';
 import { responseIsValid } from '../../../../components/utils/util';
 import { getPublicDivisionScoreGroups } from '../../../../services/adapter';
 import {
+  completedGroupCount,
+  groupsCompletedLabel,
+  matchesCompletedLabel,
+} from '../../../../utils/score_progress';
+import {
   SCORE_STATUS_ACCENT,
   aggregateScoreStatuses,
   type ScoreStatus,
@@ -33,6 +38,8 @@ type ScoreGroup = {
   title?: string | null;
   num_players: number;
   status: ScoreStatus;
+  completed_matches?: number;
+  match_count?: number;
 };
 
 export default function ParticipantScoresDivisionPage() {
@@ -73,7 +80,7 @@ export default function ParticipantScoresDivisionPage() {
           <>
             <ParticipantPageTitle
               title={overview.name}
-              subtitle="Select a group to see its scores."
+              subtitle={groupsCompletedLabel(completedGroupCount(groups), groups.length)}
               actions={
                 <ScoreStatusBadge
                   size="sm"
@@ -94,7 +101,10 @@ export default function ParticipantScoresDivisionPage() {
                   key={g.id}
                   href={`/t/${slug}/scores/${divisionId}/${g.id}${previewQs}`}
                   title={groupLabel(g)}
-                  description={`${overview.name} · ${g.num_players} ${isTeams ? 'teams' : 'players'}`}
+                  description={matchesCompletedLabel(
+                    g.completed_matches ?? 0,
+                    g.match_count ?? Math.max(g.num_players - 1, 0),
+                  )}
                   accent={SCORE_STATUS_ACCENT[g.status]}
                   badge={<ScoreStatusBadge status={g.status} size="sm" />}
                 />

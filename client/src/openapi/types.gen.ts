@@ -570,6 +570,10 @@ export type DivisionDescriptionBody = {
  */
 export type DivisionGroupScore = {
     /**
+     * Completed Matches
+     */
+    completed_matches: number;
+    /**
      * Id
      */
     id: number;
@@ -577,6 +581,10 @@ export type DivisionGroupScore = {
      * Index
      */
     index: number;
+    /**
+     * Match Count
+     */
+    match_count: number;
     /**
      * Num Players
      */
@@ -762,6 +770,10 @@ export type DivisionScoreGroupsResponse = {
  * DivisionScoreOverview
  */
 export type DivisionScoreOverview = {
+    /**
+     * Completed Group Count
+     */
+    completed_group_count: number;
     /**
      * Group Count
      */
@@ -2062,6 +2074,10 @@ export type TournamentBody = {
  */
 export type TournamentDivisionScoreOverview = {
     /**
+     * Completed Group Count
+     */
+    completed_group_count: number;
+    /**
      * Group Count
      */
     group_count: number;
@@ -2517,6 +2533,36 @@ export type ClaimBracketEditLockBracketsBracketIdEditLockPostResponses = {
 };
 
 export type ClaimBracketEditLockBracketsBracketIdEditLockPostResponse = ClaimBracketEditLockBracketsBracketIdEditLockPostResponses[keyof ClaimBracketEditLockBracketsBracketIdEditLockPostResponses];
+
+export type ForceReleaseBracketEditLockBracketsBracketIdEditLockForceDeleteData = {
+    body?: never;
+    path: {
+        /**
+         * Bracket Id
+         */
+        bracket_id: number;
+    };
+    query?: never;
+    url: '/brackets/{bracket_id}/edit-lock/force';
+};
+
+export type ForceReleaseBracketEditLockBracketsBracketIdEditLockForceDeleteErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type ForceReleaseBracketEditLockBracketsBracketIdEditLockForceDeleteError = ForceReleaseBracketEditLockBracketsBracketIdEditLockForceDeleteErrors[keyof ForceReleaseBracketEditLockBracketsBracketIdEditLockForceDeleteErrors];
+
+export type ForceReleaseBracketEditLockBracketsBracketIdEditLockForceDeleteResponses = {
+    /**
+     * Successful Response
+     */
+    200: SuccessResponse;
+};
+
+export type ForceReleaseBracketEditLockBracketsBracketIdEditLockForceDeleteResponse = ForceReleaseBracketEditLockBracketsBracketIdEditLockForceDeleteResponses[keyof ForceReleaseBracketEditLockBracketsBracketIdEditLockForceDeleteResponses];
 
 export type HeartbeatBracketEditLockBracketsBracketIdEditLockHeartbeatPostData = {
     body: BracketEditLockReleaseBody;

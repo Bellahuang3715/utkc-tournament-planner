@@ -11,7 +11,7 @@ env:
 
 jobs:
   client-unit:
-    name: Client unit (Vitest)
+    name: Client lint, types, and unit tests
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -24,6 +24,8 @@ jobs:
           cache: yarn
           cache-dependency-path: client/yarn.lock
       - run: yarn install --frozen-lockfile --ignore-engines
+      - run: yarn --ignore-engines lint
+      - run: yarn --ignore-engines typecheck
       - run: yarn --ignore-engines test:coverage
       - name: Upload coverage to Codecov
         uses: codecov/codecov-action@v7
