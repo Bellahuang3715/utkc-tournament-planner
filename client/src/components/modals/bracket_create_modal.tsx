@@ -18,8 +18,7 @@ import {
 } from "@mantine/core";
 import { useDisclosure } from "@mantine/hooks";
 import { useForm } from "@mantine/form";
-import BuildIcon from "@mui/icons-material/Build";
-import { IconInfoCircle } from "@tabler/icons-react";
+import { IconInfoCircle, IconTool } from "@tabler/icons-react";
 import { useRouter } from "next/router";
 import { useTranslation } from "next-i18next/pages";
 
@@ -468,7 +467,7 @@ export function GenerateBracketsButton<TRow extends RowWithId>({
       >
         <span>
           <Button
-            leftSection={<BuildIcon />}
+            leftSection={<IconTool size={18} />}
             disabled={tooFewPlayers}
             onClick={open}
             style={{ textTransform: "none" }}
@@ -973,7 +972,7 @@ export function GenerateBracketsButtonTeams<TRow extends RowWithId>({
       >
         <span>
           <Button
-            leftSection={<BuildIcon />}
+            leftSection={<IconTool size={18} />}
             disabled={tooFewTeams}
             onClick={open}
             style={{ textTransform: "none" }}
