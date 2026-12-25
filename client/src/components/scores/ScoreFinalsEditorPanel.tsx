@@ -133,15 +133,21 @@ export function ScoreFinalsEditorPanel({
             />
           )}
         </Stack>
-        <ScoreEditorActions
-          editing={editing && finalsBracketId != null}
-          saving={saving}
-          lockedByOther={Boolean(lockHolderName)}
-          scorekeeper={isScorekeeper}
-          onCancel={onCancel}
-          onSave={onSave}
-          onEdit={onEdit}
-        />
+        {isScorekeeper && finalsBracketId == null ? (
+          <Text size="sm" c="dimmed">
+            Ask the organizer to create the finals before entering scores.
+          </Text>
+        ) : (
+          <ScoreEditorActions
+            editing={editing && finalsBracketId != null}
+            saving={saving}
+            lockedByOther={Boolean(lockHolderName)}
+            scorekeeper={isScorekeeper}
+            onCancel={onCancel}
+            onSave={onSave}
+            onEdit={onEdit}
+          />
+        )}
       </Group>
       <ScoreEditorBracketFrame scorekeeper={isScorekeeper} editing={editing}>
         {isTeams ? (

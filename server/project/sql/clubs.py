@@ -124,15 +124,6 @@ async def sql_get_club_tournament_usage(club_id: ClubId) -> list[ClubTournamentU
     ]
 
 
-async def get_all_clubs() -> list[Club]:
-    query = """
-        SELECT clubs.* FROM clubs
-        ORDER BY clubs.name ASC, clubs.id ASC
-        """
-    results = await database.fetch_all(query=query)
-    return [Club.model_validate(dict(result._mapping)) for result in results]
-
-
 async def get_clubs_for_user_id(user_id: UserId) -> list[Club]:
     """Clubs this user owns. Defaults copied at registration live here and can be edited."""
     return await get_clubs_owned_by_user_id(user_id)

@@ -163,9 +163,9 @@ async def sql_force_release_edit_lock(bracket_id: BracketId) -> None:
 
 
 async def assert_session_can_write_bracket(
-    bracket_id: BracketId, *, session_id: str | None
+    bracket_id: BracketId, *, session_id: str | None, require_lock: bool = False
 ) -> None:
-    """Block score writes when another session holds an active lock."""
+    """Scorekeepers need a current lock. Organizers must respect other editors."""
     row = await database.fetch_one(
         """
         SELECT bracket_id, holder_session_id, holder_name, updated_at
@@ -176,6 +176,8 @@ async def assert_session_can_write_bracket(
         {"bracket_id": bracket_id, "ttl": LOCK_TTL_SECONDS},
     )
     if row is None:
+        if require_lock:
+            raise HTTPException(status_code=409, detail="Claim the edit lock before saving scores.")
         return
     existing = BracketEditLock.model_validate(row)
     if session_id and existing.holder_session_id == session_id.strip():
@@ -191,7 +193,9 @@ async def assert_session_can_write_bracket(
 
 
 async def assert_session_can_write_brackets(
-    bracket_ids: list[BracketId], *, session_id: str | None
+    bracket_ids: list[BracketId], *, session_id: str | None, require_lock: bool = False
 ) -> None:
     for bracket_id in bracket_ids:
-        await assert_session_can_write_bracket(bracket_id, session_id=session_id)
+        await assert_session_can_write_bracket(
+            bracket_id, session_id=session_id, require_lock=require_lock
+        )

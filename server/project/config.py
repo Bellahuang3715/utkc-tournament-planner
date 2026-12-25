@@ -27,16 +27,17 @@ class Environment(EnumAutoStr):
 
 
 class Config(BaseSettings):
+    # Existing deployments may still have obsolete entries in their dotenv files.
+    model_config = SettingsConfigDict(dotenv_filtering="only_existing")
+
     admin_email: str | None = None
     admin_password: str | None = None
-    allow_insecure_http_sso: bool = False
     allow_user_registration: bool = True
     allow_demo_user_registration: bool = True
     captcha_secret: str | None = None
     base_url: str = "http://localhost:8400"
     cors_origin_regex: str = ""
     cors_origins: str = "*"
-    jwt_secret: str
     auto_run_migrations: bool = True
     pg_dsn: PostgresDsn = "postgresql://user:pass@localhost:5432/db"  # type: ignore[assignment]
     sentry_dsn: str | None = None
@@ -59,10 +60,6 @@ class CIConfig(Config):
 class DevelopmentConfig(Config):
     admin_email: Annotated[str, Field("test@example.org")]
     admin_password: Annotated[str, Field("aeGhoe1ahng2Aezai0Dei6Aih6dieHoo")]
-    allow_insecure_http_sso: Annotated[bool, Field(True)]
-    jwt_secret: Annotated[
-        str, Field("7495204c062787f257b12d03b88d80da1d338796a6449666eb634c9efbbf5fa7")
-    ]
 
     model_config = SettingsConfigDict(env_file="dev.env")
 

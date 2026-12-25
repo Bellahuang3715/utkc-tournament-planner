@@ -48,10 +48,7 @@ async def get_players(
 async def create_single_player(
     player_body: PlayerBody,
     tournament_id: TournamentId,
-    user: UserPublic = Depends(firebase_user_authenticated),
 ) -> CreatePlayerResponse:
-    # existing_players = await get_all_players_in_tournament(tournament_id)
-    # check_requirement(existing_players, user, "max_players")
     player_id = await insert_player(player_body, tournament_id)
     return CreatePlayerResponse(id=player_id)
 

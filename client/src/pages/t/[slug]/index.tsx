@@ -36,7 +36,7 @@ const SHORTCUTS = [
   { href: '/participants', label: 'Players', description: 'Roster by club', icon: IconUsers },
   { href: '/scores', label: 'Scores', description: 'Live match results', icon: IconScoreboard },
   { href: '/results', label: 'Results', description: 'Final placements', icon: IconTrophy },
-  { href: '/about', label: 'About', description: 'KenManage & feedback', icon: IconInfoCircle },
+  { href: '/#about', label: 'About', description: 'KenManage & feedback', icon: IconInfoCircle },
 ] as const;
 
 export default function ParticipantTournamentHomePage() {

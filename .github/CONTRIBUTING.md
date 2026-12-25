@@ -73,7 +73,7 @@ cp .env.local.example .env.local
 # Set FIREBASE_CREDENTIALS to a base64-encoded Firebase service-account JSON
 ```
 
-`dev.env` already has a local `PG_DSN`, JWT secret, and admin bootstrap email/password. Adjust if needed.
+`dev.env` already has a local `PG_DSN` and admin bootstrap email/password. Adjust if needed.
 
 Optional: seed dummy clubs/players/tournaments (this **wipes** `bracket_dev`):
 

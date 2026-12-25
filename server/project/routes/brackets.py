@@ -1,5 +1,8 @@
+from collections.abc import AsyncIterator
+
 from fastapi import APIRouter, Depends, HTTPException, Query, Request, status
 
+from project.database import database
 from project.models.db.bracket import (
     BracketTitleUpdateBody,
     DivisionBracketsCreateBody,
@@ -16,6 +19,7 @@ from project.models.db.bracket_edit_lock import (
     BracketEditLockReleaseBody,
 )
 from project.models.db.division import Division
+from project.models.db.tournament import TournamentRole
 from project.routes.authorization import (
     require_bracket_owner,
     require_bracket_score_access,
@@ -76,6 +80,27 @@ def _edit_session_id(request: Request) -> str | None:
     return raw.strip() if raw and raw.strip() else None
 
 
+async def require_division_score_management(
+    division_id: DivisionId,
+    request: Request,
+    division: Division = Depends(require_division_owner),
+) -> AsyncIterator[Division]:
+    """Only organizers can reset a division or change finals, respecting active editors."""
+    async with database.transaction():
+        # Serialize finals creation and prevent new lock claims until the write commits.
+        await database.fetch_val(
+            "SELECT id FROM divisions WHERE id = :id FOR UPDATE", {"id": division_id}
+        )
+        rows = await database.fetch_all(
+            "SELECT id FROM brackets WHERE division_id = :id ORDER BY id FOR UPDATE",
+            {"id": division_id},
+        )
+        await assert_session_can_write_brackets(
+            [row["id"] for row in rows], session_id=_edit_session_id(request)
+        )
+        yield division
+
+
 def _validate_bracket_sizes(
     brackets: list,
     *,
@@ -115,7 +140,7 @@ def _validate_bracket_sizes(
 @router.get("/divisions/{division_id}/brackets", response_model=BracketsResponse)
 async def list_division_brackets(
     division_id: DivisionId,
-    _: Division = Depends(require_division_score_access),
+    _: TournamentRole = Depends(require_division_score_access),
 ) -> BracketsResponse:
     return BracketsResponse(data=await sql_list_division_brackets(division_id))
 
@@ -125,7 +150,7 @@ async def list_division_brackets(
 )
 async def list_division_brackets_with_players(
     division_id: DivisionId,
-    _: Division = Depends(require_division_score_access),
+    _: TournamentRole = Depends(require_division_score_access),
 ) -> BracketsWithPlayersResponse:
     return BracketsWithPlayersResponse(
         data=await sql_list_division_brackets_with_players(division_id)
@@ -137,7 +162,7 @@ async def list_division_brackets_with_players(
 )
 async def list_division_brackets_with_teams(
     division_id: DivisionId,
-    _: Division = Depends(require_division_score_access),
+    _: TournamentRole = Depends(require_division_score_access),
 ) -> BracketsWithTeamsResponse:
     return BracketsWithTeamsResponse(data=await sql_list_division_brackets_with_teams(division_id))
 
@@ -145,7 +170,7 @@ async def list_division_brackets_with_teams(
 @router.get("/divisions/{division_id}/bracket-cells", response_model=BracketCellsResponse)
 async def list_division_bracket_cells(
     division_id: DivisionId,
-    _: Division = Depends(require_division_score_access),
+    _: TournamentRole = Depends(require_division_score_access),
 ) -> BracketCellsResponse:
     """Player bracket cells (scores + advances)."""
     return BracketCellsResponse(data=await sql_list_division_bracket_cells(division_id))
@@ -156,11 +181,12 @@ async def replace_division_bracket_cells(
     division_id: DivisionId,
     body: DivisionBracketCellsReplaceBody,
     request: Request,
-    _: Division = Depends(require_division_score_access),
+    role: TournamentRole = Depends(require_division_score_access),
 ) -> SuccessResponse:
     await assert_session_can_write_brackets(
         [item.bracket_id for item in body.brackets],
         session_id=_edit_session_id(request),
+        require_lock=role == "scorekeeper",
     )
     await sql_replace_division_bracket_cells(division_id, body.brackets)
     return SuccessResponse()
@@ -169,7 +195,7 @@ async def replace_division_bracket_cells(
 @router.delete("/divisions/{division_id}/bracket-cells", response_model=SuccessResponse)
 async def clear_division_bracket_cells(
     division_id: DivisionId,
-    _: Division = Depends(require_division_score_access),
+    _: Division = Depends(require_division_score_management, scope="function"),
 ) -> SuccessResponse:
     """Clear all recorded scores/advances for the division (player + team; unlocks roster/seeding)."""
     await sql_clear_division_bracket_cells(division_id)
@@ -182,7 +208,7 @@ async def clear_division_bracket_cells(
 )
 async def list_division_team_bracket_cells(
     division_id: DivisionId,
-    _: Division = Depends(require_division_score_access),
+    _: TournamentRole = Depends(require_division_score_access),
 ) -> TeamBracketCellsResponse:
     """Team bracket cells (advances only)."""
     return TeamBracketCellsResponse(data=await sql_list_division_team_bracket_cells(division_id))
@@ -193,11 +219,12 @@ async def replace_division_team_bracket_cells(
     division_id: DivisionId,
     body: DivisionTeamBracketCellsReplaceBody,
     request: Request,
-    _: Division = Depends(require_division_score_access),
+    role: TournamentRole = Depends(require_division_score_access),
 ) -> SuccessResponse:
     await assert_session_can_write_brackets(
         [item.bracket_id for item in body.brackets],
         session_id=_edit_session_id(request),
+        require_lock=role == "scorekeeper",
     )
     await sql_replace_division_team_bracket_cells(division_id, body.brackets)
     return SuccessResponse()
@@ -209,7 +236,7 @@ async def replace_division_team_bracket_cells(
 )
 async def clear_division_team_bracket_cells(
     division_id: DivisionId,
-    _: Division = Depends(require_division_score_access),
+    _: Division = Depends(require_division_score_management, scope="function"),
 ) -> SuccessResponse:
     """Clear team advances for the division (also clears player cells; unlocks roster/seeding)."""
     await sql_clear_division_bracket_cells(division_id)
@@ -219,7 +246,7 @@ async def clear_division_team_bracket_cells(
 @router.get("/brackets/{bracket_id}/cells", response_model=BracketCellsResponse)
 async def list_bracket_cells(
     bracket_id: BracketId,
-    _: TournamentId = Depends(require_bracket_score_access),
+    _: TournamentRole = Depends(require_bracket_score_access),
 ) -> BracketCellsResponse:
     return BracketCellsResponse(data=await sql_list_bracket_cells(bracket_id))
 
@@ -229,9 +256,11 @@ async def replace_bracket_cells(
     bracket_id: BracketId,
     body: BracketCellsReplaceBody,
     request: Request,
-    _: TournamentId = Depends(require_bracket_score_access),
+    role: TournamentRole = Depends(require_bracket_score_access),
 ) -> SuccessResponse:
-    await assert_session_can_write_bracket(bracket_id, session_id=_edit_session_id(request))
+    await assert_session_can_write_bracket(
+        bracket_id, session_id=_edit_session_id(request), require_lock=role == "scorekeeper"
+    )
     await sql_replace_bracket_cells(bracket_id, body.cells)
     return SuccessResponse()
 
@@ -239,7 +268,7 @@ async def replace_bracket_cells(
 @router.get("/brackets/{bracket_id}/team-cells", response_model=TeamBracketCellsResponse)
 async def list_team_bracket_cells(
     bracket_id: BracketId,
-    _: TournamentId = Depends(require_bracket_score_access),
+    _: TournamentRole = Depends(require_bracket_score_access),
 ) -> TeamBracketCellsResponse:
     return TeamBracketCellsResponse(data=await sql_list_team_bracket_cells(bracket_id))
 
@@ -249,9 +278,11 @@ async def replace_team_bracket_cells(
     bracket_id: BracketId,
     body: TeamBracketCellsReplaceBody,
     request: Request,
-    _: TournamentId = Depends(require_bracket_score_access),
+    role: TournamentRole = Depends(require_bracket_score_access),
 ) -> SuccessResponse:
-    await assert_session_can_write_bracket(bracket_id, session_id=_edit_session_id(request))
+    await assert_session_can_write_bracket(
+        bracket_id, session_id=_edit_session_id(request), require_lock=role == "scorekeeper"
+    )
     await sql_replace_team_bracket_cells(bracket_id, body.cells)
     return SuccessResponse()
 
@@ -262,7 +293,7 @@ async def replace_team_bracket_cells(
 )
 async def list_division_edit_locks(
     division_id: DivisionId,
-    _: Division = Depends(require_division_score_access),
+    _: TournamentRole = Depends(require_division_score_access),
 ) -> BracketEditLocksResponse:
     return BracketEditLocksResponse(data=await sql_list_active_edit_locks(division_id))
 
@@ -274,7 +305,7 @@ async def list_division_edit_locks(
 async def claim_bracket_edit_lock(
     bracket_id: BracketId,
     body: BracketEditLockClaimBody,
-    _: TournamentId = Depends(require_bracket_score_access),
+    _: TournamentRole = Depends(require_bracket_score_access),
 ) -> BracketEditLockResponse:
     lock = await sql_claim_edit_lock(
         bracket_id,
@@ -291,7 +322,7 @@ async def claim_bracket_edit_lock(
 async def heartbeat_bracket_edit_lock(
     bracket_id: BracketId,
     body: BracketEditLockReleaseBody,
-    _: TournamentId = Depends(require_bracket_score_access),
+    _: TournamentRole = Depends(require_bracket_score_access),
 ) -> BracketEditLockResponse:
     lock = await sql_heartbeat_edit_lock(bracket_id, session_id=body.session_id)
     return BracketEditLockResponse(data=lock)
@@ -304,7 +335,7 @@ async def heartbeat_bracket_edit_lock(
 async def release_bracket_edit_lock(
     bracket_id: BracketId,
     session_id: str = Query(..., min_length=1),
-    _: TournamentId = Depends(require_bracket_score_access),
+    _: TournamentRole = Depends(require_bracket_score_access),
 ) -> SuccessResponse:
     await sql_release_edit_lock(bracket_id, session_id=session_id)
     return SuccessResponse()
@@ -358,7 +389,7 @@ async def get_or_create_finals_bracket(
     num_players: int = Query(
         ..., ge=2, description="Opening slot count for finals (= number of groups)"
     ),
-    _: Division = Depends(require_division_score_access),
+    _: Division = Depends(require_division_score_management, scope="function"),
 ) -> BracketResponse:
     return BracketResponse(
         data=await sql_get_or_create_finals_bracket(division_id, num_players),

@@ -5,7 +5,6 @@ import asyncpg  # type: ignore[import-untyped]
 from fastapi import APIRouter, Depends, HTTPException, Request
 from starlette import status
 
-from project.models.db.account import UserAccountType
 from project.models.db.club import Club, ClubCreateBody, ClubUpdateBody
 from project.models.db.user import UserPublic
 from project.routes.auth import firebase_user_authenticated, firebase_user_optional
@@ -14,7 +13,6 @@ from project.routes.models import ClubResponse, ClubsResponse, SuccessResponse
 from project.sql.clubs import (
     ClubTournamentUsage,
     create_club,
-    get_all_clubs,
     get_clubs_owned_by_user_id,
     sql_delete_club,
     sql_get_club_tournament_usage,
@@ -78,8 +76,6 @@ async def get_clubs(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Missing or invalid authorization header",
         )
-    if user.account_type == UserAccountType.ADMIN:
-        return ClubsResponse(data=await get_all_clubs())
     return ClubsResponse(data=await get_clubs_owned_by_user_id(user.id))
 
 

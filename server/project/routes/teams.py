@@ -4,7 +4,6 @@ from heliclockter import datetime_utc
 from starlette import status
 
 from project.database import database
-from project.logic.subscriptions import check_requirement
 from project.models.db.team import (
     FullTeamWithPlayers,
     Team,
@@ -202,12 +201,8 @@ async def delete_team(
 async def create_team(
     team_to_insert: TeamBody,
     tournament_id: TournamentId,
-    user: UserPublic = Depends(firebase_user_authenticated),
 ) -> SingleTeamResponse:
     await check_foreign_keys_belong_to_tournament(team_to_insert, tournament_id)
-
-    existing_teams = await get_teams_with_members(tournament_id)
-    check_requirement(existing_teams, user, "max_teams")
 
     code = team_to_insert.code.strip()
     if await sql_team_code_exists_in_category(

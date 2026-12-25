@@ -14,7 +14,6 @@ from project.logic.dashboard_access import (
     to_public_tournament,
 )
 from project.logic.tournaments import get_tournament_logo_path
-from project.models.db.account import UserAccountType
 from project.models.db.tournament import (
     Tournament,
     TournamentBody,
@@ -80,18 +79,13 @@ async def get_tournaments(
 ) -> TournamentsResponse:
     if endpoint_name is not None:
         tournament = await sql_get_tournament_by_endpoint_name(endpoint_name)
-        if tournament is None or not (
-            user.account_type == UserAccountType.ADMIN or tournament.creator_id == user.id
-        ):
+        if tournament is None or tournament.creator_id != user.id:
             raise HTTPException(
                 status_code=status.HTTP_404_NOT_FOUND,
                 detail="Can't find this tournament",
                 headers={"WWW-Authenticate": "Bearer"},
             )
         return TournamentsResponse(data=[tournament])
-
-    if user.account_type == UserAccountType.ADMIN:
-        return TournamentsResponse(data=await sql_get_tournaments())
 
     return TournamentsResponse(data=await sql_get_tournaments(creator_id=user.id))
 

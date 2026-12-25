@@ -1,6 +1,5 @@
 from project.database import database
 from project.logic.tournaments import sql_delete_tournament_completely
-from project.models.db.account import UserAccountType
 from project.models.db.user import User, UserInDB, UserInsertable, UserPublic, UserToUpdate
 from project.schema import users
 from project.sql.clubs import get_clubs_owned_by_user_id, sql_delete_club
@@ -36,17 +35,6 @@ async def update_user(user_id: UserId, user: UserToUpdate) -> None:
             "country": user.country,
             "bio": user.bio,
         },
-    )
-
-
-async def update_user_account_type(user_id: UserId, account_type: UserAccountType) -> None:
-    query = """
-        UPDATE users
-        SET account_type = :account_type
-        WHERE id = :user_id
-        """
-    await database.execute(
-        query=query, values={"user_id": user_id, "account_type": account_type.value}
     )
 
 

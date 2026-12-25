@@ -13,7 +13,7 @@ from project.models.db.division import (
     DivisionUpdateBody,
     IndividualsPlayerMembership,
 )
-from project.models.db.tournament import Tournament
+from project.models.db.tournament import Tournament, TournamentRole
 from project.models.db.user import UserPublic
 from project.routes.auth import firebase_user_authenticated
 from project.routes.authorization import (
@@ -278,7 +278,7 @@ async def list_division_players(
 @router.get("/divisions/{division_id}/lock", response_model=DivisionLockResponse)
 async def get_division_lock_status(
     division_id: DivisionId,
-    _: Division = Depends(require_division_score_access),
+    _: TournamentRole = Depends(require_division_score_access),
 ) -> DivisionLockResponse:
     locked = await sql_division_is_locked(division_id)
     return DivisionLockResponse(data=DivisionLockStatus(locked=locked))

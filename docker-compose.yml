@@ -42,7 +42,6 @@ services:
       ENVIRONMENT: DEVELOPMENT
       PG_DSN: postgresql://bracket_dev:bracket_dev@postgres:5432/bracket_dev
       CORS_ORIGINS: "*"
-      JWT_SECRET: ${JWT_SECRET:-1e5a34fcb303c23879b09a3b01ab6b93bd6ebef26c48b7ed3ff184e6cb1ff074}
       ADMIN_EMAIL: ${ADMIN_EMAIL:-admin@example.com}
       ADMIN_PASSWORD: ${ADMIN_PASSWORD:-AdminPass123}
     env_file:

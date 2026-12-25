@@ -21,6 +21,7 @@ import {
 } from "../components/navbar/_main_links";
 import { UserMenu } from "../components/navbar/_user_menu";
 import { ColorSchemeToggle } from "../components/layout/color_scheme_toggle";
+import { LanguageMenu } from "../components/layout/language_menu";
 import classes from "./_layout.module.css";
 
 interface HeaderActionLink {
@@ -130,6 +131,7 @@ export function HeaderAction({
             {items}
           </Group>
           <UserMenu />
+          <LanguageMenu />
           <ColorSchemeToggle />
         </Group>
       </Container>

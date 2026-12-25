@@ -5,5 +5,12 @@ const withBundleAnalyzer = require('@next/bundle-analyzer')({
 
 module.exports = withBundleAnalyzer({
   reactStrictMode: false,
+  async redirects() {
+    return [
+      { source: '/welcome', destination: '/', permanent: true },
+      { source: '/features', destination: '/', permanent: false },
+      { source: '/about', destination: '/#about', permanent: false },
+    ];
+  },
   i18n,
 });

@@ -2,6 +2,7 @@ import { Group, Paper, Stack, Text, Title } from "@mantine/core";
 import type { ReactNode } from "react";
 
 import { ColorSchemeToggle } from "./color_scheme_toggle";
+import { LanguageMenu } from "./language_menu";
 import classes from "./guest_entry.module.css";
 
 /**
@@ -32,7 +33,10 @@ export function GuestEntryShell({
           <Stack gap={8}>
             <Group justify="space-between" align="flex-start" wrap="nowrap">
               <Text className={classes.eyebrow}>KenManage</Text>
-              <ColorSchemeToggle />
+              <Group gap="xs" wrap="nowrap">
+                <LanguageMenu />
+                <ColorSchemeToggle />
+              </Group>
             </Group>
             <Title order={1} fz="2.1rem" fw={700} lh={1.1}>
               {title}

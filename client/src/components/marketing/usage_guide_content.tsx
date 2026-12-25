@@ -394,7 +394,7 @@ export function UsageGuideContent() {
         <strong>Generate brackets</strong>. The selected players will respect
         the filters currently applied to the table. You need at least{" "}
         <strong>5 players</strong> (or <strong>5 teams</strong> for team
-        divisions) — that is also the smallest supported bracket size.
+        divisions) — that is also the smallest supported bracket size. An organizer must create the finals before scorekeepers can edit them.
       </p>
       <p>
         You don&apos;t create an empty division directly from the Divisions page.
@@ -642,7 +642,8 @@ export function UsageGuideContent() {
 
       <Callout tone="warn">
         <p>
-          <strong>Unlocking a division clears its scored cells.</strong> This is
+          Only organizers can unlock a division. Finish any active scorekeeping
+          sessions first. <strong>Unlocking a division clears its scored cells.</strong> This is
           a destructive operation. Any affected match results will need to be
           entered again. Only unlock a division when you&apos;re prepared to re-enter
           those results.
@@ -922,7 +923,7 @@ blockMins = max(10, round(raw / 10) × 10)`}</code>
       </p>
       <p>
         Finals are displayed when the division has sufficient groups and a
-        supported bracket size.
+        supported bracket size. An organizer must create the finals before scorekeepers can edit them.
       </p>
 
       <Shot label="Scorekeeping interface with group editing and match results" />
@@ -1103,8 +1104,7 @@ blockMins = max(10, round(raw / 10) × 10)`}</code>
         </li>
         <li>
           <strong>Validation errors:</strong> The submitted data does not
-          satisfy tournament constraints, such as maximum team/court counts or
-          field-schema rules.
+          match the required field types or tournament settings.
         </li>
       </ul>
 

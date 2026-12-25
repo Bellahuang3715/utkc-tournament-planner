@@ -5,6 +5,7 @@ import type { ReactNode } from 'react';
 
 import { LOGO_SRC } from '../marketing/fixtures';
 import { ColorSchemeToggle } from './color_scheme_toggle';
+import { LanguageMenu } from './language_menu';
 import classes from './tournament_view.module.css';
 
 export type TournamentViewLink = {
@@ -65,6 +66,7 @@ export function TournamentViewShell({
                 </Text>
               )}
             </div>
+            <LanguageMenu />
             <ColorSchemeToggle />
           </div>
         </Container>

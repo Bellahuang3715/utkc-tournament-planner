@@ -8,7 +8,7 @@ from project.config import config
 from project.database import database
 from project.defaults import resolve_country_name
 from project.logic.default_imports import import_default_clubs
-from project.logic.subscriptions import setup_demo_account
+from project.logic.demo_account import setup_demo_account
 from project.models.db.account import UserAccountType
 from project.models.db.user import (
     DemoUserToRegister,

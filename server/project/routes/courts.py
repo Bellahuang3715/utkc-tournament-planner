@@ -3,11 +3,8 @@ from heliclockter import datetime_utc
 from starlette import status
 
 from project.database import database
-from project.logic.subscriptions import check_requirement
 from project.models.db.court import Court, CourtBody, CourtReorderBody, CourtToInsert
 from project.models.db.tournament import Tournament
-from project.models.db.user import UserPublic
-from project.routes.auth import firebase_user_authenticated
 from project.routes.authorization import require_tournament_owner, require_tournament_score_access
 from project.routes.models import CourtsResponse, SingleCourtResponse, SuccessResponse
 from project.schema import courts
@@ -89,12 +86,8 @@ async def delete_court(
 async def create_court(
     court_body: CourtBody,
     tournament_id: TournamentId,
-    user: UserPublic = Depends(firebase_user_authenticated),
     _: Tournament = Depends(require_tournament_owner),
 ) -> SingleCourtResponse:
-    existing_courts = await get_all_courts_in_tournament(tournament_id)
-    check_requirement(existing_courts, user, "max_courts")
-
     display_order = await get_next_court_display_order(tournament_id)
     last_record_id = await database.execute(
         query=courts.insert(),

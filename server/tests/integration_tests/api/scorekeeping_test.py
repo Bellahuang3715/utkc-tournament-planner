@@ -123,6 +123,20 @@ async def test_scorekeeper_can_write_scores_with_token(
         # No Firebase auth — only scorekeeper token.
         sk_headers = {"X-Scorekeeper-Token": token, "X-Edit-Session-Id": "sk-sess-1"}
 
+        status, _ = await send_request_with_status(
+            HTTPMethod.PUT, f"brackets/{bracket_id}/cells", headers=sk_headers, json={"cells": []}
+        )
+        assert status == 409
+
+        management_actions = [
+            (HTTPMethod.DELETE, f"divisions/{division_id}/bracket-cells"),
+            (HTTPMethod.DELETE, f"divisions/{division_id}/team-bracket-cells"),
+            (HTTPMethod.POST, f"divisions/{division_id}/brackets/finals?num_players=2"),
+        ]
+        for method, path in management_actions:
+            status, _ = await send_request_with_status(method, path, headers=sk_headers)
+            assert status == 401
+
         claim = await send_request(
             HTTPMethod.POST,
             f"brackets/{bracket_id}/edit-lock",
@@ -130,6 +144,10 @@ async def test_scorekeeper_can_write_scores_with_token(
             headers=sk_headers,
         )
         assert claim["data"]["holder_session_id"] == "sk-sess-1"
+
+        for method, path in management_actions:
+            status, _ = await send_request_with_status(method, path, headers=auth_context.headers)
+            assert status == 409
 
         score = await send_request(
             HTTPMethod.PUT,
@@ -152,6 +170,19 @@ async def test_scorekeeper_can_write_scores_with_token(
             headers=sk_headers,
         )
         assert lock["data"]["locked"] is True
+
+        await send_request(
+            HTTPMethod.DELETE,
+            f"brackets/{bracket_id}/edit-lock?session_id=sk-sess-1",
+            headers=sk_headers,
+        )
+        status, _ = await send_request_with_status(
+            HTTPMethod.PUT, f"brackets/{bracket_id}/cells", headers=sk_headers, json={"cells": []}
+        )
+        assert status == 409
+        for method, path in management_actions:
+            status, _ = await send_request_with_status(method, path, headers=auth_context.headers)
+            assert status == 200
 
 
 async def test_scorekeeper_token_clear_blocks_access(

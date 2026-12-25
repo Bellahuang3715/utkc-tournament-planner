@@ -21,7 +21,6 @@ Required production values:
 | --- | --- |
 | `ENVIRONMENT=PRODUCTION` | Turns on production hardening |
 | `PG_DSN` | Production Postgres URL |
-| `JWT_SECRET` | Long random secret |
 | `CORS_ORIGINS` | Exact frontend origin, for example `https://tournaments.example` |
 | `BASE_URL` | Public API URL |
 | `CAPTCHA_SECRET` | hCaptcha secret; production fails closed if this is missing |

@@ -5,7 +5,6 @@ from hmac import compare_digest
 from fastapi import Depends, HTTPException, Request
 from starlette import status
 
-from project.models.db.account import UserAccountType
 from project.models.db.club import Club
 from project.models.db.division import Division
 from project.models.db.tournament import Tournament, TournamentRole
@@ -28,14 +27,10 @@ SCOREKEEPER_TOKEN_HEADER = "X-Scorekeeper-Token"
 
 
 def user_owns_tournament(user: UserPublic, tournament: Tournament) -> bool:
-    if user.account_type == UserAccountType.ADMIN:
-        return True
     return tournament.creator_id == user.id
 
 
 def user_owns_club(user: UserPublic, club: Club) -> bool:
-    if user.account_type == UserAccountType.ADMIN:
-        return True
     return club.creator_id == user.id
 
 
@@ -122,14 +117,13 @@ async def require_division_score_access(
     division_id: DivisionId,
     request: Request,
     user: UserPublic | None = Depends(firebase_user_optional),
-) -> Division:
+) -> TournamentRole:
     division = await sql_get_division(division_id)
     if division is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Division not found")
     tournament = await sql_get_tournament(division.tournament_id)
     token = request.headers.get(SCOREKEEPER_TOKEN_HEADER)
-    assert_tournament_score_access(tournament, user=user, scorekeeper_token=token)
-    return division
+    return assert_tournament_score_access(tournament, user=user, scorekeeper_token=token)
 
 
 async def require_bracket_owner(
@@ -147,14 +141,13 @@ async def require_bracket_score_access(
     bracket_id: BracketId,
     request: Request,
     user: UserPublic | None = Depends(firebase_user_optional),
-) -> TournamentId:
+) -> TournamentRole:
     tournament_id = await sql_get_tournament_id_for_bracket(bracket_id)
     if tournament_id is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Bracket not found")
     tournament = await sql_get_tournament(tournament_id)
     token = request.headers.get(SCOREKEEPER_TOKEN_HEADER)
-    assert_tournament_score_access(tournament, user=user, scorekeeper_token=token)
-    return tournament_id
+    return assert_tournament_score_access(tournament, user=user, scorekeeper_token=token)
 
 
 async def require_club_owner(

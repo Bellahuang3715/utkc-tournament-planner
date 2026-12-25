@@ -4,6 +4,7 @@ import React, { useEffect, useId, useRef, useState } from "react";
 
 import classes from "../landing/landing.module.css";
 import { ColorSchemeToggle } from "../layout/color_scheme_toggle";
+import { LanguageMenu } from "../layout/language_menu";
 import { getBaseApiUrl } from "../../services/adapter";
 import {
   CONTACT_EMAIL,
@@ -243,6 +244,7 @@ export function MarketingShell({ children }: { children: React.ReactNode }) {
             <Link href="/demo" className={classes.navSecondaryLink}>
               Try a demo
             </Link>
+            <LanguageMenu />
             <ColorSchemeToggle />
           </nav>
           <button
@@ -290,6 +292,7 @@ export function MarketingShell({ children }: { children: React.ReactNode }) {
             Try a demo
           </Link>
           <div className={classes.mobileNavCta} style={{ display: "flex", justifyContent: "center" }}>
+            <LanguageMenu />
             <ColorSchemeToggle />
           </div>
         </div>
